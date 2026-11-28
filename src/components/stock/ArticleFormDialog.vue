@@ -7,6 +7,8 @@ import MarkdownEditor from '@/components/MarkdownEditor.vue'
 import Select from 'primevue/select'
 import ToggleSwitch from 'primevue/toggleswitch'
 import Button from 'primevue/button'
+import InputGroup from 'primevue/inputgroup'
+import InputGroupAddon from 'primevue/inputgroupaddon'
 import Message from 'primevue/message'
 import { ApiError, EUR_XOF_RATE, formatMoney, importCostCfa, QUOTE_LINE_CATEGORY_LABELS } from '@dash4/shared'
 import type { Article, ArticlePayload, Brand, ForeignCurrency, ImportCostParameters, Provider, QuoteLineCategory, StorageLocation } from '@dash4/shared'
@@ -170,7 +172,21 @@ const fieldError = (f: string) => errors.value[f]?.[0]
       </div>
       <div class="form-field">
         <label for="a-reference">Référence</label>
-        <InputText id="a-reference" v-model="form.reference" />
+        <InputGroup>
+          <InputText id="a-reference" v-model="form.reference" />
+          <InputGroupAddon>
+            <Button
+              label="AA"
+              text
+              severity="secondary"
+              size="small"
+              aria-label="Mettre la référence en majuscules"
+              title="Mettre la référence en majuscules"
+              :disabled="!form.reference || form.reference === form.reference.toLocaleUpperCase('fr-FR')"
+              @click="form.reference = form.reference.toLocaleUpperCase('fr-FR')"
+            />
+          </InputGroupAddon>
+        </InputGroup>
       </div>
       <div class="form-field">
         <label for="a-barcode">Code-barres</label>
