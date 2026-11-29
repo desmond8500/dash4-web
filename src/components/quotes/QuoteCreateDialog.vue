@@ -11,8 +11,11 @@ import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import ClientPicker, { type ClientOption } from '@/components/ClientPicker.vue'
 
-/** Nouveau devis : client, projet (facultatif) et objet ; le reste se règle sur la fiche. */
-const props = defineProps<{ clientId?: number | null; projectId?: number | null }>()
+/**
+ * Nouveau devis : client, projet (facultatif) et objet ; le reste se règle sur la fiche.
+ * `grouped` : devis groupé, qui regroupe de petits devis du client pour les facturer en une fois.
+ */
+const props = defineProps<{ clientId?: number | null; projectId?: number | null; grouped?: boolean }>()
 const visible = defineModel<boolean>('visible', { required: true })
 const emit = defineEmits<{ created: [quote: Quote] }>()
 
@@ -77,6 +80,7 @@ async function save(): Promise<void> {
       project_id: projectId.value,
       title: title.value.trim(),
       client_uuid: crypto.randomUUID(),
+      ...(props.grouped ? { kind: 'grouped' as const } : {}),
     })
     visible.value = false
     emit('created', quote)
@@ -96,7 +100,7 @@ const fieldError = (f: string) => errors.value[f]?.[0]
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" header="Nouveau devis" modal :style="{ width: '560px' }" :breakpoints="{ '600px': '95vw' }">
+  <Dialog v-model:visible="visible" :header="props.grouped ? 'Nouveau devis groupé' : 'Nouveau devis'" modal :style="{ width: '560px' }" :breakpoints="{ '600px': '95vw' }">
     <form id="quote-create" class="form-grid" @submit.prevent="save">
       <Message v-if="generalError" class="form-field--full" severity="error" :closable="false">{{ generalError }}</Message>
       <div class="form-field form-field--full">
@@ -121,14 +125,22 @@ const fieldError = (f: string) => errors.value[f]?.[0]
       </div>
       <div class="form-field form-field--full">
         <label for="q-title">Objet</label>
-        <InputText id="q-title" v-model="title" placeholder="Ex. : Installation de vidéosurveillance" :invalid="!!fieldError('title')" />
+        <InputText
+          id="q-title"
+          v-model="title"
+          :placeholder="props.grouped ? 'Ex. : Interventions de novembre' : 'Ex. : Installation de vidéosurveillance'"
+          :invalid="!!fieldError('title')"
+        />
         <small v-if="fieldError('title')" class="field-error">{{ fieldError('title') }}</small>
       </div>
+      <p v-if="props.grouped" class="form-field--full muted hint">
+        Vous ajouterez ensuite, sur la fiche du devis groupé, les petits devis de ce client à facturer en une fois.
+      </p>
       <p class="form-field--full muted hint">Numéro, taxe par défaut, validité de 30 jours et compte bancaire sont remplis automatiquement.</p>
     </form>
     <template #footer>
       <Button label="Annuler" severity="secondary" text @click="visible = false" />
-      <Button label="Créer le devis" icon="pi pi-check" type="submit" form="quote-create" :loading="saving" />
+      <Button :label="props.grouped ? 'Créer le devis groupé' : 'Créer le devis'" icon="pi pi-check" type="submit" form="quote-create" :loading="saving" />
     </template>
   </Dialog>
 </template>

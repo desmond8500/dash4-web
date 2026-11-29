@@ -31,6 +31,8 @@ import AttachmentsPanel from '@/components/AttachmentsPanel.vue'
 import CommentsPanel from '@/components/CommentsPanel.vue'
 import RecordContactsPanel from '@/components/RecordContactsPanel.vue'
 import QuoteDepositsPanel from '@/components/quotes/QuoteDepositsPanel.vue'
+import GroupedQuotesPanel from '@/components/quotes/GroupedQuotesPanel.vue'
+import { isGroupedQuote } from '@/utils/groupedQuotes'
 import QuoteExpensesPanel from '@/components/quotes/QuoteExpensesPanel.vue'
 import QuoteDeliveryNotesPanel from '@/components/quotes/QuoteDeliveryNotesPanel.vue'
 import QuoteProposalPanel from '@/components/quotes/QuoteProposalPanel.vue'
@@ -304,7 +306,8 @@ const siteOpen = ref(false)
 const clientOpen = ref(false)
 const canToSite = computed(() => !!quote.value?.project_id && auth.canAny(['sites.update', 'sites.update.own']))
 
-const canInvoice = computed(() => quote.value?.status.value === 'accepted' && auth.can('invoices.create'))
+// Un devis regroupé se facture avec son devis groupé
+const canInvoice = computed(() => quote.value?.status.value === 'accepted' && !quote.value.group_quote_id && auth.can('invoices.create'))
 
 // Étape 2 : e-mail, modèles, proposition technique
 const emailOpen = ref(false)
@@ -432,6 +435,7 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
       <div class="page-header">
         <div class="title">
           <h1>{{ quote.number }}</h1>
+          <Tag v-if="isGroupedQuote(quote)" value="Devis groupé" icon="pi pi-clone" severity="contrast" />
           <Tag :value="quote.status.label" :severity="quoteStatusSeverity(quote.status.value)" />
           <Tag v-if="quote.signed_at" value="Copie signée" severity="success" icon="pi pi-verified" />
           <span class="muted">
@@ -483,6 +487,12 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
         </template>
       </div>
 
+      <Message v-if="quote.group_quote" severity="warn" :closable="false">
+        Ce devis est regroupé dans le devis groupé
+        <RouterLink :to="{ name: 'quote', params: { id: quote.group_quote.id } }">{{ quote.group_quote.number }} — {{ quote.group_quote.title }}</RouterLink>
+        : il sera facturé avec lui. Ses changements y sont repris tant que le devis groupé est modifiable.
+      </Message>
+
       <Message v-if="!editable && quote.can.update" severity="info" :closable="false">
         Ce devis est « {{ quote.status.label }} » : il ne se modifie plus. Dupliquez-le pour en faire une nouvelle version.
       </Message>
@@ -509,6 +519,13 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
                   <MarkdownEditor id="q-intro" v-model="header.introduction" rows="2" auto-resize :disabled="!editable" @change="saveHeader('introduction')" />
                 </div>
               </div>
+            </template>
+          </Card>
+
+          <Card v-if="isGroupedQuote(quote)">
+            <template #title>Devis regroupés <span class="muted">({{ quote.grouped_quotes?.length ?? 0 }})</span></template>
+            <template #content>
+              <GroupedQuotesPanel :quote="quote" :currency="currency" :show-prices="showPrices" @run="(a) => run(a)" />
             </template>
           </Card>
 

@@ -94,6 +94,21 @@ async function loadQuotes(): Promise<void> {
 watch(() => props.id, loadQuotes, { immediate: true })
 void settings.load()
 
+// Devis groupés du client : regroupent ses petits devis pour les facturer en une fois
+const groupedQuotes = ref<Quote[]>([])
+const groupedDialog = ref(false)
+
+async function loadGrouped(): Promise<void> {
+  if (!canSeeQuotes.value) return
+  try {
+    groupedQuotes.value = (await api.quotes.list({ client_id: Number(props.id), kind: 'grouped', per_page: 100 })).data
+  } catch {
+    groupedQuotes.value = []
+  }
+}
+
+watch(() => props.id, loadGrouped, { immediate: true })
+
 // Historique des demandes du client (TODO §3)
 const requestsStore = useClientRequestsStore()
 const canSeeRequests = computed(() => auth.can('client_requests.view'))
@@ -260,7 +275,7 @@ function removeContact(contact: Contact): void {
 
 // Onglets de la fiche : ?onglet=projets|contacts|devis|demandes|commentaires|notes|liens|documents
 const TAB_NAMES: Record<string, string> = {
-  projets: 'projects', contacts: 'contacts', devis: 'quotes', demandes: 'requests',
+  projets: 'projects', contacts: 'contacts', devis: 'quotes', 'devis-groupes': 'grouped', demandes: 'requests',
   commentaires: 'comments', notes: 'notes', liens: 'links', documents: 'documents',
 }
 const route = useRoute()
@@ -271,12 +286,13 @@ watch(tab, (value) => {
 })
 
 // Recherche dans les onglets ; projets et contacts par ordre alphabétique, devis et demandes du plus récent au plus ancien
-const search = reactive({ projects: '', contacts: '', quotes: '', requests: '' })
+const search = reactive({ projects: '', contacts: '', quotes: '', grouped: '', requests: '' })
 const shownProjects = computed(() => searchAndSort(projects.value, search.projects, (p) => p.name, (p) => [p.name, p.address, p.status.label]))
 const shownContacts = computed(() =>
   searchAndSort(contacts.value, search.contacts, (c) => c.full_name, (c) => [c.full_name, c.job_title, ...contactPhones(c), ...contactEmails(c)]),
 )
 const shownQuotes = computed(() => searchOnly(quotes.value, search.quotes, (q) => [q.number, q.title, q.project?.name, q.status.label]))
+const shownGrouped = computed(() => searchOnly(groupedQuotes.value, search.grouped, (q) => [q.number, q.title, q.project?.name, q.status.label]))
 const shownRequests = computed(() => searchOnly(requests.value, search.requests, (r) => [r.body, r.contact_name, r.status.label]))
 
 function contactPhones(contact: Contact): string[] {
@@ -401,6 +417,7 @@ function contactEmails(contact: Contact): string[] {
           <Tab v-if="canSeeProjects" value="projects">Projets <span class="count">{{ projects.length }}</span></Tab>
           <Tab value="contacts">Contacts <span class="count">{{ contacts.length }}</span></Tab>
           <Tab v-if="canSeeQuotes" value="quotes">Devis <span class="count">{{ quotes.length }}</span></Tab>
+          <Tab v-if="canSeeQuotes" value="grouped">Devis groupés <span class="count">{{ groupedQuotes.length }}</span></Tab>
           <Tab v-if="canSeeRequests" value="requests">Demandes <span class="count">{{ requests.length }}</span></Tab>
           <Tab value="comments">Commentaires <span v-if="commentsCount" class="count">{{ commentsCount }}</span></Tab>
           <Tab value="notes">Notes</Tab>
@@ -494,6 +511,27 @@ function contactEmails(contact: Contact): string[] {
             <QuoteCreateDialog
               v-model:visible="quoteDialog"
               :client-id="client.id"
+              @created="(q) => router.push({ name: 'quote', params: { id: q.id } })"
+            />
+          </TabPanel>
+
+          <TabPanel v-if="canSeeQuotes" value="grouped">
+            <p class="muted tab-intro">
+              Un devis groupé regroupe plusieurs petits devis de ce client (dépannages, petites fournitures…) pour les facturer en une seule fois.
+              Créez-le, puis ajoutez-y les devis depuis sa fiche.
+            </p>
+            <div class="tab-toolbar">
+              <IconField>
+                <InputIcon class="pi pi-search" />
+                <InputText v-model="search.grouped" placeholder="Numéro, objet…" aria-label="Rechercher un devis groupé" />
+              </IconField>
+              <Button v-if="auth.can('quotes.create')" label="Nouveau devis groupé" icon="pi pi-clone" size="small" @click="groupedDialog = true" />
+            </div>
+            <QuoteTable :quotes="shownGrouped" :currency="settings.currency()" :show-prices="auth.can('prices.view')" hide-client />
+            <QuoteCreateDialog
+              v-model:visible="groupedDialog"
+              :client-id="client.id"
+              grouped
               @created="(q) => router.push({ name: 'quote', params: { id: q.id } })"
             />
           </TabPanel>
@@ -613,6 +651,10 @@ dd {
   margin-top: 0.5rem;
 }
 
+.tab-intro {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+}
 .tab-toolbar {
   display: flex;
   align-items: center;

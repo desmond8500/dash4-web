@@ -233,6 +233,11 @@ const quantitiesItems = [
 ]
 const canExportQuantities = computed(() => hasQuantities(props.section.lines))
 
+/** Une ligne qui reprend un devis regroupé se modifie depuis ce devis, pas dans le devis groupé. */
+function lineEditable(line: QuoteLine): boolean {
+  return props.editable && !line.source_quote_id
+}
+
 // Menu d'une ligne : déplacer vers une autre section, supprimer
 const menu = ref<InstanceType<typeof Menu> | null>(null)
 const menuItems = ref<Array<Record<string, unknown>>>([])
@@ -246,10 +251,11 @@ function openMenu(event: Event, line: QuoteLine): void {
           ...(line.article ? [{ label: "Délier l'article", icon: 'pi pi-times', command: () => emit('linkArticle', line.id, null) }] : []),
         ]
       : []),
-    ...(props.editable && others.length
+    ...(lineEditable(line) && others.length
       ? [{ label: 'Déplacer vers', items: others.map((s) => ({ label: s.title, command: () => emit('updateLine', line.id, { quote_section_id: s.id }) })) }]
       : []),
-    ...(props.editable ? [{ label: 'Supprimer la ligne', icon: 'pi pi-trash', command: () => emit('removeLine', line.id) }] : []),
+    ...(lineEditable(line) ? [{ label: 'Supprimer la ligne', icon: 'pi pi-trash', command: () => emit('removeLine', line.id) }] : []),
+    ...(line.source_quote_id ? [{ label: 'Ouvrir le devis regroupé', icon: 'pi pi-external-link', command: () => void router.push({ name: 'quote', params: { id: line.source_quote_id! } }) }] : []),
   ]
   menu.value?.toggle(event)
 }
@@ -407,14 +413,14 @@ const money = (v: number) => formatMoney(v, props.currency)
           </template>
           <template v-else-if="drafts[line.id]">
             <td>
-              <InputText v-model="drafts[line.id]!.designation" class="full" :disabled="!props.editable" @change="save(line, 'designation')" />
+              <InputText v-model="drafts[line.id]!.designation" class="full" :disabled="!lineEditable(line)" @change="save(line, 'designation')" />
               <Textarea
                 v-model="drafts[line.id]!.reference"
                 class="full ref"
                 rows="1"
                 auto-resize
                 placeholder="Référence, marque, détail…"
-                :disabled="!props.editable"
+                :disabled="!lineEditable(line)"
                 @change="save(line, 'reference')"
               />
             </td>
@@ -425,7 +431,7 @@ const money = (v: number) => formatMoney(v, props.currency)
                 option-label="label"
                 option-value="value"
                 class="full"
-                :disabled="!props.editable"
+                :disabled="!lineEditable(line)"
                 @change="save(line, 'category')"
               />
             </td>
@@ -436,12 +442,12 @@ const money = (v: number) => formatMoney(v, props.currency)
                 :max-fraction-digits="2"
                 class="full"
                 input-class="num-input"
-                :disabled="!props.editable"
+                :disabled="!lineEditable(line)"
                 @blur="save(line, 'quantity')"
               />
             </td>
             <td>
-              <InputText v-model="drafts[line.id]!.unit" class="full" placeholder="u" :disabled="!props.editable" @change="save(line, 'unit')" />
+              <InputText v-model="drafts[line.id]!.unit" class="full" placeholder="u" :disabled="!lineEditable(line)" @change="save(line, 'unit')" />
             </td>
             <template v-if="props.editPrices">
               <td>
@@ -451,7 +457,7 @@ const money = (v: number) => formatMoney(v, props.currency)
                   :max-fraction-digits="2"
                   class="full"
                   input-class="num-input"
-                  :disabled="!props.editable"
+                  :disabled="!lineEditable(line)"
                   @blur="save(line, 'unit_cost')"
                 />
               </td>
@@ -462,7 +468,7 @@ const money = (v: number) => formatMoney(v, props.currency)
                   :max-fraction-digits="4"
                   class="full"
                   input-class="num-input"
-                  :disabled="!props.editable"
+                  :disabled="!lineEditable(line)"
                   @blur="save(line, 'coefficient')"
                 />
               </td>

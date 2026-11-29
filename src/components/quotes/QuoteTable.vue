@@ -81,6 +81,8 @@ function openQuote(quote: Quote): void {
       <template #body="{ data }">
         <strong>{{ data.number }}</strong>
         <i v-if="data.is_favorite" class="pi pi-star-fill favorite" aria-label="Favori" />
+        <i v-if="data.kind?.value === 'grouped'" class="pi pi-clone kind" title="Devis groupé" aria-label="Devis groupé" />
+        <i v-else-if="data.group_quote_id" class="pi pi-link kind" title="Regroupé dans un devis groupé" aria-label="Regroupé dans un devis groupé" />
       </template>
     </Column>
     <Column header="Objet">
@@ -110,6 +112,11 @@ function openQuote(quote: Quote): void {
 </template>
 
 <style scoped>
+.kind {
+  margin-left: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--p-primary-color);
+}
 .clickable :deep(tbody tr) {
   cursor: pointer;
 }
