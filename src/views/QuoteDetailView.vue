@@ -46,6 +46,7 @@ import QuoteClientDialog from '@/components/quotes/QuoteClientDialog.vue'
 import { invoiceStatusSeverity } from '@/utils/invoices'
 import Dialog from 'primevue/dialog'
 import Menu from 'primevue/menu'
+import SplitButton from 'primevue/splitbutton'
 import { formatDate, fromApiDate, toApiDate } from '@/utils/projects'
 import { formatDateTime } from '@/utils/clientRequests'
 import { hasQuantities, quantitiesFilename, quoteStatusSeverity, statusActions, type StatusAction } from '@/utils/quotes'
@@ -223,17 +224,19 @@ function setStatus(action: StatusAction): void {
   }
 }
 
-async function openPdf(): Promise<void> {
+/** La feuille de suivi « Déposé / Payé » est en option ; elle n'est jamais jointe aux e-mails. */
+async function openPdf(tracking = false): Promise<void> {
   if (!quote.value) return
   busy.value = true
   try {
-    openFile(await api.quotes.pdf(quote.value.id))
+    openFile(await api.quotes.pdf(quote.value.id, undefined, tracking))
   } catch (e) {
-    toast.add({ severity: 'error', summary: 'PDF impossible', detail: (e as Error).message, life: 5000 })
+    toast.add({ severity: 'error', summary: 'PDF impossible', detail: apiErrorMessage(e), life: 5000 })
   } finally {
     busy.value = false
   }
 }
+const pdfItems = [{ label: 'PDF avec la feuille de suivi', icon: 'pi pi-check-square', command: () => void openPdf(true) }]
 
 // Quantitatif sans prix ni forfaits (main-d'œuvre) : tout le devis (sections imprimées, avec récapitulatif) ou une section
 const quantitiesMenu = ref<InstanceType<typeof Menu> | null>(null)
@@ -451,7 +454,7 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
         <div class="actions">
           <Button v-if="canInvoice" label="Facturer" icon="pi pi-receipt" severity="success" @click="invoiceOpen = true" />
           <Button v-if="quote.can.export && quote.can.update" label="Envoyer" icon="pi pi-send" @click="emailOpen = true" />
-          <Button v-if="quote.can.export" label="PDF" icon="pi pi-file-pdf" severity="secondary" :loading="busy" @click="openPdf" />
+          <SplitButton v-if="quote.can.export" label="PDF" icon="pi pi-file-pdf" severity="secondary" :model="pdfItems" :disabled="busy" @click="openPdf(false)" />
           <Button
             label="Quantitatif"
             icon="pi pi-list"

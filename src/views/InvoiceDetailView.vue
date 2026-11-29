@@ -3,6 +3,8 @@ import { openFile } from '@/utils/files'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
+import SplitButton from 'primevue/splitbutton'
+import { apiErrorMessage } from '@/utils/errors'
 import Tag from 'primevue/tag'
 import Card from 'primevue/card'
 import InputText from 'primevue/inputtext'
@@ -196,17 +198,19 @@ function remove(): void {
   })
 }
 
-async function openPdf(): Promise<void> {
+/** La feuille de suivi « Déposé / Payé » est en option ; elle n'est jamais jointe aux e-mails. */
+async function openPdf(tracking = false): Promise<void> {
   if (!invoice.value) return
   busy.value = true
   try {
-    openFile(await api.invoices.pdf(invoice.value.id))
+    openFile(await api.invoices.pdf(invoice.value.id, tracking))
   } catch (e) {
-    toast.add({ severity: 'error', summary: 'PDF impossible', detail: (e as Error).message, life: 5000 })
+    toast.add({ severity: 'error', summary: 'PDF impossible', detail: apiErrorMessage(e), life: 5000 })
   } finally {
     busy.value = false
   }
 }
+const pdfItems = [{ label: 'PDF avec la feuille de suivi', icon: 'pi pi-check-square', command: () => void openPdf(true) }]
 
 // Relances et avoirs
 const reminderOpen = ref(false)
@@ -317,7 +321,7 @@ function removePayment(paymentId: number): void {
           <Button v-if="editable && invoice.can.issue" label="Émettre" icon="pi pi-check-circle" :disabled="busy || !invoice.lines?.length" @click="openIssue" />
           <Button v-if="invoice.number && invoice.can.update && invoice.status.value !== 'cancelled'" label="Envoyer" icon="pi pi-send" @click="emailOpen = true" />
           <Button v-if="remindable" label="Relancer" icon="pi pi-bell" severity="warn" outlined @click="reminderOpen = true" />
-          <Button label="PDF" icon="pi pi-file-pdf" severity="secondary" :loading="busy" @click="openPdf" />
+          <SplitButton label="PDF" icon="pi pi-file-pdf" severity="secondary" :model="pdfItems" :disabled="busy" @click="openPdf(false)" />
           <Button v-if="creditable" label="Avoir" icon="pi pi-replay" severity="secondary" outlined @click="openCredit" />
           <Button
             v-if="invoice.can.issue && ['issued', 'partially_paid'].includes(invoice.status.value) && !invoice.payments?.length"
