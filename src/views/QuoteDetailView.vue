@@ -225,18 +225,21 @@ function setStatus(action: StatusAction): void {
 }
 
 /** La feuille de suivi « Déposé / Payé » est en option ; elle n'est jamais jointe aux e-mails. */
-async function openPdf(tracking = false): Promise<void> {
+async function openPdf(tracking = false, proposal = false): Promise<void> {
   if (!quote.value) return
   busy.value = true
   try {
-    openFile(await api.quotes.pdf(quote.value.id, undefined, tracking))
+    openFile(await api.quotes.pdf(quote.value.id, undefined, tracking, proposal))
   } catch (e) {
     toast.add({ severity: 'error', summary: 'PDF impossible', detail: apiErrorMessage(e), life: 5000 })
   } finally {
     busy.value = false
   }
 }
-const pdfItems = [{ label: 'PDF avec la feuille de suivi', icon: 'pi pi-check-square', command: () => void openPdf(true) }]
+const pdfItems = [
+  { label: 'PDF avec la feuille de suivi', icon: 'pi pi-check-square', command: () => void openPdf(true) },
+  { label: 'Devis avec proposition technique', icon: 'pi pi-book', command: () => void openPdf(false, true) },
+]
 
 // Quantitatif sans prix ni forfaits (main-d'œuvre) : tout le devis (sections imprimées, avec récapitulatif) ou une section
 const quantitiesMenu = ref<InstanceType<typeof Menu> | null>(null)
