@@ -127,7 +127,7 @@ async function save(): Promise<void> {
             <small class="muted">Moins de 100 % : une seule ligne « Acompte de X % ». 100 % : les lignes du devis sont reprises.</small>
           </div>
           <p v-else class="form-field--full muted small">
-            Tout le devis moins ce qui est déjà facturé (factures non annulées, brouillons compris).
+            Tout le devis moins ce qui est déjà facturé (factures non annulées, brouillons compris, avoirs déduits).
           </p>
         </template>
 
