@@ -40,6 +40,8 @@ const toast = useToast()
 const confirm = useConfirm()
 
 const printers = usePrintersStore()
+const canPickScans = computed(() => props.canAdd && auth.can('printing.scan'))
+const hasEmailPrinters = computed(() => printers.byEmail.length > 0)
 
 // Scans de l'imprimante à rattacher à la fiche
 const scanPicker = ref(false)
@@ -293,7 +295,7 @@ const removeDocument = (doc: Document) =>
     <template v-else>
       <div v-if="props.canAdd" class="add">
         <Button label="Ajouter des fichiers" icon="pi pi-upload" size="small" :loading="busy" @click="fileInput?.click()" />
-        <Button v-if="auth.can('printing.scan')" label="Depuis les scans" icon="pi pi-images" size="small" severity="secondary" outlined @click="scanPicker = true" />
+        <Button v-if="canPickScans" label="Depuis les scans" icon="pi pi-images" size="small" severity="secondary" outlined @click="scanPicker = true" />
         <small class="muted">PDF, images, Office, DWG/DXF, ZIP — 20 Mo par fichier</small>
         <input ref="fileInput" type="file" multiple hidden :accept="acceptedFiles" @change="onFiles" />
       </div>
@@ -311,7 +313,7 @@ const removeDocument = (doc: Document) =>
         <Button v-if="isImageDocument(doc)" icon="pi pi-download" text rounded size="small" severity="secondary" aria-label="Télécharger" @click="download(doc)" />
         <span class="muted">{{ fileSize(doc.size) }} · {{ doc.creator?.full_name ?? '—' }} · {{ ageLabel(doc.created_at) }}</span>
         <PrintButton
-          v-if="isBrowserPrintable(doc.mime_type) || printers.byEmail.length"
+          v-if="isBrowserPrintable(doc.mime_type) || hasEmailPrinters"
           icon-only
           :load="() => api.documents.download(doc)"
           :file-name="doc.name"
@@ -320,7 +322,7 @@ const removeDocument = (doc: Document) =>
         <Button v-if="canChange(doc)" icon="pi pi-trash" text rounded size="small" severity="danger" aria-label="Supprimer" @click="removeDocument(doc)" />
       </div>
     </template>
-    <ScanPickerDialog v-if="props.kind === 'documents' && props.canAdd" v-model:visible="scanPicker" :type="props.type" :id="props.id" @attached="onScansAttached" />
+    <ScanPickerDialog v-if="props.kind === 'documents' && canPickScans" v-model:visible="scanPicker" :type="props.type" :id="props.id" @attached="onScansAttached" />
   </div>
 </template>
 
