@@ -17,6 +17,10 @@ import { useAuthStore } from '@/stores/auth'
 import { documentUrl, isImageDocument, openDocuments } from '@/utils/lightbox'
 import { ageLabel, formatDateTime } from '@/utils/clientRequests'
 import { documentError, DOCUMENT_EXTENSIONS, fileIcon, fileSize, normalizeUrl } from '@/utils/projects'
+import { isBrowserPrintable } from '@dash4/shared'
+import { usePrintersStore } from '@/stores/printers'
+import PrintButton from '@/components/printing/PrintButton.vue'
+import ScanPickerDialog from '@/components/printing/ScanPickerDialog.vue'
 
 /**
  * Notes, liens ou documents d'une fiche (client, projet…).
@@ -34,6 +38,15 @@ const emit = defineEmits<{ changed: [count: number] }>()
 const auth = useAuthStore()
 const toast = useToast()
 const confirm = useConfirm()
+
+const printers = usePrintersStore()
+
+// Scans de l'imprimante à rattacher à la fiche
+const scanPicker = ref(false)
+function onScansAttached(added: Document[]): void {
+  documents.value = [...added, ...documents.value]
+  emit('changed', documents.value.length)
+}
 
 const notes = ref<Note[]>([])
 const links = ref<Link[]>([])
@@ -280,6 +293,7 @@ const removeDocument = (doc: Document) =>
     <template v-else>
       <div v-if="props.canAdd" class="add">
         <Button label="Ajouter des fichiers" icon="pi pi-upload" size="small" :loading="busy" @click="fileInput?.click()" />
+        <Button v-if="auth.can('printing.scan')" label="Depuis les scans" icon="pi pi-images" size="small" severity="secondary" outlined @click="scanPicker = true" />
         <small class="muted">PDF, images, Office, DWG/DXF, ZIP — 20 Mo par fichier</small>
         <input ref="fileInput" type="file" multiple hidden :accept="acceptedFiles" @change="onFiles" />
       </div>
@@ -296,9 +310,17 @@ const removeDocument = (doc: Document) =>
         <button type="button" class="link grow" @click="isImageDocument(doc) ? view(doc) : download(doc)">{{ doc.name }}</button>
         <Button v-if="isImageDocument(doc)" icon="pi pi-download" text rounded size="small" severity="secondary" aria-label="Télécharger" @click="download(doc)" />
         <span class="muted">{{ fileSize(doc.size) }} · {{ doc.creator?.full_name ?? '—' }} · {{ ageLabel(doc.created_at) }}</span>
+        <PrintButton
+          v-if="isBrowserPrintable(doc.mime_type) || printers.byEmail.length"
+          icon-only
+          :load="() => api.documents.download(doc)"
+          :file-name="doc.name"
+          :document-id="doc.id"
+        />
         <Button v-if="canChange(doc)" icon="pi pi-trash" text rounded size="small" severity="danger" aria-label="Supprimer" @click="removeDocument(doc)" />
       </div>
     </template>
+    <ScanPickerDialog v-if="props.kind === 'documents' && props.canAdd" v-model:visible="scanPicker" :type="props.type" :id="props.id" @attached="onScansAttached" />
   </div>
 </template>
 

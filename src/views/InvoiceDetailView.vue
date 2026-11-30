@@ -36,6 +36,7 @@ import InvoiceReminderDialog from '@/components/invoices/InvoiceReminderDialog.v
 import { formatDate, fromApiDate, toApiDate } from '@/utils/projects'
 import { formatDateTime } from '@/utils/clientRequests'
 import { canCredit, canReceivePayment, canRemind, invoiceStatusSeverity } from '@/utils/invoices'
+import PrintButton from '@/components/printing/PrintButton.vue'
 
 const props = defineProps<{ id: string }>()
 const auth = useAuthStore()
@@ -322,6 +323,7 @@ function removePayment(paymentId: number): void {
           <Button v-if="invoice.number && invoice.can.update && invoice.status.value !== 'cancelled'" label="Envoyer" icon="pi pi-send" @click="emailOpen = true" />
           <Button v-if="remindable" label="Relancer" icon="pi pi-bell" severity="warn" outlined @click="reminderOpen = true" />
           <SplitButton label="PDF" icon="pi pi-file-pdf" severity="secondary" :model="pdfItems" :disabled="busy" @click="openPdf(false)" />
+          <PrintButton :load="() => api.invoices.pdf(invoice!.id)" :file-name="`Facture ${invoice.number ?? invoice.id}.pdf`" />
           <Button v-if="creditable" label="Avoir" icon="pi pi-replay" severity="secondary" outlined @click="openCredit" />
           <Button
             v-if="invoice.can.issue && ['issued', 'partially_paid'].includes(invoice.status.value) && !invoice.payments?.length"

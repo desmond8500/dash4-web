@@ -27,6 +27,7 @@ import JournalEmailDialog from '@/components/journals/JournalEmailDialog.vue'
 import { formatDateTime } from '@/utils/clientRequests'
 import { formatDate, fromApiDate, toApiDate } from '@/utils/projects'
 import { fromApiDateTime, toApiDateTime } from '@/utils/tasks'
+import PrintButton from '@/components/printing/PrintButton.vue'
 
 /** Journal d'intervention : en-tête, résumé, sections, intervenants, photos, PDF. */
 const props = defineProps<{ id: string }>()
@@ -181,6 +182,7 @@ function remove(): void {
         <h1>{{ journal.title }}</h1>
         <div class="actions">
           <Button label="Rapport PDF" icon="pi pi-file-pdf" severity="secondary" :loading="busy" @click="openPdf" />
+          <PrintButton :load="() => api.journals.pdf(journal!.id)" :file-name="`${journal.title}.pdf`" />
           <Button v-if="journal.can.update" label="Envoyer par e-mail" icon="pi pi-envelope" @click="emailOpen = true" />
           <Button v-if="journal.can.delete" icon="pi pi-trash" severity="danger" outlined aria-label="Supprimer" @click="remove" />
         </div>

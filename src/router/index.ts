@@ -138,6 +138,18 @@ export const router = createRouter({
           meta: { title: 'Emplacement', permissions: ['stock.view'] },
         },
         {
+          path: 'scans',
+          name: 'scans',
+          component: () => import('@/views/ScansView.vue'),
+          meta: { title: 'Scans', permissions: ['printing.scan'] },
+        },
+        {
+          path: 'imprimantes',
+          name: 'printers',
+          component: () => import('@/views/PrintersView.vue'),
+          meta: { title: 'Imprimantes', permissions: ['printing.manage'] },
+        },
+        {
           path: 'demandes/boite-mail',
           name: 'inbox',
           component: () => import('@/views/InboxView.vue'),

@@ -51,6 +51,7 @@ import { formatDate, fromApiDate, toApiDate } from '@/utils/projects'
 import { formatDateTime } from '@/utils/clientRequests'
 import { hasQuantities, quantitiesFilename, quoteStatusSeverity, statusActions, type StatusAction } from '@/utils/quotes'
 import { apiErrorMessage } from '@/utils/errors'
+import PrintButton from '@/components/printing/PrintButton.vue'
 
 const props = defineProps<{ id: string }>()
 const auth = useAuthStore()
@@ -458,6 +459,7 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
           <Button v-if="canInvoice" label="Facturer" icon="pi pi-receipt" severity="success" @click="invoiceOpen = true" />
           <Button v-if="quote.can.export && quote.can.update" label="Envoyer" icon="pi pi-send" @click="emailOpen = true" />
           <SplitButton v-if="quote.can.export" label="PDF" icon="pi pi-file-pdf" severity="secondary" :model="pdfItems" :disabled="busy" @click="openPdf(false)" />
+          <PrintButton v-if="quote.can.export" :load="() => api.quotes.pdf(quote!.id)" :file-name="`Devis ${quote.number}.pdf`" />
           <Button
             label="Quantitatif"
             icon="pi pi-list"

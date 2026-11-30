@@ -59,6 +59,8 @@ export const MENU: MenuEntry[] = [
     to: '/espace-technicien',
     permissions: ['tech_shares.view', 'tech_shares.view.own', 'tech_access_requests.view', 'tech_access_requests.view.own'],
   },
+  // Documents scannés par les imprimantes réseau, à rattacher aux projets, rapports, devis…
+  { group: 'projects', label: 'Scans', icon: 'pi pi-images', to: '/scans', permissions: ['printing.scan'] },
 
   { group: 'sales', label: 'Devis', icon: 'pi pi-file-edit', to: '/devis', permissions: ['quotes.view', 'quotes.view.own'] },
   { group: 'sales', label: 'Modèles de devis', icon: 'pi pi-clone', to: '/devis/modeles', permissions: ['quotes.create', 'quotes.update', 'quotes.update.own'] },
@@ -97,6 +99,7 @@ export const MENU: MenuEntry[] = [
     to: '/entreprise',
     permissions: ['company.view', 'bank.view', 'signature.manage', 'settings.view'],
   },
+  { group: 'admin', label: 'Imprimantes', icon: 'pi pi-print', to: '/imprimantes', permissions: ['printing.manage'] },
   { group: 'admin', label: 'Sauvegardes', icon: 'pi pi-database', to: '/sauvegardes', permissions: ['backups.manage'] },
 ]
 
