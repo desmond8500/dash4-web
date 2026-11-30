@@ -16,7 +16,6 @@ import type { Badge, BadgePayload, BadgeTemplate } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { formatDate, fromApiDate, toApiDate } from '@/utils/projects'
-import BadgeTemplatesDialog from './BadgeTemplatesDialog.vue'
 
 /** Badges des personnes d'un projet : saisie, import d'une liste, photos, impression (cartes ou planche A4). */
 const props = defineProps<{ projectId: number; clientId: number | null }>()
@@ -29,7 +28,6 @@ const badges = ref<Badge[]>([])
 const templates = ref<BadgeTemplate[]>([])
 const templateId = ref<number | null>(null)
 const selected = ref<number[]>([])
-const templatesOpen = ref(false)
 const editOpen = ref(false)
 const importOpen = ref(false)
 const importText = ref('')
@@ -140,7 +138,7 @@ function remove(b: Badge): void {
   <div class="badges">
     <div class="toolbar">
       <Select v-model="templateId" :options="templates" option-label="name" option-value="id" placeholder="Modèle" class="tpl" />
-      <Button label="Modèles" icon="pi pi-palette" text size="small" @click="templatesOpen = true" />
+      <RouterLink :to="{ name: 'badges' }" class="p-button p-button-text p-button-sm manage" title="Modèles, annuaire des personnes, états des badges"><i class="pi pi-id-card" /> Gérer les badges</RouterLink>
       <Button v-if="selected.length && auth.can('badges.update')" :label="`Appliquer le modèle (${selected.length})`" text size="small" @click="applyTemplate" />
       <span class="grow" />
       <Button v-if="auth.can('badges.create')" label="Importer une liste" icon="pi pi-upload" text size="small" @click="importOpen = true" />
@@ -206,7 +204,6 @@ function remove(b: Badge): void {
       </template>
     </Dialog>
 
-    <BadgeTemplatesDialog v-model:visible="templatesOpen" :client-id="props.clientId" @changed="templates = $event" />
   </div>
 </template>
 
@@ -266,5 +263,12 @@ function remove(b: Badge): void {
   cursor: pointer;
   font: inherit;
   text-align: left;
+}
+
+.manage {
+  text-decoration: none;
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
 }
 </style>

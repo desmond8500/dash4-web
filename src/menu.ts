@@ -60,6 +60,8 @@ export const MENU: MenuEntry[] = [
     permissions: ['tech_shares.view', 'tech_shares.view.own', 'tech_access_requests.view', 'tech_access_requests.view.own'],
   },
   // Documents scannés par les imprimantes réseau, à rattacher aux projets, rapports, devis…
+  // Badges d'identification : modèles dessinés librement, personnes, impression
+  { group: 'projects', label: 'Badges', icon: 'pi pi-id-card', to: '/badges', permissions: ['badges.view'] },
   { group: 'projects', label: 'Scans', icon: 'pi pi-images', to: '/scans', permissions: ['printing.scan'] },
 
   { group: 'sales', label: 'Devis', icon: 'pi pi-file-edit', to: '/devis', permissions: ['quotes.view', 'quotes.view.own'] },

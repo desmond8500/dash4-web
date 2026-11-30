@@ -138,6 +138,18 @@ export const router = createRouter({
           meta: { title: 'Emplacement', permissions: ['stock.view'] },
         },
         {
+          path: 'badges',
+          name: 'badges',
+          component: () => import('@/views/BadgesView.vue'),
+          meta: { title: 'Badges', permissions: ['badges.view'] },
+        },
+        {
+          path: 'badges/modeles/:id(\\d+)',
+          name: 'badge-template',
+          component: () => import('@/views/BadgeTemplateView.vue'),
+          meta: { title: 'Modèle de badge', permissions: ['badges.view'] },
+        },
+        {
           path: 'scans',
           name: 'scans',
           component: () => import('@/views/ScansView.vue'),
