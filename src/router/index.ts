@@ -138,6 +138,18 @@ export const router = createRouter({
           meta: { title: 'Emplacement', permissions: ['stock.view'] },
         },
         {
+          path: 'stagiaires',
+          name: 'interns',
+          component: () => import('@/views/InternsView.vue'),
+          meta: { title: 'Stagiaires', permissions: ['interns.view'] },
+        },
+        {
+          path: 'stagiaires/:id(\\d+)',
+          name: 'intern',
+          component: () => import('@/views/InternDetailView.vue'),
+          meta: { title: 'Stagiaire', permissions: ['interns.view'] },
+        },
+        {
           path: 'badges',
           name: 'badges',
           component: () => import('@/views/BadgesView.vue'),

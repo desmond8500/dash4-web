@@ -101,6 +101,7 @@ export const MENU: MenuEntry[] = [
     to: '/entreprise',
     permissions: ['company.view', 'bank.view', 'signature.manage', 'settings.view'],
   },
+  { group: 'admin', label: 'Stagiaires', icon: 'pi pi-graduation-cap', to: '/stagiaires', permissions: ['interns.view'] },
   { group: 'admin', label: 'Imprimantes', icon: 'pi pi-print', to: '/imprimantes', permissions: ['printing.manage'] },
   { group: 'admin', label: 'Sauvegardes', icon: 'pi pi-database', to: '/sauvegardes', permissions: ['backups.manage'] },
 ]
