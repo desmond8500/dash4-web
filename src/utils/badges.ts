@@ -44,3 +44,14 @@ export function badgeSource(template: Pick<BadgeTemplate, 'next_number_preview' 
     client: badge?.client?.name ?? template.client?.name ?? null,
   }
 }
+
+/** Rectangle 3:4 (portrait) le plus grand, au centre d'une image `w` × `h` : le cadrage d'une photo d'identité. */
+export function crop34(w: number, h: number): { sx: number; sy: number; sw: number; sh: number } {
+  if (w <= 0 || h <= 0) return { sx: 0, sy: 0, sw: 0, sh: 0 }
+  if (w * 4 > h * 3) {
+    const sw = Math.round((h * 3) / 4)
+    return { sx: Math.round((w - sw) / 2), sy: 0, sw, sh: h }
+  }
+  const sh = Math.round((w * 4) / 3)
+  return { sx: 0, sy: Math.round((h - sh) / 2), sw: w, sh }
+}

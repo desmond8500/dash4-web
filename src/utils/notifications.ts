@@ -30,6 +30,7 @@ export function notificationTarget(n: AppNotification): RouteLocationRaw | null 
   if (n.contract_id) return { name: 'contract', params: { id: n.contract_id } }
   if (n.vehicle_id) return { name: 'vehicle', params: { id: n.vehicle_id } }
   if (n.tool_id) return { name: 'tool', params: { id: n.tool_id } }
+  if (n.kind === 'badge.expiring' && n.badge_template_id) return { name: 'badge-template', params: { id: n.badge_template_id }, query: { onglet: 'personnes' } }
   if (n.client_request_id) return { name: 'client-requests', query: { demande: n.client_request_id } }
   if (n.tech_access_request_id && n.kind === 'access_request.created') return { name: 'tech-space', query: { onglet: 'demandes' } }
   if (n.tech_share_id || n.tech_access_request_id) return { name: 'tech-space', query: { onglet: n.tech_share_id ? 'infos' : 'demandes' } }

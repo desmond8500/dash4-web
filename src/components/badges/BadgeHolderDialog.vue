@@ -14,6 +14,9 @@ import { useAuthStore } from '@/stores/auth'
 import { apiErrorMessage } from '@/utils/errors'
 import { formatDate } from '@/utils/projects'
 import ClientPicker, { type ClientOption } from '@/components/ClientPicker.vue'
+import AutoComplete, { type AutoCompleteCompleteEvent } from 'primevue/autocomplete'
+import { useConfirm } from 'primevue/useconfirm'
+import WebcamCapture from './WebcamCapture.vue'
 
 /**
  * Fiche d'une personne qui porte un badge : identité, société (client de Dash4 ou nom libre), photo,
@@ -25,6 +28,8 @@ const visible = defineModel<boolean>('visible', { required: true })
 const emit = defineEmits<{ saved: [holder: BadgeHolder] }>()
 const auth = useAuthStore()
 const toast = useToast()
+const confirm = useConfirm()
+const webcam = ref(false)
 
 const empty = (): BadgeHolderPayload => ({
   firstname: '', lastname: '', job_title: '', department: '', division: '', company_name: '', employee_number: '',
@@ -73,7 +78,10 @@ function onPhoto(event: Event): void {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (!file) return
+  if (file) setPhoto(file)
+}
+
+function setPhoto(file: File): void {
   photo.value = file
   if (photoPreview.value) URL.revokeObjectURL(photoPreview.value)
   photoPreview.value = URL.createObjectURL(file)
@@ -134,6 +142,45 @@ async function assign(): Promise<void> {
   }
 }
 
+// --- Fusion d'un doublon ------------------------------------------------------------------
+const duplicate = ref<BadgeHolder | string | null>(null)
+const candidates = ref<BadgeHolder[]>([])
+async function searchDuplicates(event: AutoCompleteCompleteEvent): Promise<void> {
+  try {
+    candidates.value = (await api.badgeHolders.list({ search: event.query, status: 'all', per_page: 10 })).data.filter((h) => h.id !== props.holderId)
+  } catch {
+    candidates.value = []
+  }
+}
+function merge(): void {
+  const from = duplicate.value
+  if (!holder.value || !from || typeof from !== 'object') return
+  confirm.require({
+    header: 'Fusionner les fiches',
+    message: `La fiche de ${from.full_name}${from.employee_number ? ` (${from.employee_number})` : ''} sera fondue dans celle-ci : ses badges y passent, les champs vides d'ici prennent ses valeurs, puis elle est supprimée.`,
+    acceptProps: { label: 'Fusionner' },
+    rejectProps: { label: 'Annuler', severity: 'secondary', text: true },
+    accept: async () => {
+      try {
+        const h = await api.badgeHolders.merge(holder.value!.id, from.id)
+        toast.add({ severity: 'success', summary: 'Fiches fusionnées', detail: h.full_name, life: 3000 })
+        duplicate.value = null
+        holder.value = await api.badgeHolders.get(h.id)
+        form.value = {
+          ...form.value,
+          ...Object.fromEntries(Object.entries({
+            job_title: h.job_title, department: h.department, division: h.division, company_name: h.company_name, employee_number: h.employee_number,
+            phone: h.phone, email: h.email, blood_group: h.blood_group, emergency_contact: h.emergency_contact, extra_1: h.extra_1, extra_2: h.extra_2, notes: h.notes,
+          }).map(([k, v]) => [k, v ?? ''])),
+        }
+        emit('saved', h)
+      } catch (e) {
+        toast.add({ severity: 'error', summary: 'Fusion impossible', detail: apiErrorMessage(e), life: 8000 })
+      }
+    },
+  })
+}
+
 const statusSeverity = (v: string) => BADGE_STATUSES.find((s) => s.value === v)?.severity ?? 'secondary'
 const photoUrl = computed(() => photoPreview.value ?? holder.value?.photo_url ?? null)
 const fieldError = (k: string) => errors.value[k]?.[0]
@@ -148,6 +195,7 @@ const canEdit = computed(() => (props.holderId ? auth.can('badges.update') : aut
         <span v-else><i class="pi pi-camera" /> Photo</span>
         <input v-if="canEdit" type="file" accept="image/png,image/jpeg,image/webp" hidden @change="onPhoto" />
       </label>
+      <Button v-if="canEdit" label="Webcam" icon="pi pi-camera" size="small" severity="secondary" text class="webcam" @click="webcam = true" />
       <div class="form-grid">
         <div class="form-field"><label for="h-first">Prénom</label><InputText id="h-first" v-model="form.firstname" :disabled="!canEdit" /></div>
         <div class="form-field">
@@ -197,6 +245,21 @@ const canEdit = computed(() => (props.holderId ? auth.can('badges.update') : aut
       </div>
     </div>
 
+    <div v-if="holder && auth.can('badges.update')" class="merge">
+      <h3>Doublon</h3>
+      <p class="muted small">La même personne a deux fiches ? Choisissez l'autre : elle sera fondue dans celle-ci.</p>
+      <div class="assign">
+        <AutoComplete v-model="duplicate" :suggestions="candidates" option-label="full_name" force-selection placeholder="Rechercher l'autre fiche" class="grow" @complete="searchDuplicates">
+          <template #option="{ option }">
+            <span>{{ option.full_name }} <small class="muted">{{ [option.employee_number, option.company, option.job_title].filter(Boolean).join(' · ') }}</small></span>
+          </template>
+        </AutoComplete>
+        <Button label="Fusionner" icon="pi pi-link" size="small" severity="secondary" :disabled="!duplicate || typeof duplicate !== 'object'" @click="merge" />
+      </div>
+    </div>
+
+    <WebcamCapture v-model:visible="webcam" @captured="setPhoto" />
+
     <template #footer>
       <Button label="Fermer" severity="secondary" text @click="visible = false" />
       <Button v-if="canEdit" label="Enregistrer" icon="pi pi-check" :loading="saving" :disabled="!form.lastname?.trim()" @click="save" />
@@ -208,6 +271,7 @@ const canEdit = computed(() => (props.holderId ? auth.can('badges.update') : aut
 .holder-form {
   display: grid;
   grid-template-columns: 120px 1fr;
+  grid-template-rows: auto 1fr;
   gap: 1rem;
   align-items: start;
 }
@@ -230,6 +294,37 @@ const canEdit = computed(() => (props.holderId ? auth.can('badges.update') : aut
   cursor: pointer;
   color: var(--p-text-muted-color);
   background: var(--p-content-hover-background);
+}
+
+.webcam {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: start;
+  justify-self: center;
+}
+
+.holder-form > .form-grid {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+@media (max-width: 600px) {
+  .webcam,
+  .holder-form > .form-grid {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+
+.merge {
+  margin-top: 1rem;
+  border-top: 1px solid var(--p-content-border-color);
+  padding-top: 0.5rem;
+}
+
+.merge h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
 }
 
 .photo.disabled {

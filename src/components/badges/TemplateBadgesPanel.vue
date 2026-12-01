@@ -34,7 +34,7 @@ const confirm = useConfirm()
 
 const badges = ref<Badge[]>([])
 const meta = ref<BadgeListMeta | null>(null)
-const status = ref<BadgeStatus | 'active' | 'all'>('active')
+const status = ref<BadgeStatus | 'active' | 'to_collect' | 'all'>('active')
 const search = ref('')
 const selection = ref<Badge[]>([])
 const loading = ref(false)
@@ -69,9 +69,10 @@ function changed(): void {
   emit('changed')
 }
 
-const count = (s: BadgeStatus) => meta.value?.counts?.[s] ?? 0
+const count = (s: BadgeStatus | 'to_collect') => meta.value?.counts?.[s] ?? 0
 const statusOptions = computed(() => [
   { value: 'active', label: `En cours (${count('to_print') + count('printed') + count('given')})` },
+  ...(count('to_collect') ? [{ value: 'to_collect', label: `À récupérer (${count('to_collect')})` }] : []),
   ...BADGE_STATUSES.map((s) => ({ value: s.value, label: `${s.label} (${count(s.value)})` })),
   { value: 'all', label: 'Tous' },
 ])
@@ -253,7 +254,8 @@ function openHolder(id: number | null): void {
         </template>
       </Column>
       <template #empty>
-        <p class="muted">Aucun badge {{ status === 'active' ? 'en cours' : '' }}. Affectez ce modèle à des personnes de l'annuaire, ou importez une liste.</p>
+        <p v-if="status === 'to_collect'" class="muted">Aucun badge à récupérer.</p>
+        <p v-else class="muted">Aucun badge {{ status === 'active' ? 'en cours' : '' }}. Affectez ce modèle à des personnes de l'annuaire, ou importez une liste.</p>
       </template>
     </DataTable>
 
