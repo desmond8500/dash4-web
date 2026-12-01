@@ -30,6 +30,11 @@ const yearTouched = ref(false)
 const user = ref<{ id: number; full_name: string } | string | null>(null)
 const users = ref<User[]>([])
 const notes = ref('')
+const school = ref('')
+const department = ref('')
+const topic = ref('')
+const tutor = ref('')
+const supervisor = ref('')
 const errors = ref<Record<string, string[]>>({})
 const saving = ref(false)
 
@@ -44,6 +49,11 @@ watch(visible, (open) => {
   yearTouched.value = !!i
   user.value = i?.user ? { id: i.user.id, full_name: i.user.full_name } : null
   notes.value = i?.notes ?? ''
+  school.value = i?.school ?? ''
+  department.value = i?.department ?? ''
+  topic.value = i?.topic ?? ''
+  tutor.value = i?.company_tutor ?? ''
+  supervisor.value = i?.academic_supervisor ?? ''
   errors.value = {}
 })
 // L'année suit le début du stage, tant qu'on ne l'a pas choisie
@@ -69,6 +79,11 @@ async function save(): Promise<void> {
     end_date: toApiDate(end.value) ?? '',
     year: year.value,
     notes: notes.value.trim() || null,
+    school: school.value.trim() || null,
+    department: department.value.trim() || null,
+    topic: topic.value.trim() || null,
+    company_tutor: tutor.value.trim() || null,
+    academic_supervisor: supervisor.value.trim() || null,
     ...(auth.can('users.view') ? { user_id: user.value && typeof user.value === 'object' ? user.value.id : null } : {}),
   }
   try {
@@ -119,8 +134,29 @@ const fieldError = (k: string) => errors.value[k]?.[0]
         <small class="muted">Ses tâches et journaux entrent dans le rapport.</small>
       </div>
       <div class="form-field form-field--full">
+        <label for="in-topic">Thème du stage</label>
+        <InputText id="in-topic" v-model="topic" :invalid="!!fieldError('topic')" />
+        <small v-if="fieldError('topic')" class="field-error">{{ fieldError('topic') }}</small>
+      </div>
+      <div class="form-field">
+        <label for="in-school">Établissement</label>
+        <InputText id="in-school" v-model="school" placeholder="ESP – UCAD" />
+      </div>
+      <div class="form-field">
+        <label for="in-dept">Département</label>
+        <InputText id="in-dept" v-model="department" placeholder="Génie électrique" />
+      </div>
+      <div class="form-field">
+        <label for="in-tutor">Tuteur d'entreprise</label>
+        <InputText id="in-tutor" v-model="tutor" />
+      </div>
+      <div class="form-field">
+        <label for="in-supervisor">Professeur suiveur</label>
+        <InputText id="in-supervisor" v-model="supervisor" />
+      </div>
+      <div class="form-field form-field--full">
         <label for="in-notes">Présentation (facultatif)</label>
-        <MarkdownEditor id="in-notes" v-model="notes" rows="3" auto-resize placeholder="Formation, missions confiées, tuteur… (reprise en tête du rapport de stage)" />
+        <MarkdownEditor id="in-notes" v-model="notes" rows="3" auto-resize placeholder="Formation, missions confiées… (reprise en tête du rapport de stage)" />
       </div>
     </div>
     <template #footer>

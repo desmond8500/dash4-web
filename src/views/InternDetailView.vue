@@ -17,6 +17,7 @@ import MarkdownView from '@/components/MarkdownView.vue'
 import PrintButton from '@/components/printing/PrintButton.vue'
 import InternFormDialog from '@/components/interns/InternFormDialog.vue'
 import InternActivityDialog from '@/components/interns/InternActivityDialog.vue'
+import InternEvaluationDialog from '@/components/interns/InternEvaluationDialog.vue'
 
 /**
  * Fiche d'un stagiaire : période et durée, activités du stage (notées par le tuteur, journaux d'intervention où
@@ -33,7 +34,8 @@ const activities = ref<InternActivities | null>(null)
 const formOpen = ref(false)
 const activityOpen = ref(false)
 const editing = ref<InternActivity | null>(null)
-const busy = ref<'report' | 'certificate' | null>(null)
+const evaluationOpen = ref(false)
+const busy = ref<'report' | 'certificate' | 'evaluation' | null>(null)
 
 async function load(): Promise<void> {
   const id = Number(route.params.id)
@@ -60,11 +62,17 @@ watch(() => route.params.id, (id) => id && load())
 const progress = computed(() => (intern.value ? internProgress(intern.value.start_date, intern.value.end_date) : 0))
 const canEdit = computed(() => auth.can('interns.update'))
 
-async function pdf(type: 'report' | 'certificate'): Promise<void> {
+const PDF_TITLES = { report: 'Rapport de stage', certificate: 'Attestation de stage', evaluation: "Fiche d'évaluation de stage" } as const
+const evaluationDone = computed(() => {
+  const e = intern.value?.evaluation
+  return !!e && (e.grade !== null || Object.keys(e.grid).length > 0)
+})
+
+async function pdf(type: 'report' | 'certificate' | 'evaluation'): Promise<void> {
   if (!intern.value) return
   busy.value = type
   try {
-    openFile(await api.interns.pdf(intern.value.id, type), `${type === 'report' ? 'Rapport de stage' : 'Attestation de stage'} — ${intern.value.full_name}.pdf`)
+    openFile(await api.interns.pdf(intern.value.id, type), `${PDF_TITLES[type]} — ${intern.value.full_name}.pdf`)
   } catch (e) {
     toast.add({ severity: 'error', summary: 'PDF impossible', detail: apiErrorMessage(e), life: 5000 })
   } finally {
@@ -123,6 +131,8 @@ function remove(): void {
         <PrintButton :load="() => api.interns.pdf(intern!.id, 'report')" :file-name="`Rapport de stage — ${intern.full_name}.pdf`" icon-only />
         <Button label="Attestation" icon="pi pi-verified" severity="secondary" :loading="busy === 'certificate'" @click="pdf('certificate')" />
         <PrintButton :load="() => api.interns.pdf(intern!.id, 'certificate')" :file-name="`Attestation de stage — ${intern.full_name}.pdf`" icon-only />
+        <Button label="Fiche d'évaluation" icon="pi pi-check-square" severity="secondary" :loading="busy === 'evaluation'" title="Fiche d'évaluation (modèle ESP)" @click="pdf('evaluation')" />
+        <PrintButton :load="() => api.interns.pdf(intern!.id, 'evaluation')" :file-name="`Fiche d'évaluation de stage — ${intern.full_name}.pdf`" icon-only />
         <Button v-if="canEdit" icon="pi pi-pencil" text rounded severity="secondary" aria-label="Modifier" title="Modifier" @click="formOpen = true" />
         <Button v-if="auth.can('interns.delete')" icon="pi pi-trash" text rounded severity="danger" aria-label="Supprimer" title="Supprimer" @click="remove" />
       </div>
@@ -133,6 +143,10 @@ function remove(): void {
         <dt>Année</dt><dd>{{ intern.year }}</dd>
         <dt>Période</dt><dd>du {{ formatDate(intern.start_date) }} au {{ formatDate(intern.end_date) }}</dd>
         <dt>Durée</dt><dd>{{ intern.duration }}</dd>
+        <dt>Thème</dt><dd>{{ intern.topic ?? '—' }}</dd>
+        <dt>Établissement</dt><dd>{{ [intern.school, intern.department].filter(Boolean).join(' — ') || '—' }}</dd>
+        <dt>Tuteur d'entreprise</dt><dd>{{ intern.company_tutor ?? '—' }}</dd>
+        <dt>Professeur suiveur</dt><dd>{{ intern.academic_supervisor ?? '—' }}</dd>
         <dt>Compte Dash4</dt><dd>{{ intern.user?.full_name ?? '—' }}</dd>
       </dl>
       <div class="progress">
@@ -141,6 +155,24 @@ function remove(): void {
       </div>
       <MarkdownView v-if="intern.notes" :text="intern.notes" class="notes" />
     </div>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Évaluation</h2>
+        <Button v-if="canEdit" :label="evaluationDone ? 'Modifier l\'évaluation' : 'Remplir l\'évaluation'" icon="pi pi-check-square" size="small" @click="evaluationOpen = true" />
+      </div>
+      <div v-if="evaluationDone && intern.evaluation" class="card summary">
+        <dl>
+          <dt>Note</dt><dd>{{ intern.evaluation.grade !== null ? `${intern.evaluation.grade} / 20` : '—' }}</dd>
+          <dt>Appréciation</dt><dd>{{ intern.evaluation.general ?? '—' }}</dd>
+          <dt>Points forts</dt><dd>{{ intern.evaluation.strengths ?? '—' }}</dd>
+          <dt>Points faibles</dt><dd>{{ intern.evaluation.weaknesses ?? '—' }}</dd>
+          <dt>Grille</dt><dd>{{ Object.keys(intern.evaluation.grid).length }} / 15 critères renseignés</dd>
+          <dt>Date</dt><dd>{{ intern.evaluation.date ? formatDate(intern.evaluation.date) : '—' }}</dd>
+        </dl>
+      </div>
+      <p v-else class="muted">Pas encore d'évaluation. Remplissez-la en fin de stage : la fiche d'évaluation de l'ESP est alors prête à imprimer et signer.</p>
+    </section>
 
     <section v-if="activities" class="section">
       <div class="section-head">
@@ -198,6 +230,7 @@ function remove(): void {
     </section>
 
     <InternFormDialog v-model:visible="formOpen" :intern="intern" @saved="(i) => { intern = i; reloadActivities() }" />
+    <InternEvaluationDialog v-model:visible="evaluationOpen" :intern="intern" @saved="(i) => (intern = i)" />
     <InternActivityDialog v-model:visible="activityOpen" :intern="intern" :activity="editing" @saved="reloadActivities" />
   </div>
 </template>
