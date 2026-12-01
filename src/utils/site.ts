@@ -44,6 +44,22 @@ export function equipmentForm(e?: Equipment | null, parentId: number | null = nu
 }
 
 /** Champs vides envoyés à null, caractéristiques sans libellé retirées. */
+type ArticleRef = { id: number; designation: string; reference?: string | null }
+
+/**
+ * Article du stock choisi pour un équipement : le modèle prend la référence de l'article, le nom sa
+ * désignation. Un champ n'est remplacé que s'il est vide ou s'il venait de l'article d'avant : ce qui a été
+ * saisi à la main est gardé. Sans article, rien d'autre ne change.
+ */
+export function applyArticle(form: EquipmentForm, article: ArticleRef | null, previous: ArticleRef | null = null): EquipmentForm {
+  const next = { ...form, article_id: article?.id ?? null }
+  if (!article) return next
+  const fromPrevious = (value: string, old: string | null | undefined) => !value.trim() || (!!old && value.trim() === old.trim())
+  if (fromPrevious(form.name, previous?.designation)) next.name = article.designation
+  if (article.reference?.trim() && fromPrevious(form.model, previous?.reference)) next.model = article.reference.trim()
+  return next
+}
+
 export function equipmentPayload(f: EquipmentForm): EquipmentPayload {
   const text = (v: string) => v.trim() || null
   return {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { visibleMenu } from '../src/menu'
-import { equipmentForm, equipmentPayload, progressColor, reservesSummary } from '../src/utils/site'
+import { applyArticle, equipmentForm, equipmentPayload, progressColor, reservesSummary } from '../src/utils/site'
 
 describe('suivi de chantier', () => {
   it('prépare un équipement : champs vides à null, caractéristiques sans libellé retirées', () => {
@@ -17,5 +17,28 @@ describe('suivi de chantier', () => {
 
   it('n\'ajoute pas d\'entrée de menu (le chantier est un onglet du projet)', () => {
     expect(visibleMenu(() => true).some((e) => e.label === 'Chantier')).toBe(false)
+  })
+})
+
+describe('article d’un équipement', () => {
+  const camera = { id: 1, designation: 'Caméra dôme 4 MP', reference: 'DS-2CD2143G2-I' }
+  const nvr = { id: 2, designation: 'Enregistreur 8 voies', reference: ' DS-7608NXI ' }
+
+  it('remplit le modèle avec la référence de l’article, et le nom avec sa désignation', () => {
+    const f = applyArticle(equipmentForm(), camera)
+    expect(f).toMatchObject({ article_id: 1, model: 'DS-2CD2143G2-I', name: 'Caméra dôme 4 MP' })
+  })
+
+  it('remplace ce qui venait de l’article d’avant, garde ce qui a été saisi à la main', () => {
+    const first = applyArticle(equipmentForm(), camera)
+    expect(applyArticle(first, nvr, camera)).toMatchObject({ article_id: 2, model: 'DS-7608NXI', name: 'Enregistreur 8 voies' })
+    const typed = { ...first, model: 'Modèle saisi', name: 'Caméra entrée' }
+    expect(applyArticle(typed, nvr, camera)).toMatchObject({ article_id: 2, model: 'Modèle saisi', name: 'Caméra entrée' })
+  })
+
+  it('garde le modèle si l’article n’a pas de référence ; sans article, seul l’article est retiré', () => {
+    const f = applyArticle({ ...equipmentForm(), model: 'X1' }, { id: 3, designation: 'Câble', reference: null })
+    expect(f.model).toBe('X1')
+    expect(applyArticle(f, null, camera)).toMatchObject({ article_id: null, model: 'X1', name: 'Câble' })
   })
 })

@@ -13,7 +13,7 @@ import { ApiError, EQUIPMENT_STATUSES } from '@dash4/shared'
 import type { Article, Equipment, InstalledSystem, Site } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
-import { equipmentForm, equipmentPayload, type EquipmentForm } from '@/utils/site'
+import { applyArticle, equipmentForm, equipmentPayload, type EquipmentForm } from '@/utils/site'
 
 /** Ajout ou modification d'un équipement : article du stock (sans prix), emplacement, caractéristiques. */
 const props = defineProps<{ site: Site; system: InstalledSystem | null; equipment?: Equipment | null; parentId?: number | null }>()
@@ -24,6 +24,8 @@ const auth = useAuthStore()
 const form = ref<EquipmentForm>(equipmentForm())
 const article = ref<Article | { id: number; designation: string; reference: string | null } | null>(null)
 const suggestions = ref<Article[]>([])
+/** Dernier article choisi : ce qu'il a rempli (nom, modèle) peut être remplacé par le suivant. */
+let lastArticle: { id: number; designation: string; reference?: string | null } | null = null
 const error = ref<string | null>(null)
 const saving = ref(false)
 
@@ -48,14 +50,16 @@ watch(visible, (open) => {
   error.value = null
   form.value = equipmentForm(props.equipment, props.parentId ?? null)
   article.value = props.equipment?.article ?? null
+  lastArticle = props.equipment?.article ?? null
 })
 
 async function searchArticles(e: { query: string }): Promise<void> {
   suggestions.value = (await api.articles.list({ search: e.query, per_page: 15 }).catch(() => ({ data: [] as Article[] }))).data
 }
+/** Article choisi : modèle = sa référence, nom = sa désignation (sans écraser une saisie à la main). */
 function onArticle(a: Article | null): void {
-  form.value.article_id = a?.id ?? null
-  if (a && !form.value.name.trim()) form.value.name = a.designation
+  form.value = applyArticle(form.value, a, lastArticle)
+  if (a) lastArticle = a
 }
 
 function addCharacteristic(): void {
