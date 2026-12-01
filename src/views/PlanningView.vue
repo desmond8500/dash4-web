@@ -190,21 +190,23 @@ const clientName = (t: Task) => t.client?.name ?? t.project?.client?.name ?? nul
 
       <aside class="unscheduled">
         <h3>Non planifiées <span class="muted">({{ unscheduled.length }})</span></h3>
-        <div
-          v-for="t in unscheduled"
-          :key="t.id"
-          class="card"
-          :class="{ urgent: t.priority.value === 'high', late: t.is_overdue }"
-          :draggable="t.can.update"
-          @dragstart="onDragStart(t, t.assignees?.[0]?.id ?? null)"
-          @click="open(t)"
-        >
-          <span class="name">{{ t.title }}</span>
-          <small v-if="clientName(t)" class="client"><i class="pi pi-building" /> {{ clientName(t) }}</small>
-          <small v-if="t.project" class="project"><i class="pi pi-briefcase" /> {{ t.project.name }}</small>
-          <small class="muted">{{ [t.assignees?.map((a) => a.full_name).join(', ') || 'Non affectée', t.due_date ? `avant le ${new Date(`${t.due_date}T00:00:00`).toLocaleDateString('fr-FR')}` : null].filter(Boolean).join(' · ') }}</small>
+        <div class="unscheduled-list">
+          <div
+            v-for="t in unscheduled"
+            :key="t.id"
+            class="card"
+            :class="{ urgent: t.priority.value === 'high', late: t.is_overdue }"
+            :draggable="t.can.update"
+            @dragstart="onDragStart(t, t.assignees?.[0]?.id ?? null)"
+            @click="open(t)"
+          >
+            <span class="name">{{ t.title }}</span>
+            <small v-if="clientName(t)" class="client"><i class="pi pi-building" /> {{ clientName(t) }}</small>
+            <small v-if="t.project" class="project"><i class="pi pi-briefcase" /> {{ t.project.name }}</small>
+            <small class="muted">{{ [t.assignees?.map((a) => a.full_name).join(', ') || 'Non affectée', t.due_date ? `avant le ${new Date(`${t.due_date}T00:00:00`).toLocaleDateString('fr-FR')}` : null].filter(Boolean).join(' · ') }}</small>
+          </div>
+          <p v-if="!unscheduled.length" class="muted small">Tout est planifié.</p>
         </div>
-        <p v-if="!unscheduled.length" class="muted small">Tout est planifié.</p>
       </aside>
     </div>
 
@@ -360,8 +362,35 @@ const clientName = (t: Task) => t.client?.name ?? t.project?.client?.name ?? nul
   margin-right: 0.25rem;
 }
 
+.unscheduled {
+  position: sticky;
+  top: 1rem;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 2rem);
+  padding: 0.75rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 0.5rem;
+  background: var(--p-content-background);
+}
+
+.unscheduled-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+@media (max-width: 1100px) {
+  .unscheduled {
+    position: static;
+    max-height: 60vh;
+  }
+}
+
 .unscheduled h3 {
   margin-top: 0;
+  flex-shrink: 0;
 }
 
 .small {
