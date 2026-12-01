@@ -118,6 +118,8 @@ function create(day: string | null, person: number | null): void {
   dialogOpen.value = true
 }
 const open = (t: Task) => router.push({ name: 'task', params: { id: t.id } })
+/** Client de la tâche, ou à défaut celui de son projet. */
+const clientName = (t: Task) => t.client?.name ?? t.project?.client?.name ?? null
 </script>
 
 <template>
@@ -198,6 +200,8 @@ const open = (t: Task) => router.push({ name: 'task', params: { id: t.id } })
           @click="open(t)"
         >
           <span class="name">{{ t.title }}</span>
+          <small v-if="clientName(t)" class="client"><i class="pi pi-building" /> {{ clientName(t) }}</small>
+          <small v-if="t.project" class="project"><i class="pi pi-briefcase" /> {{ t.project.name }}</small>
           <small class="muted">{{ [t.assignees?.map((a) => a.full_name).join(', ') || 'Non affectée', t.due_date ? `avant le ${new Date(`${t.due_date}T00:00:00`).toLocaleDateString('fr-FR')}` : null].filter(Boolean).join(' · ') }}</small>
         </div>
         <p v-if="!unscheduled.length" class="muted small">Tout est planifié.</p>
@@ -335,6 +339,25 @@ const open = (t: Task) => router.push({ name: 'task', params: { id: t.id } })
 
 .time {
   color: var(--p-text-muted-color);
+}
+
+.unscheduled .client,
+.unscheduled .project {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.unscheduled .client {
+  color: var(--p-primary-color);
+  font-weight: 600;
+}
+
+.unscheduled .client i,
+.unscheduled .project i {
+  font-size: 0.75rem;
+  margin-right: 0.25rem;
 }
 
 .unscheduled h3 {
