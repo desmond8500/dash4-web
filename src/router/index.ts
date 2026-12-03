@@ -138,6 +138,18 @@ export const router = createRouter({
           meta: { title: 'Emplacement', permissions: ['stock.view'] },
         },
         {
+          path: 'visites',
+          name: 'site-surveys',
+          component: () => import('@/views/SiteSurveysView.vue'),
+          meta: { title: 'Visites de chantier', permissions: ['site_surveys.view', 'site_surveys.view.own'] },
+        },
+        {
+          path: 'visites/:uuid',
+          name: 'site-survey',
+          component: () => import('@/views/SiteSurveyView.vue'),
+          meta: { title: 'Visite de chantier', permissions: ['site_surveys.view', 'site_surveys.view.own'] },
+        },
+        {
           path: 'stagiaires',
           name: 'interns',
           component: () => import('@/views/InternsView.vue'),

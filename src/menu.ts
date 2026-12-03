@@ -64,6 +64,7 @@ export const MENU: MenuEntry[] = [
   { group: 'projects', label: 'Badges', icon: 'pi pi-id-card', to: '/badges', permissions: ['badges.view'] },
   { group: 'projects', label: 'Scans', icon: 'pi pi-images', to: '/scans', permissions: ['printing.scan'] },
 
+  { group: 'sales', label: 'Visites de chantier', icon: 'pi pi-sitemap', to: '/visites', permissions: ['site_surveys.view', 'site_surveys.view.own'] },
   { group: 'sales', label: 'Devis', icon: 'pi pi-file-edit', to: '/devis', permissions: ['quotes.view', 'quotes.view.own'] },
   { group: 'sales', label: 'Modèles de devis', icon: 'pi pi-clone', to: '/devis/modeles', permissions: ['quotes.create', 'quotes.update', 'quotes.update.own'] },
   { group: 'sales', label: 'Factures', icon: 'pi pi-receipt', to: '/factures', permissions: ['invoices.view'] },
