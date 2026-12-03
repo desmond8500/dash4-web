@@ -48,10 +48,16 @@ function openInvoice(invoice: Invoice): void {
       <div class="card-head">
         <div>
           <span class="card-title">{{ item.number ?? 'Brouillon' }}</span>
-          <span class="card-sub">{{ [props.hideClient ? null : item.client?.name, item.quote?.number].filter(Boolean).join(' · ') }}</span>
+          <span v-if="!props.hideClient && item.client" class="card-sub">{{ item.client.name }}</span>
         </div>
       </div>
       <div class="card-text">{{ item.title }}</div>
+      <div v-if="item.project || item.quote" class="card-meta card-refs">
+        <span v-if="item.project" :title="`Projet : ${item.project.name}`"><i class="pi pi-folder" /><span class="ref">{{ item.project.name }}</span></span>
+        <span v-if="item.quote" :title="`Devis ${item.quote.number}${item.quote.title ? ' — ' + item.quote.title : ''}`">
+          <i class="pi pi-file-edit" /><span class="ref">{{ item.quote.number }}{{ item.quote.title ? ` — ${item.quote.title}` : '' }}</span>
+        </span>
+      </div>
       <div class="card-meta">
         <span><i class="pi pi-calendar" /> {{ formatDate(item.issued_at) || '—' }}</span>
         <span v-if="item.due_at" :class="{ late: item.is_overdue }"><i class="pi pi-clock" /> Échéance {{ formatDate(item.due_at) }}</span>
@@ -121,6 +127,15 @@ function openInvoice(invoice: Invoice): void {
 </template>
 
 <style scoped>
+.card-refs {
+  color: var(--p-text-color);
+}
+
+.card-refs .ref {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .clickable :deep(tbody tr) {
   cursor: pointer;
 }
