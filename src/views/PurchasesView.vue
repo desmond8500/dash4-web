@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import DataTable, { type DataTablePageEvent, type DataTableRowClickEvent } from 'primevue/datatable'
 import Column from 'primevue/column'
@@ -16,7 +16,8 @@ import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import PurchaseCreateDialog from '@/components/stock/PurchaseCreateDialog.vue'
 import { formatDate } from '@/utils/projects'
-import { purchaseStatusSeverity } from '@/utils/stock'
+import Message from 'primevue/message'
+import { mergeableDrafts, purchaseStatusSeverity } from '@/utils/stock'
 
 const auth = useAuthStore()
 const toast = useToast()
@@ -67,6 +68,9 @@ function onPage(event: DataTablePageEvent): void {
   filters.per_page = event.rows
   void load()
 }
+// Brouillons à fusionner (même fournisseur), signalés sur l'onglet Brouillons
+const toMerge = computed(() => (filters.scope === 'draft' ? mergeableDrafts(purchases.value) : []))
+const openMerge = (id: number) => router.push({ name: 'purchase', params: { id }, query: { fusion: '1' } })
 const open = (event: DataTableRowClickEvent) => router.push({ name: 'purchase', params: { id: (event.data as Purchase).id } })
 onMounted(load)
 </script>
@@ -90,6 +94,13 @@ onMounted(load)
         <InputText v-model="filters.search" placeholder="Numéro, objet, fournisseur" />
       </IconField>
     </div>
+
+    <Message v-if="toMerge.length" severity="info" :closable="false" class="merge-hint">
+      <div v-for="g in toMerge" :key="g.providerId" class="merge-row">
+        <span><strong>{{ g.purchases.length }} brouillons</strong> chez {{ g.providerName }} ({{ g.purchases.map((p) => p.number).join(', ') }})</span>
+        <Button label="Fusionner" icon="pi pi-objects-column" size="small" text @click="openMerge(g.purchases[0]!.id)" />
+      </div>
+    </Message>
 
     <DataTable
       :value="purchases"
@@ -139,6 +150,18 @@ onMounted(load)
   gap: 0.75rem;
   flex-wrap: wrap;
   align-items: center;
+}
+
+.merge-hint {
+  margin: 0.75rem 0;
+}
+
+.merge-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
 .clickable :deep(tbody tr) {

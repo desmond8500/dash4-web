@@ -53,3 +53,19 @@ export function receivedProgress(purchase: Pick<Purchase, 'lines'>): { received:
     ordered: lines.reduce((t, l) => t + l.quantity, 0),
   }
 }
+
+/**
+ * Brouillons d'achat à fusionner : plusieurs brouillons modifiables chez le même fournisseur
+ * (groupes par ordre alphabétique du fournisseur, achats du plus récent au plus ancien).
+ */
+export function mergeableDrafts<P extends Pick<Purchase, 'id' | 'provider_id' | 'provider' | 'status' | 'can'>>(purchases: P[]): Array<{ providerId: number; providerName: string; purchases: P[] }> {
+  const groups = new Map<number, P[]>()
+  for (const p of purchases) {
+    if (p.status.value !== 'draft' || !p.can.edit) continue
+    groups.set(p.provider_id, [...(groups.get(p.provider_id) ?? []), p])
+  }
+  return [...groups.entries()]
+    .filter(([, list]) => list.length > 1)
+    .map(([providerId, list]) => ({ providerId, providerName: list[0]!.provider?.name ?? 'Fournisseur', purchases: [...list].sort((a, b) => b.id - a.id) }))
+    .sort((a, b) => a.providerName.localeCompare(b.providerName, 'fr'))
+}

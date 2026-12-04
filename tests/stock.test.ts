@@ -34,3 +34,18 @@ describe('stock et achats', () => {
     expect(labels(['purchases.view.own'])).toContain('Achats')
   })
 })
+
+describe('fusion des brouillons d\'achat', () => {
+  const p = (id: number, providerId: number, name: string, status = 'draft', edit = true) =>
+    ({ id, provider_id: providerId, provider: { id: providerId, name }, status: { value: status, label: status }, can: { edit } }) as never
+
+  it('regroupe les brouillons modifiables d\'un même fournisseur, s\'il y en a plusieurs', async () => {
+    const { mergeableDrafts } = await import('../src/utils/stock')
+    const groups = mergeableDrafts([p(1, 9, 'Sonatel'), p(2, 4, 'Anixter'), p(3, 9, 'Sonatel'), p(4, 4, 'Anixter'), p(5, 4, 'Anixter', 'ordered'), p(6, 7, 'Seul'), p(7, 7, 'Seul', 'draft', false)])
+
+    expect(groups.map((g) => [g.providerName, (g.purchases as Array<{ id: number }>).map((x) => x.id)])).toEqual([
+      ['Anixter', [4, 2]],
+      ['Sonatel', [3, 1]],
+    ])
+  })
+})

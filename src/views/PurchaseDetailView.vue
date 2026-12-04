@@ -28,6 +28,7 @@ import { useAuthStore } from '@/stores/auth'
 import AttachmentsPanel from '@/components/AttachmentsPanel.vue'
 import CommentsPanel from '@/components/CommentsPanel.vue'
 import ArticlePicker from '@/components/stock/ArticlePicker.vue'
+import PurchaseMergeDialog from '@/components/stock/PurchaseMergeDialog.vue'
 import { formatDate, fromApiDate, toApiDate } from '@/utils/projects'
 import { formatDateTime } from '@/utils/clientRequests'
 import { formatQty, purchaseStatusSeverity, receivedProgress, receptionDraft, receptionPayload } from '@/utils/stock'
@@ -43,7 +44,8 @@ const commentsCount = ref(0)
 const loading = ref(true)
 const notFound = ref(false)
 const busy = ref(false)
-const tab = ref(useRoute().query.onglet === 'commentaires' ? 'comments' : 'receptions')
+const route = useRoute()
+const tab = ref(route.query.onglet === 'commentaires' ? 'comments' : 'receptions')
 const showCosts = computed(() => auth.can('costs.view'))
 const editable = computed(() => !!purchase.value?.can.edit)
 const progress = computed(() => (purchase.value ? receivedProgress(purchase.value) : null))
@@ -68,6 +70,31 @@ async function load(): Promise<void> {
   }
 }
 watch(() => props.id, load, { immediate: true })
+
+// Fusion : autres brouillons du même fournisseur (?fusion=1 ouvre la fenêtre, depuis la liste des achats)
+const mergeOpen = ref(false)
+const siblings = ref(0)
+watch(
+  () => [purchase.value?.id, purchase.value?.provider_id, purchase.value?.can.edit] as const,
+  async ([pid, providerId, canEdit]) => {
+    siblings.value = 0
+    if (!pid || !providerId || !canEdit) return
+    try {
+      const list = await api.purchases.list({ status: 'draft', provider_id: providerId, per_page: 100 })
+      siblings.value = list.data.filter((p) => p.id !== pid && p.can.edit).length
+      if (siblings.value && route.query.fusion) {
+        mergeOpen.value = true
+        void router.replace({ query: { ...route.query, fusion: undefined } })
+      }
+    } catch {
+      siblings.value = 0
+    }
+  },
+)
+function onMerged(p: Purchase): void {
+  setPurchase(p)
+  siblings.value = 0
+}
 
 const errorDetail = (e: unknown) => (e instanceof ApiError ? (Object.values(e.errors)[0]?.[0] ?? e.message) : (e as Error).message)
 async function run(action: () => Promise<Purchase>, failure = 'Modification impossible'): Promise<boolean> {
@@ -207,6 +234,15 @@ async function receive(): Promise<void> {
           </span>
         </div>
         <div class="actions">
+          <Button
+            v-if="editable && siblings"
+            :label="`Fusionner (${siblings})`"
+            icon="pi pi-objects-column"
+            severity="secondary"
+            outlined
+            :title="`${siblings} autre${siblings > 1 ? 's' : ''} brouillon${siblings > 1 ? 's' : ''} chez ${purchase.provider?.name ?? 'ce fournisseur'}`"
+            @click="mergeOpen = true"
+          />
           <Button v-if="editable && purchase.can.order" label="Commander" icon="pi pi-send" :disabled="busy || !purchase.lines?.length" @click="openOrder" />
           <Button v-if="purchase.can.receive" label="Réceptionner" icon="pi pi-download" severity="success" @click="openReceive" />
           <Button v-if="showCosts" label="Bon de commande" icon="pi pi-file-pdf" severity="secondary" :loading="busy" @click="openPdf" />
@@ -392,6 +428,7 @@ async function receive(): Promise<void> {
           <Button label="Enregistrer la réception" icon="pi pi-check" :loading="busy" :disabled="!receptionPayload(reception.quantities).length" @click="receive" />
         </template>
       </Dialog>
+      <PurchaseMergeDialog v-model:visible="mergeOpen" :purchase="purchase" @merged="onMerged" />
     </template>
   </div>
 </template>
