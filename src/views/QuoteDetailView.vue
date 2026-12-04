@@ -503,6 +503,7 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
 
       <Message v-if="!editable && quote.can.update" severity="info" :closable="false">
         Ce devis est « {{ quote.status.label }} » : il ne se modifie plus. Dupliquez-le pour en faire une nouvelle version.
+        L'ordre des lignes de chaque section reste réglable (flèches ou « Trier par catégorie »).
       </Message>
 
       <div class="layout">
@@ -570,6 +571,7 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
             :can-save-template="canManageTemplates"
             :forms="linesForms"
             :can-link="canLinkArticles"
+            :can-order="quote.can.update"
             @link-article="(lineId, articleId) => run(() => api.quotes.linkArticle(lineId, articleId), 'Liaison impossible')"
             @save-proposal="(text) => run(() => api.quotes.setSectionProposal(section.id, text))"
             @save-as-template="openSaveTemplate(section)"

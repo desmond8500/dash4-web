@@ -39,6 +39,8 @@ const props = defineProps<{
   canLink?: boolean
   /** Peut copier la section vers d'autres devis (même si ce devis n'est plus modifiable). */
   canDuplicate?: boolean
+  /** Peut réordonner les lignes, même sur un devis accepté, facturé, refusé… (l'ordre ne change aucun montant). */
+  canOrder?: boolean
 }>()
 const emit = defineEmits<{
   updateSection: [payload: { title?: string; is_visible?: boolean }]
@@ -101,7 +103,10 @@ watch(fullscreen, () => nextTick(measure))
 const stickyTop = computed(() => (fullscreen.value && tableFits.value ? `${Math.max(0, headHeight.value - 16)}px` : '0px'))
 watch(() => props.forms, (v) => (formsOpen.value = v ?? false))
 const showForms = computed(() => props.editable && formsOpen.value)
-const columns = computed(() => 5 + (props.editPrices ? 2 : 0) + (props.showPrices ? 2 : 0) + (props.editable || props.canLink ? 1 : 0))
+/** Devis figé : seules les flèches et le tri par catégorie restent, en lecture. */
+const orderOnly = computed(() => !props.editable && !!props.canOrder)
+const hasActions = computed(() => props.editable || props.canLink || orderOnly.value)
+const columns = computed(() => 5 + (props.editPrices ? 2 : 0) + (props.showPrices ? 2 : 0) + (hasActions.value ? 1 : 0))
 
 // Article du stock lié : photo à gauche, fiche dans un nouvel onglet
 const articleHref = (id: number) => router.resolve({ name: 'article', params: { id } }).href
@@ -326,16 +331,17 @@ const money = (v: number) => formatMoney(v, props.currency)
         @click="quantitiesMenu?.toggle($event)"
       />
       <Menu ref="quantitiesMenu" :model="quantitiesItems" popup />
+      <Button
+        v-if="(props.editable && showForms) || orderOnly"
+        icon="pi pi-sort-amount-down"
+        label="Trier par catégorie"
+        text
+        size="small"
+        :disabled="props.section.lines.length < 2 || alreadySorted"
+        title="Centrale, organes, câble, accessoires, main-d'œuvre, autre"
+        @click="sortByCategory"
+      />
       <template v-if="props.editable && showForms">
-        <Button
-          icon="pi pi-sort-amount-down"
-          label="Trier par catégorie"
-          text
-          size="small"
-          :disabled="props.section.lines.length < 2 || alreadySorted"
-          title="Centrale, organes, câble, accessoires, main-d'œuvre, autre"
-          @click="sortByCategory"
-        />
         <Button v-if="props.canSaveTemplate" icon="pi pi-bookmark" text rounded size="small" title="Enregistrer comme modèle" aria-label="Enregistrer comme modèle" :disabled="!props.section.lines.length" @click="emit('saveAsTemplate')" />
         <Button icon="pi pi-arrow-up" text rounded size="small" :disabled="props.first" aria-label="Monter la section" @click="emit('moveSection', -1)" />
         <Button icon="pi pi-arrow-down" text rounded size="small" :disabled="props.last" aria-label="Descendre la section" @click="emit('moveSection', 1)" />
@@ -364,7 +370,7 @@ const money = (v: number) => formatMoney(v, props.currency)
             <th class="num" style="width: 8rem">Prix unitaire</th>
             <th class="num" style="width: 9rem">Montant</th>
           </template>
-          <th v-if="props.editable || props.canLink" :style="{ width: showForms ? '6.5rem' : '2.5rem' }" />
+          <th v-if="hasActions" :style="{ width: showForms || orderOnly ? '6.5rem' : '2.5rem' }" />
         </tr>
       </thead>
       <tbody>
@@ -407,8 +413,12 @@ const money = (v: number) => formatMoney(v, props.currency)
               <td class="num">{{ money(line.unit_price ?? 0) }}</td>
               <td class="num strong">{{ money(line.line_total ?? 0) }}</td>
             </template>
-            <td v-if="props.editable || props.canLink" class="actions">
-              <Button icon="pi pi-ellipsis-v" text rounded size="small" aria-label="Plus d'actions" @click="openMenu($event, line)" />
+            <td v-if="hasActions" class="actions">
+              <template v-if="orderOnly">
+                <Button icon="pi pi-angle-up" text rounded size="small" :disabled="index === 0" aria-label="Monter" @click="move(index, -1)" />
+                <Button icon="pi pi-angle-down" text rounded size="small" :disabled="index === props.section.lines.length - 1" aria-label="Descendre" @click="move(index, 1)" />
+              </template>
+              <Button v-if="props.editable || props.canLink" icon="pi pi-ellipsis-v" text rounded size="small" aria-label="Plus d'actions" @click="openMenu($event, line)" />
             </td>
           </template>
           <template v-else-if="drafts[line.id]">
