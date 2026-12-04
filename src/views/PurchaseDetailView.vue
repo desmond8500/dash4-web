@@ -203,6 +203,7 @@ async function receive(): Promise<void> {
           <span class="muted">
             <RouterLink v-if="purchase.provider" :to="{ name: 'provider', params: { id: purchase.provider.id } }">{{ purchase.provider.name }}</RouterLink>
             <template v-if="purchase.project"> · <RouterLink :to="{ name: 'project', params: { id: purchase.project.id } }">{{ purchase.project.name }}</RouterLink></template>
+            <template v-for="q in purchase.quotes ?? []" :key="q.id"> · <RouterLink :to="{ name: 'quote', params: { id: q.id } }" :title="q.title">Devis {{ q.number }}</RouterLink></template>
           </span>
         </div>
         <div class="actions">

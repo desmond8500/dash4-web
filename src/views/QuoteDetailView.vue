@@ -42,6 +42,7 @@ import QuoteSectionCopyDialog from '@/components/quotes/QuoteSectionCopyDialog.v
 import QuoteTemplatePicker from '@/components/quotes/QuoteTemplatePicker.vue'
 import InvoiceCreateDialog from '@/components/invoices/InvoiceCreateDialog.vue'
 import QuoteSiteDialog from '@/components/quotes/QuoteSiteDialog.vue'
+import QuotePurchaseDialog from '@/components/quotes/QuotePurchaseDialog.vue'
 import QuoteClientDialog from '@/components/quotes/QuoteClientDialog.vue'
 import { invoiceStatusSeverity } from '@/utils/invoices'
 import Dialog from 'primevue/dialog'
@@ -310,6 +311,9 @@ function remove(): void {
 const invoiceOpen = ref(false)
 // Appareils du chantier depuis le devis (chef de projet ou gestionnaire du chantier)
 const siteOpen = ref(false)
+// Commander les articles du devis dans un achat (nouveau ou en brouillon)
+const purchaseOpen = ref(false)
+const canOrderArticles = computed(() => auth.canAny(['purchases.create', 'purchases.update']) && (quote.value?.sections ?? []).some((s) => s.lines.length > 0))
 const clientOpen = ref(false)
 const canToSite = computed(() => !!quote.value?.project_id && auth.canAny(['sites.update', 'sites.update.own']))
 
@@ -471,6 +475,7 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
             @click="quantitiesMenu?.toggle($event)"
           />
           <Menu ref="quantitiesMenu" :model="quantitiesItems" popup />
+          <Button v-if="canOrderArticles" label="Commander" icon="pi pi-shopping-cart" severity="secondary" outlined title="Commander les articles du devis dans un achat" @click="purchaseOpen = true" />
           <Button v-if="canToSite" label="Vers le chantier" icon="pi pi-sitemap" severity="secondary" outlined title="Créer les appareils du chantier depuis le devis" @click="siteOpen = true" />
           <Button v-if="auth.can('quotes.create')" label="Dupliquer" icon="pi pi-copy" severity="secondary" outlined @click="duplicate" />
           <Button v-if="quote.can.delete" icon="pi pi-trash" severity="danger" outlined aria-label="Supprimer" @click="remove" />
@@ -760,6 +765,7 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
 
       <QuoteClientDialog v-model:visible="clientOpen" :quote="quote" @saved="setQuote" />
       <QuoteSiteDialog v-if="quote.project_id" v-model:visible="siteOpen" :quote-id="quote.id" />
+      <QuotePurchaseDialog v-if="canOrderArticles" v-model:visible="purchaseOpen" :quote="quote" />
       <QuoteEmailDialog v-model:visible="emailOpen" :quote="quote" @sent="onSent" />
       <QuoteQuantitiesLinesDialog v-model:visible="quantitiesLinesOpen" :quote="quote" @saved="setQuote" />
       <QuoteSectionCopyDialog v-model:visible="copyOpen" :section="copySection" :quote-id="quote.id" @copied="onSectionCopied" />
