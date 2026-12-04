@@ -5,13 +5,14 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
-import Card from 'primevue/card'
 import Tabs from 'primevue/tabs'
 import TabList from 'primevue/tablist'
 import Tab from 'primevue/tab'
 import TabPanels from 'primevue/tabpanels'
 import TabPanel from 'primevue/tabpanel'
 import Badge from 'primevue/badge'
+import Menu from 'primevue/menu'
+import type { MenuItem } from 'primevue/menuitem'
 import InputText from 'primevue/inputtext'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
@@ -19,7 +20,8 @@ import { searchOnly } from '@/utils/listSearch'
 import ProgressSpinner from 'primevue/progressspinner'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
-import { ApiError } from '@dash4/shared'
+import { ApiError, newSiteSurveyDraft } from '@dash4/shared'
+import { useSiteSurveysStore } from '@/stores/siteSurveys'
 import type { Journal, Project, Quote, Site, Task } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
@@ -60,7 +62,26 @@ const contactsCount = ref(0)
 const loading = ref(true)
 const notFound = ref(false)
 const editOpen = ref(false)
-const tab = ref(({ commentaires: 'comments', contacts: 'contacts', chantier: 'site', devis: 'quotes', taches: 'tasks', journaux: 'journals' } as Record<string, string>)[String(useRoute().query.onglet ?? '')] ?? 'notes')
+const route = useRoute()
+// Onglets dans l'ordre d'usage : le travail du projet, le chantier, puis les pièces et échanges
+const TAB_SLUGS: Record<string, string> = {
+  quotes: 'devis',
+  tasks: 'taches',
+  journals: 'journaux',
+  site: 'chantier',
+  reception: 'pv',
+  badges: 'badges',
+  notes: 'notes',
+  documents: 'documents',
+  links: 'liens',
+  contacts: 'contacts',
+  comments: 'commentaires',
+}
+const slugToTab = Object.fromEntries(Object.entries(TAB_SLUGS).map(([t, slug]) => [slug, t]))
+const tab = ref(slugToTab[String(route.query.onglet ?? '')] ?? '')
+watch(tab, (value) => {
+  if (value && TAB_SLUGS[value] !== route.query.onglet) void router.replace({ query: { ...route.query, onglet: TAB_SLUGS[value] } })
+})
 const logoInput = ref<HTMLInputElement | null>(null)
 const logoBusy = ref(false)
 
@@ -105,6 +126,57 @@ async function loadJournals(): Promise<void> {
 watch(() => props.id, loadJournals, { immediate: true })
 void settings.load()
 const canDelete = computed(() => auth.can('projects.delete'))
+// Premier onglet utile quand l'adresse n'en demande pas : devis, sinon tâches, journaux, notes
+watch(
+  [canSeeQuotes, canSeeTasks, canSeeJournals],
+  () => {
+    if (!tab.value) tab.value = canSeeQuotes.value ? 'quotes' : canSeeTasks.value ? 'tasks' : canSeeJournals.value ? 'journals' : 'notes'
+  },
+  { immediate: true },
+)
+
+// Description longue repliée
+const descriptionOpen = ref(false)
+const longDescription = computed(() => (project.value?.description ?? '').length > 280 || (project.value?.description ?? '').split('\n').length > 4)
+
+// « Nouveau » : les créations courantes en un clic, chacune dans son onglet
+const surveys = useSiteSurveysStore()
+const createMenu = ref<InstanceType<typeof Menu> | null>(null)
+const moreMenu = ref<InstanceType<typeof Menu> | null>(null)
+function newSurvey(): void {
+  const p = project.value
+  if (!p) return
+  const draft = {
+    ...newSiteSurveyDraft(`Visite — ${p.name}`),
+    project_id: p.id,
+    project: { id: p.id, name: p.name },
+    client_id: p.client_id,
+    client: p.client ? { id: p.client.id, name: p.client.name } : null,
+    address: p.address,
+  }
+  void surveys.save(draft)
+  void router.push({ name: 'site-survey', params: { uuid: draft.uuid } })
+}
+const createItems = computed<MenuItem[]>(() =>
+  [
+    canSeeQuotes.value && auth.can('quotes.create') && { label: 'Devis', icon: 'pi pi-file-edit', command: () => ((tab.value = 'quotes'), (quoteDialog.value = true)) },
+    canSeeTasks.value && auth.can('tasks.create') && { label: 'Tâche', icon: 'pi pi-check-square', command: () => ((tab.value = 'tasks'), (taskDialog.value = true)) },
+    canSeeJournals.value && auth.can('journals.create') && { label: "Rapport d'intervention", icon: 'pi pi-book', command: () => ((tab.value = 'journals'), (journalDialog.value = true)) },
+    auth.can('site_surveys.create') && { label: 'Visite de chantier', icon: 'pi pi-sitemap', command: newSurvey },
+    canUpdate.value && { separator: true },
+    canUpdate.value && { label: 'Note', icon: 'pi pi-pencil', command: () => (tab.value = 'notes') },
+    canUpdate.value && { label: 'Document', icon: 'pi pi-paperclip', command: () => (tab.value = 'documents') },
+    canUpdate.value && { label: 'Lien', icon: 'pi pi-link', command: () => (tab.value = 'links') },
+  ].filter(Boolean) as MenuItem[],
+)
+const moreItems = computed<MenuItem[]>(() =>
+  [
+    { label: 'Discussion du projet', icon: 'pi pi-comments', command: () => router.push({ name: 'messages', query: { project: project.value!.id } }) },
+    { label: 'Résumé PDF', icon: 'pi pi-file-pdf', command: openSummary },
+    canDelete.value && { separator: true },
+    canDelete.value && { label: 'Supprimer le projet', icon: 'pi pi-trash', class: 'danger-item', command: remove },
+  ].filter(Boolean) as MenuItem[],
+)
 const map = computed(() =>
   project.value ? mapsUrl(project.value.latitude, project.value.longitude, project.value.address) : null,
 )
@@ -224,61 +296,59 @@ const shownJournals = computed(() => searchOnly(journals.value, search.journals,
             v-if="canUpdate"
             :icon="project.is_favorite ? 'pi pi-star-fill' : 'pi pi-star'"
             :aria-label="project.is_favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'"
+            :title="project.is_favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'"
             severity="secondary"
             text
             rounded
             @click="toggleFavorite"
           />
-          <Button label="Discussion" icon="pi pi-comments" severity="secondary" text @click="router.push({ name: 'messages', query: { project: project.id } })" />
-          <Button label="Résumé PDF" icon="pi pi-file-pdf" severity="secondary" text @click="openSummary" />
-          <Button v-if="canUpdate" label="Modifier" icon="pi pi-pencil" severity="secondary" @click="editOpen = true" />
-          <Button v-if="canDelete" label="Supprimer" icon="pi pi-trash" severity="danger" outlined @click="remove" />
+          <Button v-if="canUpdate" label="Modifier" icon="pi pi-pencil" severity="secondary" outlined @click="editOpen = true" />
+          <template v-if="createItems.length">
+            <Button label="Nouveau" icon="pi pi-plus" icon-pos="left" aria-haspopup="true" aria-controls="project-create-menu" @click="(e) => createMenu?.toggle(e)" />
+            <Menu id="project-create-menu" ref="createMenu" :model="createItems" popup />
+          </template>
+          <Button icon="pi pi-ellipsis-v" severity="secondary" text rounded aria-label="Autres actions" title="Autres actions" aria-haspopup="true" aria-controls="project-more-menu" @click="(e) => moreMenu?.toggle(e)" />
+          <Menu id="project-more-menu" ref="moreMenu" :model="moreItems" popup />
         </div>
       </div>
 
-      <Card>
-        <template #content>
-          <dl class="details">
-            <div>
-              <dt>Chef de projet</dt>
-              <dd>{{ project.manager?.full_name ?? '—' }}</dd>
-            </div>
-            <div>
-              <dt>Période</dt>
-              <dd>{{ periodLabel(project.start_date, project.end_date) || '—' }}</dd>
-            </div>
-            <div>
-              <dt>Adresse du chantier</dt>
-              <dd>
-                {{ project.address || '—' }}
-                <a v-if="map" :href="map" target="_blank" rel="noopener noreferrer" class="map">
-                  <i class="pi pi-map-marker" /> Voir sur la carte
-                </a>
-              </dd>
-            </div>
-            <div v-if="project.description" class="full">
-              <dt>Résumé</dt>
-              <dd><MarkdownView :text="project.description" /></dd>
-            </div>
-          </dl>
-        </template>
-      </Card>
+      <div class="facts">
+        <span v-if="project.manager" title="Chef de projet"><i class="pi pi-user" /> {{ project.manager.full_name }}</span>
+        <span v-if="periodLabel(project.start_date, project.end_date)" title="Période"><i class="pi pi-calendar" /> {{ periodLabel(project.start_date, project.end_date) }}</span>
+        <span v-if="project.address" title="Adresse du chantier"><i class="pi pi-map-marker" /> {{ project.address }}</span>
+        <a v-if="map" :href="map" target="_blank" rel="noopener noreferrer"><i class="pi pi-directions" /> Carte et itinéraire</a>
+        <span v-if="!project.manager && !project.address && !periodLabel(project.start_date, project.end_date)" class="muted">
+          Ni chef de projet, ni période, ni adresse<template v-if="canUpdate"> — <a href="#" @click.prevent="editOpen = true">compléter</a></template>
+        </span>
+      </div>
+      <div v-if="project.description" class="description" :class="{ clamped: longDescription && !descriptionOpen }">
+        <MarkdownView :text="project.description" />
+      </div>
+      <Button
+        v-if="project.description && longDescription"
+        :label="descriptionOpen ? 'Réduire' : 'Voir tout le résumé'"
+        :icon="descriptionOpen ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
+        text
+        size="small"
+        class="more"
+        @click="descriptionOpen = !descriptionOpen"
+      />
 
       <Tabs v-model:value="tab">
         <TabList>
-          <Tab value="comments">Commentaires <span v-if="commentsCount" class="count">{{ commentsCount }}</span></Tab>
-          <Tab value="contacts">Contacts <Badge v-if="contactsCount" :value="contactsCount" severity="secondary" /></Tab>
-          <Tab value="notes">Notes <Badge v-if="project.notes_count" :value="project.notes_count" severity="secondary" /></Tab>
-          <Tab value="links">Liens <Badge v-if="project.links_count" :value="project.links_count" severity="secondary" /></Tab>
-          <Tab value="documents">
-            Documents <Badge v-if="project.documents_count" :value="project.documents_count" severity="secondary" />
-          </Tab>
           <Tab v-if="canSeeQuotes" value="quotes">Devis <Badge v-if="quotes.length" :value="quotes.length" severity="secondary" /></Tab>
           <Tab v-if="canSeeTasks" value="tasks">Tâches <Badge v-if="tasks.length" :value="tasks.length" severity="secondary" /></Tab>
+          <Tab v-if="canSeeJournals" value="journals">Journaux <Badge v-if="journals.length" :value="journals.length" severity="secondary" /></Tab>
           <Tab v-if="canSeeSite" value="site">Chantier <Badge v-if="site" :value="`${site.progress} %`" severity="secondary" /></Tab>
           <Tab v-if="canSeeSite" value="reception">PV de réception <Badge v-if="site?.reception_reports_count" :value="site.reception_reports_count" severity="secondary" /></Tab>
           <Tab v-if="auth.can('badges.view')" value="badges">Badges <Badge v-if="badgesCount" :value="badgesCount" severity="secondary" /></Tab>
-          <Tab v-if="canSeeJournals" value="journals">Journaux <Badge v-if="journals.length" :value="journals.length" severity="secondary" /></Tab>
+          <Tab value="notes">Notes <Badge v-if="project.notes_count" :value="project.notes_count" severity="secondary" /></Tab>
+          <Tab value="documents">
+            Documents <Badge v-if="project.documents_count" :value="project.documents_count" severity="secondary" />
+          </Tab>
+          <Tab value="links">Liens <Badge v-if="project.links_count" :value="project.links_count" severity="secondary" /></Tab>
+          <Tab value="contacts">Contacts <Badge v-if="contactsCount" :value="contactsCount" severity="secondary" /></Tab>
+          <Tab value="comments">Commentaires <span v-if="commentsCount" class="count">{{ commentsCount }}</span></Tab>
         </TabList>
         <TabPanels>
           <TabPanel value="comments"><CommentsPanel type="projects" :id="project.id" @changed="commentsCount = $event" /></TabPanel>
@@ -305,11 +375,6 @@ const shownJournals = computed(() => searchOnly(journals.value, search.journals,
               <Button v-if="auth.can('quotes.create')" label="Nouveau devis" icon="pi pi-plus" size="small" @click="quoteDialog = true" />
             </div>
             <QuoteTable :quotes="shownQuotes" :currency="settings.currency()" :show-prices="auth.can('prices.view')" hide-client />
-            <QuoteCreateDialog
-              v-model:visible="quoteDialog"
-              :project-id="project.id"
-              @created="(q) => router.push({ name: 'quote', params: { id: q.id } })"
-            />
           </TabPanel>
           <TabPanel v-if="canSeeTasks" value="tasks">
             <div class="tab-actions">
@@ -321,7 +386,6 @@ const shownJournals = computed(() => searchOnly(journals.value, search.journals,
               <Button v-if="auth.can('tasks.create')" label="Nouvelle tâche" icon="pi pi-plus" size="small" @click="taskDialog = true" />
             </div>
             <TaskTable :tasks="shownTasks" hide-project />
-            <TaskDialog v-model:visible="taskDialog" :project-id="project.id" @saved="(t) => router.push({ name: 'task', params: { id: t.id } })" />
           </TabPanel>
           <TabPanel v-if="canSeeSite" value="site">
             <ProjectTechniciansBlock :project-id="project.id" :can-edit="canUpdate" />
@@ -339,12 +403,14 @@ const shownJournals = computed(() => searchOnly(journals.value, search.journals,
               <Button v-if="auth.can('journals.create')" label="Nouveau journal" icon="pi pi-plus" size="small" @click="journalDialog = true" />
             </div>
             <JournalTable :journals="shownJournals" hide-project />
-            <JournalCreateDialog v-model:visible="journalDialog" :project-id="project.id" @created="(j) => router.push({ name: 'journal', params: { id: j.id } })" />
           </TabPanel>
         </TabPanels>
       </Tabs>
 
       <ProjectFormDialog v-model:visible="editOpen" :project="project" @saved="load" />
+      <QuoteCreateDialog v-model:visible="quoteDialog" :project-id="project.id" @created="(q) => router.push({ name: 'quote', params: { id: q.id } })" />
+      <TaskDialog v-model:visible="taskDialog" :project-id="project.id" @saved="(t) => router.push({ name: 'task', params: { id: t.id } })" />
+      <JournalCreateDialog v-model:visible="journalDialog" :project-id="project.id" @created="(j) => router.push({ name: 'journal', params: { id: j.id } })" />
     </template>
   </div>
 </template>
@@ -389,6 +455,41 @@ const shownJournals = computed(() => searchOnly(journals.value, search.journals,
 .actions {
   display: flex;
   gap: 0.5rem;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.facts > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.facts i {
+  color: var(--p-text-muted-color);
+}
+
+.description {
+  max-width: 900px;
+  color: var(--p-text-color);
+}
+
+.description.clamped {
+  max-height: 6.5em;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+
+.more {
+  padding-left: 0;
+  margin-bottom: 0.5rem;
 }
 
 .details {

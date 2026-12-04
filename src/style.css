@@ -453,3 +453,9 @@ body.no-scroll {
 .page-header .view-toggle {
   margin-left: auto;
 }
+
+/* Action destructive dans un menu (« Supprimer ») */
+.p-menu .danger-item .p-menu-item-label,
+.p-menu .danger-item .p-menu-item-icon {
+  color: var(--p-red-500);
+}
