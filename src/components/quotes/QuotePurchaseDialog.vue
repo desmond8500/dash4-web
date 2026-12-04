@@ -4,26 +4,32 @@ import { useRouter } from 'vue-router'
 import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
-import Select from 'primevue/select'
-import SelectButton from 'primevue/selectbutton'
-import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import Tag from 'primevue/tag'
 import Message from 'primevue/message'
 import ProgressSpinner from 'primevue/progressspinner'
 import { useToast } from 'primevue/usetoast'
-import { quotePurchaseLines, quotePurchasePlan, type Provider, type Purchase, type Quote, type QuotePurchases, type QuotePurchaseSection } from '@dash4/shared'
+import {
+  quotePurchaseByProvider,
+  quotePurchaseProviderLines,
+  type Purchase,
+  type Quote,
+  type QuotePurchaseMissing,
+  type QuotePurchaseProviderGroup,
+  type QuotePurchases,
+} from '@dash4/shared'
 import { api } from '@/services/api'
 import { apiErrorMessage } from '@/utils/errors'
 import { useAuthStore } from '@/stores/auth'
 
 /**
- * Commander les articles d'un devis : les lignes cochées (hors forfaits) vont dans un nouvel achat
- * chez un fournisseur, ou dans un achat en brouillon. Le reste à commander est proposé par défaut.
+ * Commander les articles d'un devis, répartis par fournisseur de l'article du stock :
+ * un achat en brouillon par fournisseur (celui qui reprend déjà ce devis est complété).
+ * Les forfaits ne sont pas proposés ; les lignes sans fournisseur sont signalées et laissées de côté.
  */
 const visible = defineModel<boolean>('visible', { required: true })
 const props = defineProps<{ quote: Quote }>()
-const emit = defineEmits<{ done: [purchase: Purchase] }>()
+const emit = defineEmits<{ done: [purchases: Purchase[]] }>()
 const toast = useToast()
 const router = useRouter()
 const auth = useAuthStore()
@@ -32,74 +38,62 @@ const loading = ref(false)
 const saving = ref(false)
 const error = ref<string | null>(null)
 const summary = ref<QuotePurchases | null>(null)
-const plan = ref<QuotePurchaseSection[]>([])
-const providers = ref<Provider[]>([])
-const drafts = ref<Purchase[]>([])
+const groups = ref<QuotePurchaseProviderGroup[]>([])
+const missing = ref<QuotePurchaseMissing[]>([])
 
-const canCreate = computed(() => auth.can('purchases.create'))
-const mode = ref<'new' | 'existing'>('new')
-const modeOptions = [
-  { value: 'new', label: 'Nouvel achat' },
-  { value: 'existing', label: 'Achat en brouillon' },
-]
-const providerId = ref<number | null>(null)
-const title = ref('')
-const purchaseId = ref<number | null>(null)
-
-watch(visible, async (open) => {
-  if (!open) return
+async function load(): Promise<void> {
   loading.value = true
   error.value = null
   try {
-    const [s, p, d] = await Promise.all([
-      api.quotes.purchases(props.quote.id),
-      canCreate.value ? api.providers.list({ per_page: 500 }) : Promise.resolve({ data: [] as Provider[] }),
-      api.purchases.list({ status: 'draft', per_page: 100 }),
-    ])
-    summary.value = s
-    plan.value = quotePurchasePlan(props.quote, s)
-    providers.value = p.data.filter((x) => !x.deleted_at)
-    drafts.value = d.data.filter((x) => x.can.edit)
-    // Brouillon déjà commencé pour ce devis : proposé d'abord
-    const own = s.purchases.find((x) => x.can_edit)
-    purchaseId.value = own?.id ?? drafts.value[0]?.id ?? null
-    mode.value = own || !canCreate.value ? 'existing' : 'new'
-    title.value = `Devis ${props.quote.number} — ${props.quote.title}`
+    summary.value = await api.quotes.purchases(props.quote.id)
+    const plan = quotePurchaseByProvider(props.quote, summary.value)
+    groups.value = plan.groups
+    missing.value = plan.missing
   } catch (e) {
     error.value = apiErrorMessage(e)
   } finally {
     loading.value = false
   }
+}
+watch(visible, (open) => {
+  if (open) void load()
 })
 
-const draftOptions = computed(() =>
-  drafts.value.map((p) => ({ value: p.id, label: `${p.number}${p.title ? ` — ${p.title}` : ''} · ${p.provider?.name ?? ''}` })),
-)
-const lines = computed(() => quotePurchaseLines(plan.value))
-const ready = computed(() => lines.value.length > 0 && (mode.value === 'new' ? !!providerId.value : !!purchaseId.value))
+/** Brouillon de ce fournisseur qui reprend déjà ce devis : les lignes y seront ajoutées. */
+function draftFor(providerId: number) {
+  return summary.value?.purchases.find((p) => p.can_edit && p.provider?.id === providerId) ?? null
+}
 
-function toggleSection(section: QuotePurchaseSection, on: boolean): void {
-  section.rows.forEach((r) => (r.selected = on && (r.remaining > 0 || r.selected)))
+const lines = computed(() => quotePurchaseProviderLines(groups.value))
+const providerCount = computed(() => groups.value.filter((g) => g.rows.some((r) => r.selected && r.quantity > 0)).length)
+
+function toggleGroup(group: QuotePurchaseProviderGroup, on: boolean): void {
+  group.rows.forEach((r) => (r.selected = on && (r.remaining > 0 || r.selected)))
 }
 
 async function submit(): Promise<void> {
   saving.value = true
   try {
-    const purchase = await api.quotes.toPurchase(props.quote.id, {
-      ...(mode.value === 'new' ? { provider_id: providerId.value!, title: title.value.trim() || null } : { purchase_id: purchaseId.value! }),
-      lines: lines.value,
-    })
+    const { purchases, created } = await api.quotes.toPurchases(props.quote.id, lines.value)
     toast.add({
       severity: 'success',
-      summary: `${lines.value.length} article${lines.value.length > 1 ? 's' : ''} dans l'achat ${purchase.number}`,
-      detail: auth.can('costs.view') ? undefined : "Le comptable complétera les prix d'achat.",
-      life: 4000,
+      summary: purchases.length > 1 ? `${purchases.length} achats : ${purchases.map((p) => p.number).join(', ')}` : `Achat ${purchases[0]?.number}`,
+      detail: [
+        created ? `${created} nouvel${created > 1 ? 's' : ''} achat${created > 1 ? 's' : ''} en brouillon.` : 'Lignes ajoutées aux brouillons existants.',
+        auth.can('costs.view') ? '' : "Le comptable complétera les prix d'achat.",
+      ].join(' ').trim(),
+      life: 5000,
     })
-    emit('done', purchase)
-    visible.value = false
-    void router.push({ name: 'purchase', params: { id: purchase.id } })
+    emit('done', purchases)
+    if (purchases.length === 1) {
+      visible.value = false
+      void router.push({ name: 'purchase', params: { id: purchases[0]!.id } })
+    } else {
+      // Plusieurs achats : la fenêtre reste ouverte avec leurs liens en tête
+      await load()
+    }
   } catch (e) {
-    toast.add({ severity: 'error', summary: 'Commande impossible', detail: apiErrorMessage(e), life: 5000 })
+    toast.add({ severity: 'error', summary: 'Commande impossible', detail: apiErrorMessage(e), life: 6000 })
   } finally {
     saving.value = false
   }
@@ -112,54 +106,43 @@ async function submit(): Promise<void> {
     <Message v-else-if="error" severity="warn" :closable="false">{{ error }}</Message>
     <template v-else>
       <div v-if="summary?.purchases.length" class="existing muted">
-        Déjà dans :
+        Achats du devis :
         <RouterLink v-for="p in summary.purchases" :key="p.id" :to="{ name: 'purchase', params: { id: p.id } }" class="purchase-link" @click="visible = false">
           {{ p.number }}<template v-if="p.provider"> · {{ p.provider.name }}</template>
           <Tag :value="p.status.label" severity="secondary" />
         </RouterLink>
       </div>
 
-      <div class="target">
-        <SelectButton v-if="canCreate" v-model="mode" :options="modeOptions" option-label="label" option-value="value" :allow-empty="false" />
-        <template v-if="mode === 'new'">
-          <Select
-            v-model="providerId"
-            :options="providers"
-            option-label="name"
-            option-value="id"
-            filter
-            placeholder="Fournisseur"
-            class="grow"
-            aria-label="Fournisseur"
-          />
-          <InputText v-model="title" class="full" aria-label="Objet de l'achat" placeholder="Objet de l'achat" />
-        </template>
-        <template v-else>
-          <Select
-            v-model="purchaseId"
-            :options="draftOptions"
-            option-label="label"
-            option-value="value"
-            filter
-            placeholder="Achat en brouillon"
-            class="grow"
-            aria-label="Achat en brouillon"
-            empty-message="Aucun achat en brouillon"
-          />
-        </template>
-      </div>
+      <p class="muted intro">Un achat en brouillon par fournisseur de l'article du stock. Les forfaits ne sont pas commandés.</p>
 
-      <Message v-if="!plan.length" severity="info" :closable="false">Ce devis n'a pas d'articles à commander (les forfaits ne sont pas proposés).</Message>
+      <Message v-if="missing.length" severity="warn" :closable="false" class="missing">
+        <strong>{{ missing.length }} article{{ missing.length > 1 ? 's' : '' }} sans fournisseur, non commandé{{ missing.length > 1 ? 's' : '' }} :</strong>
+        <ul>
+          <li v-for="m in missing" :key="m.line.id">
+            {{ m.line.designation }} <span class="muted">— {{ m.sectionTitle }} · {{ m.label }}</span>
+            <RouterLink v-if="m.reason === 'no_provider' && m.line.article" :to="{ name: 'article', params: { id: m.line.article.id } }" target="_blank">
+              fiche de l'article
+            </RouterLink>
+          </li>
+        </ul>
+        <small>Liez la ligne à un article du stock, ou donnez un fournisseur à l'article, puis rouvrez cette fenêtre.</small>
+      </Message>
 
-      <section v-for="section in plan" :key="section.sectionId" class="section">
+      <Message v-if="!groups.length && !missing.length" severity="info" :closable="false">Ce devis n'a pas d'articles à commander.</Message>
+
+      <section v-for="group in groups" :key="group.provider.id" class="section">
         <header>
           <label class="all">
-            <Checkbox binary :model-value="section.rows.some((r) => r.selected)" @update:model-value="toggleSection(section, !!$event)" />
-            <strong>{{ section.title }}</strong>
+            <Checkbox binary :model-value="group.rows.some((r) => r.selected)" @update:model-value="toggleGroup(group, !!$event)" />
+            <strong>{{ group.provider.name }}</strong>
           </label>
+          <span class="muted dest">
+            <template v-if="draftFor(group.provider.id)">→ ajouté à {{ draftFor(group.provider.id)!.number }} (brouillon)</template>
+            <template v-else>→ nouvel achat</template>
+          </span>
         </header>
         <ul>
-          <li v-for="r in section.rows" :key="r.line.id" :class="{ done: !r.remaining && !r.selected }">
+          <li v-for="r in group.rows" :key="r.line.id" :class="{ done: !r.remaining && !r.selected }">
             <Checkbox v-model="r.selected" binary :input-id="`qp-${r.line.id}`" />
             <label :for="`qp-${r.line.id}`" class="designation">
               {{ r.line.designation }}
@@ -173,12 +156,12 @@ async function submit(): Promise<void> {
             </span>
             <InputNumber
               :model-value="r.quantity"
-              @update:model-value="(v: number | null) => (r.quantity = v ?? 0)"
               :min="0"
               :max-fraction-digits="2"
               :disabled="!r.selected"
               input-class="qty-input"
               :aria-label="`Quantité à commander : ${r.line.designation}`"
+              @update:model-value="(v: number | null) => (r.quantity = v ?? 0)"
             />
           </li>
         </ul>
@@ -186,11 +169,11 @@ async function submit(): Promise<void> {
     </template>
 
     <template #footer>
-      <Button label="Annuler" text severity="secondary" @click="visible = false" />
+      <Button label="Fermer" text severity="secondary" @click="visible = false" />
       <Button
-        :label="lines.length ? `Commander ${lines.length} article${lines.length > 1 ? 's' : ''}` : 'Commander'"
+        :label="lines.length ? `Commander ${lines.length} article${lines.length > 1 ? 's' : ''} chez ${providerCount} fournisseur${providerCount > 1 ? 's' : ''}` : 'Commander'"
         icon="pi pi-shopping-cart"
-        :disabled="!ready"
+        :disabled="!lines.length"
         :loading="saving"
         @click="submit"
       />
@@ -210,7 +193,7 @@ async function submit(): Promise<void> {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.5rem;
 }
 
 .purchase-link {
@@ -219,21 +202,17 @@ async function submit(): Promise<void> {
   gap: 0.35rem;
 }
 
-.target {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
+.intro {
+  margin-top: 0;
 }
 
-.grow {
-  flex: 1;
-  min-width: 14rem;
+.missing ul {
+  margin: 0.35rem 0;
+  padding-left: 1.2rem;
 }
 
-.full {
-  width: 100%;
+.missing li a {
+  margin-left: 0.35rem;
 }
 
 .section {
@@ -244,6 +223,10 @@ async function submit(): Promise<void> {
 }
 
 .section header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   margin-bottom: 0.5rem;
 }
 
@@ -253,13 +236,17 @@ async function submit(): Promise<void> {
   gap: 0.5rem;
 }
 
-ul {
+.dest {
+  font-size: 0.9rem;
+}
+
+.section ul {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-li {
+.section li {
   display: grid;
   grid-template-columns: auto 1fr auto 9rem 7rem;
   align-items: center;
@@ -268,7 +255,7 @@ li {
   border-top: 1px solid var(--p-content-border-color);
 }
 
-li.done {
+.section li.done {
   opacity: 0.55;
 }
 
@@ -281,17 +268,17 @@ li.done {
   font-size: 0.85rem;
 }
 
-li :deep(.qty-input) {
+.section li :deep(.qty-input) {
   width: 100%;
   text-align: right;
 }
 
 @media (max-width: 640px) {
-  li {
+  .section li {
     grid-template-columns: auto 1fr 6rem;
   }
 
-  li :deep(.p-tag),
+  .section li :deep(.p-tag),
   .ordered {
     display: none;
   }
