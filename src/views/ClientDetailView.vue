@@ -6,14 +6,18 @@ import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
-import Card from 'primevue/card'
+import Badge from 'primevue/badge'
+import Menu from 'primevue/menu'
+import type { MenuItem } from 'primevue/menuitem'
+import SelectButton from 'primevue/selectbutton'
 import ProgressSpinner from 'primevue/progressspinner'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
-import { ApiError } from '@dash4/shared'
-import type { Client, ClientRequest, Contact, Project, Quote } from '@dash4/shared'
+import { ApiError, formatMoney } from '@dash4/shared'
+import type { Client, ClientRequest, Contact, Invoice, Project, Quote } from '@dash4/shared'
 import type { QuickAction } from '@/utils/clientRequests'
 import { api } from '@/services/api'
+import { apiErrorMessage } from '@/utils/errors'
 import { useAuthStore } from '@/stores/auth'
 import ClientFormDialog from '@/components/ClientFormDialog.vue'
 import ContactFormDialog from '@/components/ContactFormDialog.vue'
@@ -25,6 +29,7 @@ import AttachmentsPanel from '@/components/AttachmentsPanel.vue'
 import CommentsPanel from '@/components/CommentsPanel.vue'
 import QuoteTable from '@/components/quotes/QuoteTable.vue'
 import QuoteCreateDialog from '@/components/quotes/QuoteCreateDialog.vue'
+import InvoiceTable from '@/components/invoices/InvoiceTable.vue'
 import { useSettingsStore } from '@/stores/settings'
 import Tabs from 'primevue/tabs'
 import InputText from 'primevue/inputtext'
@@ -35,9 +40,22 @@ import TabList from 'primevue/tablist'
 import Tab from 'primevue/tab'
 import TabPanels from 'primevue/tabpanels'
 import TabPanel from 'primevue/tabpanel'
-import { periodLabel, projectStatusSeverity } from '@/utils/projects'
+import { mapsUrl, periodLabel, projectStatusSeverity } from '@/utils/projects'
 import { useClientRequestsStore } from '@/stores/clientRequests'
-import { logoError, LOGO_TYPES, statusSeverity } from '@/utils/clients'
+import {
+  CLIENT_TAB_FILTERS,
+  CLIENT_TAB_SLUGS,
+  clientOverview,
+  clientTabFromSlug,
+  countByFilter,
+  filterByStatus,
+  filtersOf,
+  logoError,
+  LOGO_TYPES,
+  statusSeverity,
+  type ClientTab,
+  type ClientTabWithFilter,
+} from '@/utils/clients'
 import { telHref } from '@/utils/contactLists'
 
 const props = defineProps<{ id: string }>()
@@ -45,86 +63,63 @@ const auth = useAuthStore()
 const toast = useToast()
 const confirm = useConfirm()
 const router = useRouter()
+const route = useRoute()
+const settings = useSettingsStore()
+void settings.load()
 
 const client = ref<Client | null>(null)
 const commentsCount = ref(0)
+const attachmentCounts = reactive<Record<'notes' | 'links' | 'documents', number | null>>({ notes: null, links: null, documents: null })
 const loading = ref(true)
 const notFound = ref(false)
 const clientDialog = ref(false)
 const contactDialog = ref(false)
 const editedContact = ref<Contact | null>(null)
 
+const canUpdate = computed(() => auth.can('clients.update'))
 const contacts = computed(() => client.value?.contacts ?? [])
+const showPrices = computed(() => auth.can('prices.view'))
+const money = (v: number) => formatMoney(v, settings.currency())
 
-// Projets du client
+// ---------------------------------------------------------------------------
+// Listes de la fiche (chargées ensemble : elles donnent les chiffres clés)
+// ---------------------------------------------------------------------------
 const canSeeProjects = computed(() => auth.canAny(['projects.view', 'projects.view.own']))
-const projects = ref<Project[]>([])
-const projectDialog = ref(false)
-
-async function loadProjects(): Promise<void> {
-  if (!canSeeProjects.value) return
-  try {
-    projects.value = (await api.projects.list({ client_id: Number(props.id), per_page: 100 })).data
-  } catch {
-    projects.value = []
-  }
-}
-
-watch(() => props.id, loadProjects, { immediate: true })
-
-function onProjectSaved(project: Project): void {
-  void router.push({ name: 'project', params: { id: project.id } })
-}
-
-// Devis du client
-const settings = useSettingsStore()
 const canSeeQuotes = computed(() => auth.canAny(['quotes.view', 'quotes.view.own']))
-const quotes = ref<Quote[]>([])
-const quoteDialog = ref(false)
-
-async function loadQuotes(): Promise<void> {
-  if (!canSeeQuotes.value) return
-  try {
-    quotes.value = (await api.quotes.list({ client_id: Number(props.id), per_page: 100 })).data
-  } catch {
-    quotes.value = []
-  }
-}
-
-watch(() => props.id, loadQuotes, { immediate: true })
-void settings.load()
-
-// Devis groupés du client : regroupent ses petits devis pour les facturer en une fois
-const groupedQuotes = ref<Quote[]>([])
-const groupedDialog = ref(false)
-
-async function loadGrouped(): Promise<void> {
-  if (!canSeeQuotes.value) return
-  try {
-    groupedQuotes.value = (await api.quotes.list({ client_id: Number(props.id), kind: 'grouped', per_page: 100 })).data
-  } catch {
-    groupedQuotes.value = []
-  }
-}
-
-watch(() => props.id, loadGrouped, { immediate: true })
-
-// Historique des demandes du client (TODO §3)
-const requestsStore = useClientRequestsStore()
+const canSeeInvoices = computed(() => auth.can('invoices.view'))
 const canSeeRequests = computed(() => auth.can('client_requests.view'))
+
+const projects = ref<Project[]>([])
+const quotes = ref<Quote[]>([])
+const groupedQuotes = ref<Quote[]>([])
+const invoices = ref<Invoice[]>([])
 const requests = ref<ClientRequest[]>([])
+
+const clientId = () => Number(props.id)
+const listOrEmpty = <T,>(p: Promise<{ data: T[] }>) => p.then((r) => r.data).catch(() => [] as T[])
+
+async function loadLists(): Promise<void> {
+  const id = clientId()
+  const [p, q, g, i] = await Promise.all([
+    canSeeProjects.value ? listOrEmpty(api.projects.list({ client_id: id, per_page: 100 })) : [],
+    canSeeQuotes.value ? listOrEmpty(api.quotes.list({ client_id: id, per_page: 100 })) : [],
+    canSeeQuotes.value ? listOrEmpty(api.quotes.list({ client_id: id, kind: 'grouped', per_page: 100 })) : [],
+    canSeeInvoices.value ? listOrEmpty(api.invoices.list({ client_id: id, per_page: 100 })) : [],
+  ])
+  projects.value = p
+  quotes.value = q
+  groupedQuotes.value = g
+  invoices.value = i
+}
+watch(() => props.id, loadLists, { immediate: true })
+
+// Demandes : rechargées quand une demande change ailleurs dans l'application
+const requestsStore = useClientRequestsStore()
 const requestDialog = ref(false)
 const editedRequest = ref<ClientRequest | null>(null)
-
 async function loadRequests(): Promise<void> {
-  if (!canSeeRequests.value) return
-  try {
-    requests.value = (await api.clientRequests.list({ client_id: Number(props.id), per_page: 50 })).data
-  } catch {
-    requests.value = []
-  }
+  if (canSeeRequests.value) requests.value = await listOrEmpty(api.clientRequests.list({ client_id: clientId(), per_page: 50 }))
 }
-
 watch(() => [props.id, requestsStore.version], loadRequests, { immediate: true })
 
 function openRequest(request: ClientRequest): void {
@@ -140,31 +135,29 @@ async function onRequestAction(request: ClientRequest, action: QuickAction): Pro
     })
     requestsStore.changed()
   } catch (e) {
-    toast.add({ severity: 'error', summary: 'Modification impossible', detail: (e as Error).message, life: 5000 })
+    toast.add({ severity: 'error', summary: 'Modification impossible', detail: apiErrorMessage(e), life: 5000 })
   }
 }
 
+const overview = computed(() =>
+  clientOverview({ projects: projects.value, quotes: quotes.value, invoices: invoices.value, requests: requests.value }),
+)
+
+// ---------------------------------------------------------------------------
+// Fiche
+// ---------------------------------------------------------------------------
 async function load(): Promise<void> {
   loading.value = true
   notFound.value = false
   try {
-    client.value = await api.clients.get(Number(props.id))
+    client.value = await api.clients.get(clientId())
   } catch (e) {
-    if (e instanceof ApiError && (e.status === 404 || e.status === 403)) {
-      notFound.value = true
-    } else {
-      toast.add({
-        severity: 'error',
-        summary: 'Chargement impossible',
-        detail: e instanceof ApiError ? e.message : undefined,
-        life: 5000,
-      })
-    }
+    if (e instanceof ApiError && (e.status === 404 || e.status === 403)) notFound.value = true
+    else toast.add({ severity: 'error', summary: 'Chargement impossible', detail: apiErrorMessage(e), life: 5000 })
   } finally {
     loading.value = false
   }
 }
-
 watch(() => props.id, load, { immediate: true })
 
 async function toggleFavorite(): Promise<void> {
@@ -173,7 +166,7 @@ async function toggleFavorite(): Promise<void> {
     const updated = await api.clients.update(client.value.id, { is_favorite: !client.value.is_favorite })
     client.value = { ...client.value, is_favorite: updated.is_favorite }
   } catch (e) {
-    toast.add({ severity: 'error', summary: 'Modification impossible', detail: (e as Error).message, life: 5000 })
+    toast.add({ severity: 'error', summary: 'Modification impossible', detail: apiErrorMessage(e), life: 5000 })
   }
 }
 
@@ -195,7 +188,7 @@ async function onLogoPicked(event: Event): Promise<void> {
     const updated = await api.clients.uploadLogo(client.value.id, file, file.name)
     client.value = { ...client.value, logo_url: updated.logo_url }
   } catch (e) {
-    const detail = e instanceof ApiError ? (e.fieldError('logo') ?? e.message) : undefined
+    const detail = e instanceof ApiError ? (e.fieldError('logo') ?? e.message) : apiErrorMessage(e)
     toast.add({ severity: 'error', summary: 'Envoi du logo impossible', detail, life: 5000 })
   } finally {
     logoBusy.value = false
@@ -209,7 +202,7 @@ async function removeLogo(): Promise<void> {
     const updated = await api.clients.removeLogo(client.value.id)
     client.value = { ...client.value, logo_url: updated.logo_url }
   } catch (e) {
-    toast.add({ severity: 'error', summary: 'Suppression du logo impossible', detail: (e as Error).message, life: 5000 })
+    toast.add({ severity: 'error', summary: 'Suppression du logo impossible', detail: apiErrorMessage(e), life: 5000 })
   } finally {
     logoBusy.value = false
   }
@@ -239,7 +232,7 @@ function removeClient(): void {
         toast.add({ severity: 'success', summary: 'Client supprimé', detail: c.name, life: 3000 })
         void router.push({ name: 'clients' })
       } catch (e) {
-        toast.add({ severity: 'error', summary: 'Suppression impossible', detail: (e as Error).message, life: 5000 })
+        toast.add({ severity: 'error', summary: 'Suppression impossible', detail: apiErrorMessage(e), life: 5000 })
       }
     },
   })
@@ -267,33 +260,94 @@ function removeContact(contact: Contact): void {
         await api.contacts.remove(contact.id)
         void load()
       } catch (e) {
-        toast.add({ severity: 'error', summary: 'Suppression impossible', detail: (e as Error).message, life: 5000 })
+        toast.add({ severity: 'error', summary: 'Suppression impossible', detail: apiErrorMessage(e), life: 5000 })
       }
     },
   })
 }
 
-// Onglets de la fiche : ?onglet=projets|contacts|devis|demandes|commentaires|notes|liens|documents
-const TAB_NAMES: Record<string, string> = {
-  projets: 'projects', contacts: 'contacts', devis: 'quotes', 'devis-groupes': 'grouped', demandes: 'requests',
-  commentaires: 'comments', notes: 'notes', liens: 'links', documents: 'documents',
+// Coordonnées : adresse (carte), premier téléphone et premier e-mail en évidence, les autres repliés
+const map = computed(() => (client.value?.address ? mapsUrl(null, null, client.value.address) : null))
+const moreDetails = ref(false)
+const extraCoordinates = computed(() => Math.max(0, (client.value?.phones?.length ?? 0) - 1) + Math.max(0, (client.value?.emails?.length ?? 0) - 1))
+const descriptionOpen = ref(false)
+const longDescription = computed(() => (client.value?.description ?? '').length > 280 || (client.value?.description ?? '').split('\n').length > 4)
+
+// ---------------------------------------------------------------------------
+// Onglets et filtres, gardés dans l'adresse : ?onglet=devis&filtre=accepted
+// ---------------------------------------------------------------------------
+const initial = clientTabFromSlug(route.query.onglet)
+const tab = ref<ClientTab | ''>(initial.tab ?? '')
+const quotesKind = ref<'quotes' | 'grouped'>(initial.grouped ? 'grouped' : 'quotes')
+const quotesKindOptions = [
+  { value: 'quotes', label: 'Devis' },
+  { value: 'grouped', label: 'Devis groupés' },
+]
+const filters = reactive<Record<ClientTabWithFilter, string>>({
+  projects: CLIENT_TAB_FILTERS.projects[0].value,
+  quotes: CLIENT_TAB_FILTERS.quotes[0].value,
+  invoices: CLIENT_TAB_FILTERS.invoices[0].value,
+  requests: CLIENT_TAB_FILTERS.requests[0].value,
+})
+if (initial.tab && initial.tab in filters && typeof route.query.filtre === 'string') {
+  filters[initial.tab as ClientTabWithFilter] = route.query.filtre
 }
-const route = useRoute()
-const tab = ref(TAB_NAMES[String(route.query.onglet ?? '')] ?? (canSeeProjects.value ? 'projects' : 'contacts'))
-watch(tab, (value) => {
-  const name = Object.keys(TAB_NAMES).find((k) => TAB_NAMES[k] === value)
-  if (name && route.query.onglet !== name) void router.replace({ query: { ...route.query, onglet: name } })
+
+// Premier onglet utile quand l'adresse n'en demande pas
+watch(
+  [canSeeProjects, canSeeQuotes],
+  () => {
+    if (!tab.value) tab.value = canSeeProjects.value ? 'projects' : canSeeQuotes.value ? 'quotes' : 'contacts'
+  },
+  { immediate: true },
+)
+
+const hasFilter = (t: string): t is ClientTabWithFilter => t in filters
+watch([tab, filters, quotesKind], () => {
+  if (!tab.value) return
+  const onglet = tab.value === 'quotes' && quotesKind.value === 'grouped' ? 'devis-groupes' : CLIENT_TAB_SLUGS[tab.value]
+  const filtre = hasFilter(tab.value) && !(tab.value === 'quotes' && quotesKind.value === 'grouped') ? filters[tab.value] : undefined
+  if (route.query.onglet !== onglet || route.query.filtre !== filtre) {
+    void router.replace({ query: { ...route.query, onglet, filtre } })
+  }
 })
 
-// Recherche dans les onglets ; projets et contacts par ordre alphabétique, devis et demandes du plus récent au plus ancien
-const search = reactive({ projects: '', contacts: '', quotes: '', grouped: '', requests: '' })
-const shownProjects = computed(() => searchAndSort(projects.value, search.projects, (p) => p.name, (p) => [p.name, p.address, p.status.label]))
+/** Ouvre un onglet sur un filtre (depuis les chiffres clés). */
+function goTo(target: ClientTabWithFilter, filter: string): void {
+  if (target === 'quotes') quotesKind.value = 'quotes'
+  filters[target] = filter
+  tab.value = target
+  document.getElementById('client-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+const filterOptions = (t: ClientTabWithFilter, counts: Record<string, number>) =>
+  filtersOf(t).map((f) => ({ value: f.value, label: `${f.label} (${counts[f.value] ?? 0})` }))
+
+// Recherche dans les onglets ; projets et contacts par ordre alphabétique, le reste du plus récent au plus ancien
+const search = reactive({ projects: '', contacts: '', quotes: '', invoices: '', requests: '' })
+const shownProjects = computed(() =>
+  searchAndSort(filterByStatus(projects.value, 'projects', filters.projects), search.projects, (p) => p.name, (p) => [p.name, p.address, p.status.label]),
+)
 const shownContacts = computed(() =>
   searchAndSort(contacts.value, search.contacts, (c) => c.full_name, (c) => [c.full_name, c.job_title, ...contactPhones(c), ...contactEmails(c)]),
 )
-const shownQuotes = computed(() => searchOnly(quotes.value, search.quotes, (q) => [q.number, q.title, q.project?.name, q.status.label]))
-const shownGrouped = computed(() => searchOnly(groupedQuotes.value, search.grouped, (q) => [q.number, q.title, q.project?.name, q.status.label]))
-const shownRequests = computed(() => searchOnly(requests.value, search.requests, (r) => [r.body, r.contact_name, r.status.label]))
+const shownQuotes = computed(() =>
+  quotesKind.value === 'grouped'
+    ? searchOnly(groupedQuotes.value, search.quotes, (q) => [q.number, q.title, q.project?.name, q.status.label])
+    : searchOnly(filterByStatus(quotes.value, 'quotes', filters.quotes), search.quotes, (q) => [q.number, q.title, q.project?.name, q.status.label]),
+)
+const shownInvoices = computed(() =>
+  searchOnly(filterByStatus(invoices.value, 'invoices', filters.invoices), search.invoices, (i) => [i.number, i.title, i.project?.name, i.quote?.number, i.status.label]),
+)
+const shownRequests = computed(() =>
+  searchOnly(filterByStatus(requests.value, 'requests', filters.requests), search.requests, (r) => [r.body, r.contact_name, r.status.label]),
+)
+const counts = computed(() => ({
+  projects: countByFilter(projects.value, 'projects'),
+  quotes: countByFilter(quotes.value, 'quotes'),
+  invoices: countByFilter(invoices.value, 'invoices'),
+  requests: countByFilter(requests.value, 'requests'),
+}))
 
 function contactPhones(contact: Contact): string[] {
   return [contact.phone, ...(contact.phones ?? []).map((p) => p.number)].filter((v): v is string => !!v)
@@ -302,6 +356,37 @@ function contactPhones(contact: Contact): string[] {
 function contactEmails(contact: Contact): string[] {
   return [contact.email, ...(contact.emails ?? []).map((e) => e.address)].filter((v): v is string => !!v)
 }
+
+// ---------------------------------------------------------------------------
+// « Nouveau » et autres actions
+// ---------------------------------------------------------------------------
+const projectDialog = ref(false)
+const quoteDialog = ref(false)
+const groupedDialog = ref(false)
+const createMenu = ref<InstanceType<typeof Menu> | null>(null)
+const moreMenu = ref<InstanceType<typeof Menu> | null>(null)
+
+const createItems = computed<MenuItem[]>(() =>
+  [
+    canSeeProjects.value && auth.can('projects.create') && { label: 'Projet', icon: 'pi pi-briefcase', command: () => ((tab.value = 'projects'), (projectDialog.value = true)) },
+    canSeeQuotes.value && auth.can('quotes.create') && { label: 'Devis', icon: 'pi pi-file-edit', command: () => ((tab.value = 'quotes'), (quotesKind.value = 'quotes'), (quoteDialog.value = true)) },
+    canSeeQuotes.value && auth.can('quotes.create') && { label: 'Devis groupé', icon: 'pi pi-clone', command: () => ((tab.value = 'quotes'), (quotesKind.value = 'grouped'), (groupedDialog.value = true)) },
+    canSeeRequests.value && auth.can('client_requests.create') && { label: 'Demande', icon: 'pi pi-inbox', command: () => ((tab.value = 'requests'), requestsStore.openQuick(client.value!.id)) },
+    auth.can('clients.create') && { label: 'Contact', icon: 'pi pi-user-plus', command: () => ((tab.value = 'contacts'), openContact(null)) },
+    canUpdate.value && { separator: true },
+    canUpdate.value && { label: 'Note', icon: 'pi pi-pencil', command: () => (tab.value = 'notes') },
+    canUpdate.value && { label: 'Document', icon: 'pi pi-paperclip', command: () => (tab.value = 'documents') },
+    canUpdate.value && { label: 'Lien', icon: 'pi pi-link', command: () => (tab.value = 'links') },
+  ].filter(Boolean) as MenuItem[],
+)
+const moreItems = computed<MenuItem[]>(() =>
+  [
+    canUpdate.value && { label: client.value?.logo_url ? 'Changer le logo' : 'Ajouter un logo', icon: 'pi pi-image', command: () => logoInput.value?.click() },
+    canUpdate.value && client.value?.logo_url && { label: 'Retirer le logo', icon: 'pi pi-times', command: removeLogo },
+    auth.can('clients.delete') && { separator: true },
+    auth.can('clients.delete') && { label: 'Supprimer le client', icon: 'pi pi-trash', class: 'danger-item', command: removeClient },
+  ].filter(Boolean) as MenuItem[],
+)
 </script>
 
 <template>
@@ -318,119 +403,141 @@ function contactEmails(contact: Contact): string[] {
 
       <div class="page-header">
         <div class="title">
-          <div class="logo-box">
-            <ClientLogo :name="client.name" :url="client.logo_url" :size="64" />
-            <div v-if="auth.can('clients.update')" class="logo-actions">
-              <Button
-                :label="client.logo_url ? 'Changer' : 'Ajouter un logo'"
-                icon="pi pi-image"
-                size="small"
-                text
-                :loading="logoBusy"
-                @click="logoInput?.click()"
-              />
-              <Button
-                v-if="client.logo_url"
-                label="Retirer"
-                size="small"
-                severity="secondary"
-                text
-                :disabled="logoBusy"
-                @click="removeLogo"
-              />
-              <input ref="logoInput" type="file" :accept="LOGO_TYPES.join(',')" hidden @change="onLogoPicked" />
+          <button
+            type="button"
+            class="logo-button"
+            :disabled="!canUpdate || logoBusy"
+            :aria-label="canUpdate ? 'Changer le logo du client' : undefined"
+            :title="canUpdate ? 'Changer le logo du client' : undefined"
+            @click="logoInput?.click()"
+          >
+            <ClientLogo :name="client.name" :url="client.logo_url" :size="56" />
+            <i v-if="canUpdate" class="pi pi-camera logo-hint" />
+          </button>
+          <input ref="logoInput" type="file" :accept="LOGO_TYPES.join(',')" hidden @change="onLogoPicked" />
+          <div>
+            <h1>{{ client.name }}</h1>
+            <div class="tags">
+              <Tag :value="client.status.label" :severity="statusSeverity(client.status.value)" />
+              <Tag :value="client.type.label" severity="secondary" />
             </div>
           </div>
-          <h1>{{ client.name }}</h1>
-          <Tag :value="client.status.label" :severity="statusSeverity(client.status.value)" />
-          <Tag :value="client.type.label" severity="secondary" />
         </div>
         <div class="actions">
           <Button
-            v-if="auth.can('clients.update')"
+            v-if="canUpdate"
             :icon="client.is_favorite ? 'pi pi-star-fill' : 'pi pi-star'"
             :aria-label="client.is_favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'"
+            :title="client.is_favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'"
             severity="secondary"
             text
             rounded
             @click="toggleFavorite"
           />
-          <Button
-            v-if="auth.can('clients.update')"
-            label="Modifier"
-            icon="pi pi-pencil"
-            severity="secondary"
-            @click="clientDialog = true"
-          />
-          <Button
-            v-if="auth.can('clients.delete')"
-            label="Supprimer"
-            icon="pi pi-trash"
-            severity="danger"
-            outlined
-            @click="removeClient"
-          />
+          <Button v-if="canUpdate" label="Modifier" icon="pi pi-pencil" severity="secondary" outlined @click="clientDialog = true" />
+          <template v-if="createItems.length">
+            <Button label="Nouveau" icon="pi pi-plus" aria-haspopup="true" aria-controls="client-create-menu" @click="(e) => createMenu?.toggle(e)" />
+            <Menu id="client-create-menu" ref="createMenu" :model="createItems" popup />
+          </template>
+          <template v-if="moreItems.length">
+            <Button icon="pi pi-ellipsis-v" severity="secondary" text rounded aria-label="Autres actions" title="Autres actions" aria-haspopup="true" aria-controls="client-more-menu" @click="(e) => moreMenu?.toggle(e)" />
+            <Menu id="client-more-menu" ref="moreMenu" :model="moreItems" popup />
+          </template>
         </div>
       </div>
 
-      <Card>
-        <template #content>
-          <dl class="details">
-            <div>
-              <dt>Adresse</dt>
-              <dd>{{ client.address || '—' }}</dd>
-            </div>
-            <div>
-              <dt>Téléphones</dt>
-              <dd>
-                <template v-if="client.phones?.length">
-                  <div v-for="phone in client.phones" :key="phone.id">
-                    <a :href="telHref(phone.number)">{{ phone.number }}</a>
-                    <span v-if="phone.label" class="muted"> · {{ phone.label }}</span>
-                  </div>
-                </template>
-                <template v-else>—</template>
-              </dd>
-            </div>
-            <div>
-              <dt>E-mails</dt>
-              <dd>
-                <template v-if="client.emails?.length">
-                  <div v-for="email in client.emails" :key="email.id">
-                    <a :href="`mailto:${email.address}`">{{ email.address }}</a>
-                    <span v-if="email.label" class="muted"> · {{ email.label }}</span>
-                  </div>
-                </template>
-                <template v-else>—</template>
-              </dd>
-            </div>
-            <div v-if="client.description" class="full">
-              <dt>Notes</dt>
-              <dd><MarkdownView :text="client.description" /></dd>
-            </div>
-          </dl>
-        </template>
-      </Card>
+      <!-- Coordonnées en une ligne -->
+      <div class="facts">
+        <span v-if="client.address" title="Adresse"><i class="pi pi-map-marker" /> {{ client.address }}</span>
+        <a v-if="map" :href="map" target="_blank" rel="noopener noreferrer"><i class="pi pi-directions" /> Carte</a>
+        <a v-if="client.phones?.[0]" :href="telHref(client.phones[0].number)" :title="client.phones[0].label || 'Téléphone'">
+          <i class="pi pi-phone" /> {{ client.phones[0].number }}
+        </a>
+        <a v-if="client.emails?.[0]" :href="`mailto:${client.emails[0].address}`" :title="client.emails[0].label || 'E-mail'">
+          <i class="pi pi-envelope" /> {{ client.emails[0].address }}
+        </a>
+        <button v-if="extraCoordinates" type="button" class="link" :aria-expanded="moreDetails" @click="moreDetails = !moreDetails">
+          {{ moreDetails ? 'Moins' : `+ ${extraCoordinates} autre${extraCoordinates > 1 ? 's' : ''}` }}
+        </button>
+        <span v-if="!client.address && !client.phones?.length && !client.emails?.length" class="muted">
+          Ni adresse, ni téléphone, ni e-mail<template v-if="canUpdate"> — <a href="#" @click.prevent="clientDialog = true">compléter</a></template>
+        </span>
+      </div>
+      <div v-if="moreDetails" class="facts extra">
+        <a v-for="phone in client.phones?.slice(1)" :key="`p${phone.id}`" :href="telHref(phone.number)">
+          <i class="pi pi-phone" /> {{ phone.number }}<span v-if="phone.label" class="muted"> · {{ phone.label }}</span>
+        </a>
+        <a v-for="email in client.emails?.slice(1)" :key="`e${email.id}`" :href="`mailto:${email.address}`">
+          <i class="pi pi-envelope" /> {{ email.address }}<span v-if="email.label" class="muted"> · {{ email.label }}</span>
+        </a>
+      </div>
+      <div v-if="client.description" class="description" :class="{ clamped: longDescription && !descriptionOpen }">
+        <MarkdownView :text="client.description" />
+      </div>
+      <Button
+        v-if="client.description && longDescription"
+        :label="descriptionOpen ? 'Réduire' : 'Voir toutes les notes'"
+        :icon="descriptionOpen ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
+        text
+        size="small"
+        class="more"
+        @click="descriptionOpen = !descriptionOpen"
+      />
 
-      <Tabs v-model:value="tab" class="client-tabs">
+      <!-- Chiffres clés : chacun ouvre l'onglet sur le bon filtre -->
+      <div class="overview">
+        <button v-if="canSeeProjects" type="button" class="kpi" @click="goTo('projects', 'open')">
+          <span class="kpi-value">{{ overview.activeProjects }}</span>
+          <span class="kpi-label">Projet{{ overview.activeProjects > 1 ? 's' : '' }} en cours</span>
+        </button>
+        <button v-if="canSeeQuotes" type="button" class="kpi" @click="goTo('quotes', 'pending')">
+          <span class="kpi-value">{{ overview.pendingQuotes }}</span>
+          <span class="kpi-label">Devis en attente</span>
+        </button>
+        <button v-if="canSeeQuotes" type="button" class="kpi" @click="goTo('quotes', 'accepted')">
+          <span class="kpi-value">{{ overview.acceptedQuotes }}</span>
+          <span class="kpi-label">
+            Devis accepté{{ overview.acceptedQuotes > 1 ? 's' : '' }}
+            <template v-if="showPrices && overview.acceptedAmount"><br /><strong>{{ money(overview.acceptedAmount) }}</strong></template>
+          </span>
+        </button>
+        <button v-if="canSeeInvoices" type="button" class="kpi" :class="{ alert: overview.overdueInvoices }" @click="goTo('invoices', 'unpaid')">
+          <span class="kpi-value">{{ overview.unpaidInvoices }}</span>
+          <span class="kpi-label">
+            Facture{{ overview.unpaidInvoices > 1 ? 's' : '' }} à encaisser
+            <template v-if="showPrices && overview.toCollect"><br /><strong>{{ money(overview.toCollect) }}</strong></template>
+            <template v-if="overview.overdueInvoices"><br /><span class="late">{{ overview.overdueInvoices }} en retard</span></template>
+          </span>
+        </button>
+        <button v-if="canSeeRequests" type="button" class="kpi" :class="{ attention: overview.openRequests }" @click="goTo('requests', 'open')">
+          <span class="kpi-value">{{ overview.openRequests }}</span>
+          <span class="kpi-label">Demande{{ overview.openRequests > 1 ? 's' : '' }} ouverte{{ overview.openRequests > 1 ? 's' : '' }}</span>
+        </button>
+      </div>
+
+      <Tabs id="client-tabs" v-model:value="tab" scrollable class="client-tabs">
         <TabList>
-          <Tab v-if="canSeeProjects" value="projects">Projets <span class="count">{{ projects.length }}</span></Tab>
-          <Tab value="contacts">Contacts <span class="count">{{ contacts.length }}</span></Tab>
-          <Tab v-if="canSeeQuotes" value="quotes">Devis <span class="count">{{ quotes.length }}</span></Tab>
-          <Tab v-if="canSeeQuotes" value="grouped">Devis groupés <span class="count">{{ groupedQuotes.length }}</span></Tab>
-          <Tab v-if="canSeeRequests" value="requests">Demandes <span class="count">{{ requests.length }}</span></Tab>
-          <Tab value="comments">Commentaires <span v-if="commentsCount" class="count">{{ commentsCount }}</span></Tab>
-          <Tab value="notes">Notes</Tab>
-          <Tab value="links">Liens</Tab>
-          <Tab value="documents">Documents</Tab>
+          <Tab v-if="canSeeProjects" value="projects">Projets <Badge v-if="projects.length" :value="projects.length" severity="secondary" /></Tab>
+          <Tab v-if="canSeeQuotes" value="quotes">Devis <Badge v-if="quotes.length" :value="quotes.length" severity="secondary" /></Tab>
+          <Tab v-if="canSeeInvoices" value="invoices">Factures <Badge v-if="invoices.length" :value="invoices.length" severity="secondary" /></Tab>
+          <Tab v-if="canSeeRequests" value="requests">
+            Demandes <Badge v-if="requests.length" :value="overview.openRequests || requests.length" :severity="overview.openRequests ? 'warn' : 'secondary'" />
+          </Tab>
+          <Tab value="contacts">Contacts <Badge v-if="contacts.length" :value="contacts.length" severity="secondary" /></Tab>
+          <Tab value="notes">Notes <Badge v-if="attachmentCounts.notes" :value="attachmentCounts.notes" severity="secondary" /></Tab>
+          <Tab value="documents">Documents <Badge v-if="attachmentCounts.documents" :value="attachmentCounts.documents" severity="secondary" /></Tab>
+          <Tab value="links">Liens <Badge v-if="attachmentCounts.links" :value="attachmentCounts.links" severity="secondary" /></Tab>
+          <Tab value="comments">Commentaires <Badge v-if="commentsCount" :value="commentsCount" severity="secondary" /></Tab>
         </TabList>
         <TabPanels>
           <TabPanel v-if="canSeeProjects" value="projects">
             <div class="tab-toolbar">
+              <SelectButton v-model="filters.projects" :options="filterOptions('projects', counts.projects)" option-label="label" option-value="value" :allow-empty="false" size="small" />
               <IconField>
                 <InputIcon class="pi pi-search" />
                 <InputText v-model="search.projects" placeholder="Rechercher un projet…" aria-label="Rechercher un projet" />
               </IconField>
+              <span class="grow" />
               <Button v-if="auth.can('projects.create')" label="Nouveau projet" icon="pi pi-plus" size="small" @click="projectDialog = true" />
             </div>
             <DataTable
@@ -440,9 +547,18 @@ function contactEmails(contact: Contact): string[] {
               class="clickable"
               @row-click="router.push({ name: 'project', params: { id: $event.data.id } })"
             >
-              <template #empty>{{ search.projects ? 'Aucun projet ne correspond à la recherche.' : 'Aucun projet pour ce client.' }}</template>
+              <template #empty>
+                <template v-if="search.projects">Aucun projet ne correspond à la recherche.</template>
+                <template v-else-if="projects.length && filters.projects !== 'all'">
+                  Aucun projet en cours. <a href="#" @click.prevent="filters.projects = 'all'">Voir les {{ projects.length }} projets</a>
+                </template>
+                <template v-else>Aucun projet pour ce client.</template>
+              </template>
               <Column header="Projet">
-                <template #body="{ data }"><strong>{{ data.name }}</strong></template>
+                <template #body="{ data }">
+                  <RouterLink :to="{ name: 'project', params: { id: data.id } }" class="row-link" @click.stop>{{ data.name }}</RouterLink>
+                  <div v-if="data.address" class="muted small">{{ data.address }}</div>
+                </template>
               </Column>
               <Column header="Statut" style="width: 9rem">
                 <template #body="{ data }">
@@ -455,7 +571,68 @@ function contactEmails(contact: Contact): string[] {
                 </template>
               </Column>
             </DataTable>
-            <ProjectFormDialog v-model:visible="projectDialog" :project="null" :client-id="client.id" @saved="onProjectSaved" />
+          </TabPanel>
+
+          <TabPanel v-if="canSeeQuotes" value="quotes">
+            <div class="tab-toolbar">
+              <SelectButton v-model="quotesKind" :options="quotesKindOptions" option-label="label" option-value="value" :allow-empty="false" size="small" />
+              <SelectButton
+                v-if="quotesKind === 'quotes'"
+                v-model="filters.quotes"
+                :options="filterOptions('quotes', counts.quotes)"
+                option-label="label"
+                option-value="value"
+                :allow-empty="false"
+                size="small"
+              />
+              <IconField>
+                <InputIcon class="pi pi-search" />
+                <InputText v-model="search.quotes" placeholder="Numéro, objet, projet…" aria-label="Rechercher un devis" />
+              </IconField>
+              <span class="grow" />
+              <template v-if="auth.can('quotes.create')">
+                <Button v-if="quotesKind === 'quotes'" label="Nouveau devis" icon="pi pi-plus" size="small" @click="quoteDialog = true" />
+                <Button v-else label="Nouveau devis groupé" icon="pi pi-clone" size="small" @click="groupedDialog = true" />
+              </template>
+            </div>
+            <p v-if="quotesKind === 'grouped'" class="muted tab-intro">
+              Un devis groupé regroupe plusieurs petits devis de ce client (dépannages, petites fournitures…) pour les facturer en une seule fois.
+              Créez-le, puis ajoutez-y les devis depuis sa fiche.
+            </p>
+            <QuoteTable :quotes="shownQuotes" :currency="settings.currency()" :show-prices="showPrices" hide-client />
+          </TabPanel>
+
+          <TabPanel v-if="canSeeInvoices" value="invoices">
+            <div class="tab-toolbar">
+              <SelectButton v-model="filters.invoices" :options="filterOptions('invoices', counts.invoices)" option-label="label" option-value="value" :allow-empty="false" size="small" />
+              <IconField>
+                <InputIcon class="pi pi-search" />
+                <InputText v-model="search.invoices" placeholder="Numéro, objet, devis…" aria-label="Rechercher une facture" />
+              </IconField>
+              <span class="grow" />
+              <span v-if="showPrices && overview.toCollect" class="muted">À encaisser : <strong>{{ money(overview.toCollect) }}</strong></span>
+            </div>
+            <InvoiceTable :invoices="shownInvoices" :currency="settings.currency()" hide-client />
+            <p class="muted small hint">Une facture se crée depuis un devis accepté (bouton « Facturer »).</p>
+          </TabPanel>
+
+          <TabPanel v-if="canSeeRequests" value="requests">
+            <div class="tab-toolbar">
+              <SelectButton v-model="filters.requests" :options="filterOptions('requests', counts.requests)" option-label="label" option-value="value" :allow-empty="false" size="small" />
+              <IconField>
+                <InputIcon class="pi pi-search" />
+                <InputText v-model="search.requests" placeholder="Rechercher une demande…" aria-label="Rechercher une demande" />
+              </IconField>
+              <span class="grow" />
+              <Button
+                v-if="auth.can('client_requests.create')"
+                label="Noter une demande"
+                icon="pi pi-plus"
+                size="small"
+                @click="requestsStore.openQuick(client.id)"
+              />
+            </div>
+            <ClientRequestTable :requests="shownRequests" hide-client @open="openRequest" @action="onRequestAction" />
           </TabPanel>
 
           <TabPanel value="contacts">
@@ -464,6 +641,7 @@ function contactEmails(contact: Contact): string[] {
                 <InputIcon class="pi pi-search" />
                 <InputText v-model="search.contacts" placeholder="Rechercher un contact…" aria-label="Rechercher un contact" />
               </IconField>
+              <span class="grow" />
               <Button v-if="auth.can('clients.create')" label="Ajouter un contact" icon="pi pi-user-plus" size="small" @click="openContact(null)" />
             </div>
             <DataTable :value="shownContacts" data-key="id" striped-rows>
@@ -492,88 +670,33 @@ function contactEmails(contact: Contact): string[] {
               </Column>
               <Column header="" style="width: 7rem">
                 <template #body="{ data }">
-                  <Button v-if="auth.can('clients.update')" icon="pi pi-pencil" text rounded aria-label="Modifier" @click="openContact(data)" />
+                  <Button v-if="canUpdate" icon="pi pi-pencil" text rounded aria-label="Modifier" @click="openContact(data)" />
                   <Button v-if="auth.can('clients.delete')" icon="pi pi-trash" severity="danger" text rounded aria-label="Supprimer" @click="removeContact(data)" />
                 </template>
               </Column>
             </DataTable>
           </TabPanel>
 
-          <TabPanel v-if="canSeeQuotes" value="quotes">
-            <div class="tab-toolbar">
-              <IconField>
-                <InputIcon class="pi pi-search" />
-                <InputText v-model="search.quotes" placeholder="Numéro, objet, projet…" aria-label="Rechercher un devis" />
-              </IconField>
-              <Button v-if="auth.can('quotes.create')" label="Nouveau devis" icon="pi pi-plus" size="small" @click="quoteDialog = true" />
-            </div>
-            <QuoteTable :quotes="shownQuotes" :currency="settings.currency()" :show-prices="auth.can('prices.view')" hide-client />
-            <QuoteCreateDialog
-              v-model:visible="quoteDialog"
-              :client-id="client.id"
-              @created="(q) => router.push({ name: 'quote', params: { id: q.id } })"
-            />
-          </TabPanel>
-
-          <TabPanel v-if="canSeeQuotes" value="grouped">
-            <p class="muted tab-intro">
-              Un devis groupé regroupe plusieurs petits devis de ce client (dépannages, petites fournitures…) pour les facturer en une seule fois.
-              Créez-le, puis ajoutez-y les devis depuis sa fiche.
-            </p>
-            <div class="tab-toolbar">
-              <IconField>
-                <InputIcon class="pi pi-search" />
-                <InputText v-model="search.grouped" placeholder="Numéro, objet…" aria-label="Rechercher un devis groupé" />
-              </IconField>
-              <Button v-if="auth.can('quotes.create')" label="Nouveau devis groupé" icon="pi pi-clone" size="small" @click="groupedDialog = true" />
-            </div>
-            <QuoteTable :quotes="shownGrouped" :currency="settings.currency()" :show-prices="auth.can('prices.view')" hide-client />
-            <QuoteCreateDialog
-              v-model:visible="groupedDialog"
-              :client-id="client.id"
-              grouped
-              @created="(q) => router.push({ name: 'quote', params: { id: q.id } })"
-            />
-          </TabPanel>
-
-          <TabPanel v-if="canSeeRequests" value="requests">
-            <div class="tab-toolbar">
-              <IconField>
-                <InputIcon class="pi pi-search" />
-                <InputText v-model="search.requests" placeholder="Rechercher une demande…" aria-label="Rechercher une demande" />
-              </IconField>
-              <Button
-                v-if="auth.can('client_requests.create')"
-                label="Noter une demande"
-                icon="pi pi-plus"
-                size="small"
-                @click="requestsStore.openQuick(client.id)"
-              />
-            </div>
-            <ClientRequestTable :requests="shownRequests" hide-client @open="openRequest" @action="onRequestAction" />
-            <ClientRequestDialog v-model:visible="requestDialog" :request="editedRequest" @saved="requestsStore.changed()" />
-          </TabPanel>
-
-          <TabPanel value="comments"><CommentsPanel type="clients" :id="client.id" @changed="commentsCount = $event" /></TabPanel>
-          <TabPanel v-for="kind in (['notes', 'links', 'documents'] as const)" :key="kind" :value="kind">
+          <TabPanel v-for="kind in (['notes', 'documents', 'links'] as const)" :key="kind" :value="kind">
             <AttachmentsPanel
               :kind="kind"
               type="clients"
               :id="client.id"
-              :can-add="auth.can('clients.update')"
+              :can-add="canUpdate"
               :can-manage="auth.can('clients.delete')"
+              @changed="attachmentCounts[kind] = $event"
             />
           </TabPanel>
+          <TabPanel value="comments"><CommentsPanel type="clients" :id="client.id" @changed="commentsCount = $event" /></TabPanel>
         </TabPanels>
       </Tabs>
 
+      <ProjectFormDialog v-model:visible="projectDialog" :project="null" :client-id="client.id" @saved="(p) => router.push({ name: 'project', params: { id: p.id } })" />
+      <QuoteCreateDialog v-model:visible="quoteDialog" :client-id="client.id" @created="(q) => router.push({ name: 'quote', params: { id: q.id } })" />
+      <QuoteCreateDialog v-model:visible="groupedDialog" :client-id="client.id" grouped @created="(q) => router.push({ name: 'quote', params: { id: q.id } })" />
+      <ClientRequestDialog v-model:visible="requestDialog" :request="editedRequest" @saved="requestsStore.changed()" />
       <ClientFormDialog v-model:visible="clientDialog" :client="client" @saved="onClientSaved" @logo-failed="onLogoFailed" />
-      <ContactFormDialog
-        v-model:visible="contactDialog"
-        :contact="editedContact"
-        :client-id="client.id"
-        @saved="onContactSaved"
-      />
+      <ContactFormDialog v-model:visible="contactDialog" :contact="editedContact" :client-id="client.id" @saved="onContactSaved" />
     </template>
   </div>
 </template>
@@ -604,64 +727,202 @@ function contactEmails(contact: Contact): string[] {
   flex-wrap: wrap;
 }
 
-.logo-box {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
+.title h1 {
+  margin: 0;
 }
 
-.logo-actions {
+.tags {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  gap: 0.375rem;
+  margin-top: 0.25rem;
+}
+
+.logo-button {
+  position: relative;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.logo-button:disabled {
+  cursor: default;
+}
+
+.logo-hint {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  padding: 0.25rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  color: var(--p-text-muted-color);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.logo-button:hover .logo-hint,
+.logo-button:focus-visible .logo-hint {
+  opacity: 1;
 }
 
 .actions {
   display: flex;
+  align-items: center;
   gap: 0.5rem;
 }
 
-h2 {
-  margin: 0;
-  font-size: 1.15rem;
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.95rem;
 }
 
-.details {
+.facts > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.facts i {
+  color: var(--p-text-muted-color);
+}
+
+.facts.extra {
+  margin-top: -0.25rem;
+}
+
+.link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--p-primary-color);
+  cursor: pointer;
+  font: inherit;
+}
+
+.description {
+  max-width: 900px;
+}
+
+.description.clamped {
+  max-height: 6.5em;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+
+.more {
+  padding-left: 0;
+}
+
+.overview {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 1rem 2rem;
-  margin: 0;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0 0.25rem;
 }
 
-.details .full {
-  grid-column: 1 / -1;
+.kpi {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
 }
 
-dt {
+.kpi:hover,
+.kpi:focus-visible {
+  border-color: var(--p-primary-color);
+  transform: translateY(-1px);
+}
+
+.kpi-value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.kpi-label {
   font-size: 0.85rem;
   color: var(--p-text-muted-color);
-  margin-bottom: 0.25rem;
+  line-height: 1.3;
 }
 
-dd {
-  margin: 0;
+.kpi-label strong {
+  color: var(--p-text-color);
+}
+
+.kpi.alert {
+  border-color: var(--p-red-300);
+}
+
+.kpi.attention .kpi-value {
+  color: var(--p-orange-500);
+}
+
+.late {
+  color: var(--p-red-500);
+  font-weight: 600;
 }
 
 .client-tabs {
-  margin-top: 0.5rem;
+  margin-top: 0.75rem;
+  scroll-margin-top: 1rem;
+}
+
+.client-tabs :deep(.p-tab) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
 }
 
 .tab-intro {
   margin: 0 0 0.75rem;
   font-size: 0.9rem;
 }
+
 .tab-toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 0.75rem;
   flex-wrap: wrap;
   margin-bottom: 0.75rem;
+}
+
+.tab-toolbar .grow {
+  flex: 1;
+}
+
+.row-link {
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+}
+
+.row-link:hover {
+  color: var(--p-primary-color);
+  text-decoration: underline;
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+.hint {
+  margin: 0.5rem 0 0;
 }
 
 .name {
@@ -671,13 +932,5 @@ dd {
 
 a {
   color: var(--p-primary-color);
-}
-
-.count {
-  margin-left: 0.375rem;
-  padding: 0 0.4rem;
-  border-radius: 999px;
-  background: var(--p-content-hover-background);
-  font-size: 0.75rem;
 }
 </style>

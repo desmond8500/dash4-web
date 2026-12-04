@@ -75,3 +75,38 @@ describe('logo des clients', () => {
     expect(logoError({ type: 'image/jpeg', size: 3 * 1024 * 1024 })).toBe('Le logo ne peut pas dépasser 2 Mo.')
   })
 })
+
+describe('fiche client : vue d\'ensemble et filtres', () => {
+  const s = (value: string) => ({ status: { value } })
+
+  it('filtre par statut et compte par filtre', async () => {
+    const { countByFilter, filterByStatus } = await import('../src/utils/clients')
+    const projects = [s('planned'), s('in_progress'), s('completed'), s('cancelled')]
+    expect(filterByStatus(projects, 'projects', 'open')).toHaveLength(2)
+    expect(filterByStatus(projects, 'projects', 'inconnu')).toHaveLength(4)
+    expect(countByFilter([s('draft'), s('sent'), s('accepted'), s('refused')], 'quotes')).toEqual({ all: 4, pending: 2, accepted: 1 })
+  })
+
+  it('calcule les chiffres clés', async () => {
+    const { clientOverview } = await import('../src/utils/clients')
+    expect(
+      clientOverview({
+        projects: [s('in_progress'), s('completed')],
+        quotes: [{ ...s('accepted'), total: 1000 }, { ...s('accepted'), total: 500 }, s('sent')],
+        invoices: [
+          { ...s('issued'), remaining_amount: 300, is_overdue: true },
+          { ...s('partially_paid'), remaining_amount: 200, is_overdue: false },
+          { ...s('paid'), remaining_amount: 0, is_overdue: false },
+        ],
+        requests: [s('new'), s('done')],
+      }),
+    ).toEqual({ activeProjects: 1, pendingQuotes: 1, acceptedQuotes: 2, acceptedAmount: 1500, unpaidInvoices: 2, overdueInvoices: 1, toCollect: 500, openRequests: 1 })
+  })
+
+  it('retrouve l\'onglet depuis l\'adresse, ancienne adresse des devis groupés comprise', async () => {
+    const { clientTabFromSlug } = await import('../src/utils/clients')
+    expect(clientTabFromSlug('factures')).toEqual({ tab: 'invoices', grouped: false })
+    expect(clientTabFromSlug('devis-groupes')).toEqual({ tab: 'quotes', grouped: true })
+    expect(clientTabFromSlug(undefined)).toEqual({ tab: null, grouped: false })
+  })
+})
