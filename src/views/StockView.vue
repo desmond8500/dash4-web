@@ -41,6 +41,8 @@ const filters = reactive({
   category: null as QuoteLineCategory | null,
   provider_id: route.query.provider_id ? Number(route.query.provider_id) : undefined,
   withoutImage: route.query.photo === 'sans',
+  // Seulement les articles qui ont du stock d'occasion
+  used: route.query.etat === 'occasion',
   page: 1,
   per_page: 50,
 })
@@ -75,6 +77,7 @@ async function load(): Promise<void> {
       low: filters.scope === 'low',
       active: filters.scope !== 'inactive',
       without_image: filters.withoutImage || undefined,
+      used: filters.used || undefined,
       sort: sort.value,
       page: filters.page,
       per_page: filters.per_page,
@@ -100,7 +103,7 @@ watch(
   },
 )
 watch(
-  () => [filters.scope, filters.category, filters.withoutImage, sort.value],
+  () => [filters.scope, filters.category, filters.withoutImage, filters.used, sort.value],
   () => {
     filters.page = 1
     void load()
@@ -164,6 +167,14 @@ onMounted(() => {
         off-icon="pi pi-image"
         :title="filters.withoutImage ? 'Afficher tous les articles' : 'Seulement les articles sans photo'"
       />
+      <ToggleButton
+        v-model="filters.used"
+        on-label="Occasion"
+        off-label="Occasion"
+        on-icon="pi pi-replay"
+        off-icon="pi pi-replay"
+        :title="filters.used ? 'Afficher tous les articles' : 'Seulement les articles qui ont du stock d’occasion'"
+      />
       <IconField>
         <InputIcon class="pi pi-search" />
         <InputText v-model="filters.search" placeholder="Désignation, référence, code-barres, marque" class="search" />
@@ -195,12 +206,13 @@ onMounted(() => {
             <div class="card-foot">
               <Tag :value="stockState(a).label" :severity="stockState(a).severity" />
               <span class="muted">{{ formatQty(a.quantity) }} {{ a.unit ?? '' }}</span>
+              <span v-if="a.used_quantity" class="used-qty" title="Stock d'occasion">+ {{ formatQty(a.used_quantity) }} occ.</span>
             </div>
             <div v-if="showPrices" class="muted small">{{ formatMoney(a.unit_price ?? 0) }}</div>
           </div>
         </button>
       </div>
-      <p v-if="!loading && !articles.length" class="muted">{{ filters.withoutImage ? 'Tous les articles ont une photo.' : 'Aucun article.' }}</p>
+      <p v-if="!loading && !articles.length" class="muted">{{ filters.used ? "Aucun article d'occasion en stock." : filters.withoutImage ? 'Tous les articles ont une photo.' : 'Aucun article.' }}</p>
       <Paginator v-if="total > filters.per_page" :rows="filters.per_page" :total-records="total" :rows-per-page-options="[50, 100]" @page="onPage" />
     </template>
 
@@ -219,7 +231,7 @@ onMounted(() => {
       @row-click="open"
       @page="onPage"
     >
-      <template #empty>{{ filters.withoutImage ? 'Tous les articles ont une photo.' : 'Aucun article.' }}</template>
+      <template #empty>{{ filters.used ? "Aucun article d'occasion en stock." : filters.withoutImage ? 'Tous les articles ont une photo.' : 'Aucun article.' }}</template>
       <Column header="" style="width: 3.5rem">
         <template #body="{ data }">
           <img v-if="data.image_url" :src="data.image_url" alt="" class="thumb" />
@@ -243,6 +255,7 @@ onMounted(() => {
       <Column header="Stock" class="num" style="width: 9rem">
         <template #body="{ data }">
           <strong>{{ formatQty(data.quantity) }}</strong> {{ data.unit ?? '' }}
+          <div v-if="data.used_quantity" class="used-qty" title="Stock d'occasion">+ {{ formatQty(data.used_quantity) }} d'occasion</div>
           <div v-if="data.min_quantity !== null" class="muted small">seuil {{ formatQty(data.min_quantity) }}</div>
         </template>
       </Column>
@@ -262,6 +275,12 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.used-qty {
+  font-size: 0.8rem;
+  color: var(--p-orange-600);
+  font-weight: 600;
+}
+
 .header-actions {
   display: flex;
   gap: 0.5rem;

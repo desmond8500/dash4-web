@@ -26,7 +26,10 @@ const props = defineProps<{ movements: StockMovement[]; showArticle?: boolean }>
         <td v-if="props.showArticle">
           <RouterLink v-if="m.article" :to="{ name: 'article', params: { id: m.article.id } }">{{ m.article.designation }}</RouterLink>
         </td>
-        <td>{{ m.type.label }}</td>
+        <td>
+          {{ m.type.label }}
+          <span v-if="m.condition?.value === 'used'" class="used-tag" title="Stock d'occasion">Occasion</span>
+        </td>
         <td>
           <RouterLink v-if="m.source?.type === 'delivery_note' && m.source.quote_id" :to="{ name: 'quote', params: { id: m.source.quote_id } }">{{ m.reason }}</RouterLink>
           <RouterLink v-else-if="m.source?.type === 'purchase'" :to="{ name: 'purchase', params: { id: m.source.id } }">{{ m.reason }}</RouterLink>
@@ -55,5 +58,14 @@ const props = defineProps<{ movements: StockMovement[]; showArticle?: boolean }>
 
 .small {
   font-size: 0.8rem;
+}
+
+.used-tag {
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  background: var(--p-orange-100);
+  color: var(--p-orange-700);
 }
 </style>

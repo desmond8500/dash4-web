@@ -81,15 +81,27 @@ async function run(action: () => Promise<Article>, failure = 'Modification impos
 }
 
 // Mouvement
-const move = reactive({ type: 'in' as StockMovementPayload['type'], quantity: 1 as number | null, reason: '', project_id: null as number | null })
+const move = reactive({
+  type: 'in' as StockMovementPayload['type'],
+  condition: 'new' as NonNullable<StockMovementPayload['condition']>,
+  quantity: 1 as number | null,
+  reason: '',
+  project_id: null as number | null,
+})
+// Stock concerné : neuf, ou occasion (déposé d'un chantier, retourné, récupéré)
+const conditions = [
+  { value: 'new', label: 'Neuf' },
+  { value: 'used', label: 'Occasion' },
+]
+const stockOf = (condition: string) => (condition === 'used' ? (article.value?.used_quantity ?? 0) : (article.value?.quantity ?? 0))
 const moveTypes = [
   { value: 'in', label: 'Entrée' },
   { value: 'out', label: 'Sortie' },
   { value: 'inventory', label: 'Inventaire' },
 ]
 watch(
-  () => move.type,
-  (t) => (move.quantity = t === 'inventory' ? (article.value?.quantity ?? 0) : 1),
+  () => [move.type, move.condition] as const,
+  ([t, c]) => (move.quantity = t === 'inventory' ? stockOf(c) : 1),
 )
 function submitMove(): void {
   const a = article.value
@@ -97,15 +109,21 @@ function submitMove(): void {
   const payload: StockMovementPayload = {
     client_uuid: crypto.randomUUID(),
     type: move.type,
+    condition: move.condition,
     quantity: move.quantity,
     reason: move.reason.trim() || null,
     project_id: move.project_id,
   }
   void run(() => api.articles.move(a.id, payload), 'Mouvement refusé').then((ok) => {
     if (!ok) return
-    toast.add({ severity: 'success', summary: 'Mouvement enregistré', detail: `Stock : ${formatQty(article.value?.quantity)} ${article.value?.unit ?? ''}`, life: 3000 })
+    toast.add({
+      severity: 'success',
+      summary: 'Mouvement enregistré',
+      detail: `${move.condition === 'used' ? "Stock d'occasion" : 'Stock neuf'} : ${formatQty(stockOf(move.condition))} ${article.value?.unit ?? ''}`,
+      life: 3000,
+    })
     move.reason = ''
-    move.quantity = move.type === 'inventory' ? (article.value?.quantity ?? 0) : 1
+    move.quantity = move.type === 'inventory' ? stockOf(move.condition) : 1
   })
 }
 
@@ -268,9 +286,15 @@ function remove(): void {
           <Card>
             <template #title>En stock</template>
             <template #content>
-              <div class="quantity">
-                <strong :class="{ alert: article.quantity <= 0 || article.is_low }">{{ formatQty(article.quantity) }}</strong>
-                <span>{{ article.unit ?? '' }}</span>
+              <div class="stocks">
+                <div class="quantity">
+                  <strong :class="{ alert: article.quantity <= 0 || article.is_low }">{{ formatQty(article.quantity) }}</strong>
+                  <span>{{ article.unit ?? '' }} <span class="muted">neuf</span></span>
+                </div>
+                <div class="quantity used" title="Matériel déjà utilisé : déposé d'un chantier, retourné, récupéré">
+                  <strong>{{ formatQty(article.used_quantity ?? 0) }}</strong>
+                  <span>{{ article.unit ?? '' }} <span class="muted">d'occasion</span></span>
+                </div>
               </div>
               <p class="muted small">
                 <template v-if="article.min_quantity !== null">Seuil d'alerte : {{ formatQty(article.min_quantity) }}</template>
@@ -280,13 +304,20 @@ function remove(): void {
 
               <form v-if="article.can.move" class="move" @submit.prevent="submitMove">
                 <SelectButton v-model="move.type" :options="moveTypes" option-label="label" option-value="value" :allow-empty="false" />
+                <SelectButton v-model="move.condition" :options="conditions" option-label="label" option-value="value" :allow-empty="false" aria-label="Stock concerné" />
                 <div class="form-field">
-                  <label for="m-qty">{{ move.type === 'inventory' ? 'Quantité comptée' : 'Quantité' }}</label>
+                  <label for="m-qty">
+                    {{ move.type === 'inventory' ? 'Quantité comptée' : 'Quantité' }}{{ move.condition === 'used' ? " (occasion)" : '' }}
+                  </label>
                   <InputNumber v-model="move.quantity" input-id="m-qty" :min="0" :max-fraction-digits="2" :suffix="article.unit ? ` ${article.unit}` : ''" />
                 </div>
                 <div class="form-field">
                   <label for="m-reason">Motif</label>
-                  <InputText id="m-reason" v-model="move.reason" :placeholder="move.type === 'out' ? 'Chantier, casse…' : move.type === 'in' ? 'Retour chantier…' : 'Inventaire'" />
+                  <InputText
+                    id="m-reason"
+                    v-model="move.reason"
+                    :placeholder="move.type === 'out' ? 'Chantier, casse…' : move.type === 'in' ? (move.condition === 'used' ? 'Dépose chantier, retour client…' : 'Retour chantier…') : 'Inventaire'"
+                  />
                 </div>
                 <div v-if="projects.length && move.type !== 'inventory'" class="form-field">
                   <label for="m-project">Projet</label>
@@ -414,6 +445,17 @@ function remove(): void {
 
 .quantity strong.alert {
   color: var(--p-red-500);
+}
+
+.stocks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+}
+
+.quantity.used strong {
+  font-size: 1.6rem;
+  color: var(--p-orange-500);
 }
 
 .move {

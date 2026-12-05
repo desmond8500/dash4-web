@@ -50,7 +50,14 @@ function edit(note: DeliveryNote): void {
     done: note.done ?? '',
     todo: note.todo ?? '',
     show_logo: note.show_logo,
-    lines: note.lines.map((l) => ({ article_id: l.article_id ?? null, designation: l.designation, reference: l.reference, unit: l.unit, quantity: l.quantity })),
+    lines: note.lines.map((l) => ({
+      article_id: l.article_id ?? null,
+      designation: l.designation,
+      reference: l.reference,
+      unit: l.unit,
+      quantity: l.quantity,
+      condition: l.condition ?? 'new',
+    })),
   }
   open.value = true
 }
@@ -163,6 +170,17 @@ function restock(note: DeliveryNote): void {
             <InputText v-model="line.designation" placeholder="Désignation" class="grow" />
             <InputText :model-value="line.reference ?? ''" placeholder="Référence" @update:model-value="(v) => (line.reference = v || null)" />
             <InputNumber v-model="line.quantity" :min="0" :max-fraction-digits="2" class="qty" />
+            <Button
+              v-if="line.article_id"
+              :label="line.condition === 'used' ? 'Occasion' : 'Neuf'"
+              :severity="line.condition === 'used' ? 'warn' : 'secondary'"
+              size="small"
+              outlined
+              class="condition"
+              :title="line.condition === 'used' ? 'Sort du stock d’occasion — cliquer pour le neuf' : 'Sort du stock neuf — cliquer pour l’occasion'"
+              :aria-label="`Stock : ${line.condition === 'used' ? 'occasion' : 'neuf'}`"
+              @click="line.condition = line.condition === 'used' ? 'new' : 'used'"
+            />
             <Button icon="pi pi-times" text rounded severity="secondary" aria-label="Retirer" @click="form.lines.splice(i, 1)" />
           </div>
           <div><Button label="Ajouter une ligne" icon="pi pi-plus" size="small" text @click="form.lines.push({ designation: '', reference: null, unit: null, quantity: 1 })" /></div>
@@ -186,6 +204,10 @@ function restock(note: DeliveryNote): void {
 </template>
 
 <style scoped>
+.bl-line .condition {
+  min-width: 6rem;
+}
+
 .bl-line {
   display: flex;
   gap: 0.5rem;

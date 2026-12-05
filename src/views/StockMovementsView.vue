@@ -23,6 +23,7 @@ const types = [
 ]
 const filters = reactive({
   type: null as StockMovementType | null,
+  condition: null as 'new' | 'used' | null,
   range: null as Array<Date | null> | null,
   article_id: route.query.article_id ? Number(route.query.article_id) : undefined,
   search: '',
@@ -33,6 +34,7 @@ async function load(): Promise<void> {
   try {
     const result = await api.articles.movements({
       type: filters.type ?? undefined,
+      condition: filters.condition ?? undefined,
       from: toApiDate(filters.range?.[0] ?? null) ?? undefined,
       to: toApiDate(filters.range?.[1] ?? null) ?? undefined,
       article_id: filters.article_id,
@@ -48,7 +50,7 @@ async function load(): Promise<void> {
 }
 
 watch(
-  () => [filters.type, filters.range],
+  () => [filters.type, filters.condition, filters.range],
   () => {
     filters.page = 1
     void load()
@@ -80,6 +82,17 @@ onMounted(load)
     <div class="filters">
       <ListSearch v-model="filters.search" placeholder="Article, référence, motif, projet…" />
       <Select v-model="filters.type" :options="types" option-label="label" option-value="value" />
+      <Select
+        v-model="filters.condition"
+        :options="[
+          { value: null, label: 'Neuf et occasion' },
+          { value: 'new', label: 'Neuf' },
+          { value: 'used', label: 'Occasion' },
+        ]"
+        option-label="label"
+        option-value="value"
+        aria-label="Stock"
+      />
       <DatePicker v-model="filters.range" selection-mode="range" date-format="dd/mm/yy" placeholder="Période" show-button-bar />
       <span v-if="filters.article_id" class="muted">Un seul article · <a href="#" @click.prevent="(filters.article_id = undefined), load()">tous les articles</a></span>
     </div>
