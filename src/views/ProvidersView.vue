@@ -10,6 +10,9 @@ import InputText from 'primevue/inputtext'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
 import Button from 'primevue/button'
+import Dialog from 'primevue/dialog'
+import Textarea from 'primevue/textarea'
+import Message from 'primevue/message'
 import Tabs from 'primevue/tabs'
 import TabList from 'primevue/tablist'
 import Tab from 'primevue/tab'
@@ -60,15 +63,41 @@ const viewMode = useViewMode('providers')
 const openProvider = (e: DataTableRowClickEvent) => router.push({ name: 'provider', params: { id: (e.data as Provider).id } })
 const openBrand = (e: DataTableRowClickEvent) => router.push({ name: 'brand', params: { id: (e.data as Brand).id } })
 
-const newBrand = ref('')
+// Nouvelle marque : fenêtre avec le nom (obligatoire), le site et une description ; la fiche s'ouvre ensuite (logo, liens…)
+const brandOpen = ref(false)
+const brandSaving = ref(false)
+const brandForm = ref({ name: '', website: '', description: '' })
+const brandErrors = ref<Record<string, string>>({})
+function openBrandDialog(): void {
+  // Ce qui est tapé dans la recherche sert de nom de départ
+  brandForm.value = { name: search.value.trim(), website: '', description: '' }
+  brandErrors.value = {}
+  brandOpen.value = true
+}
 async function addBrand(): Promise<void> {
-  if (!newBrand.value.trim()) return
+  if (!brandForm.value.name.trim()) {
+    brandErrors.value = { name: 'Le nom de la marque est obligatoire.' }
+    return
+  }
+  brandSaving.value = true
+  brandErrors.value = {}
   try {
-    const brand = await api.brands.create({ name: newBrand.value.trim() })
-    newBrand.value = ''
+    const brand = await api.brands.create({
+      name: brandForm.value.name.trim(),
+      website: brandForm.value.website.trim() || null,
+      description: brandForm.value.description.trim() || null,
+    })
+    brandOpen.value = false
+    toast.add({ severity: 'success', summary: 'Marque ajoutée', detail: brand.name, life: 3000 })
     void router.push({ name: 'brand', params: { id: brand.id } })
   } catch (e) {
-    toast.add({ severity: 'error', summary: 'Marque refusée', detail: errorDetail(e), life: 5000 })
+    if (e instanceof ApiError && Object.keys(e.errors).length) {
+      brandErrors.value = Object.fromEntries(Object.entries(e.errors).map(([k, v]) => [k, v[0] ?? '']))
+    } else {
+      toast.add({ severity: 'error', summary: 'Marque refusée', detail: errorDetail(e), life: 5000 })
+    }
+  } finally {
+    brandSaving.value = false
   }
 }
 </script>
@@ -80,10 +109,7 @@ async function addBrand(): Promise<void> {
       <h1>Fournisseurs et marques</h1>
       <ViewModeToggle v-model="viewMode" class="view-toggle" />
       <Button v-if="canCreate && tab === 'providers'" label="Nouveau fournisseur" icon="pi pi-plus" @click="createOpen = true" />
-      <form v-if="canCreate && tab === 'brands'" class="add-brand" @submit.prevent="addBrand">
-        <InputText v-model="newBrand" placeholder="Nouvelle marque" />
-        <Button type="submit" label="Ajouter" icon="pi pi-plus" :disabled="!newBrand.trim()" />
-      </form>
+      <Button v-if="canCreate && tab === 'brands'" label="Nouvelle marque" icon="pi pi-plus" @click="openBrandDialog" />
     </div>
 
     <IconField class="search">
@@ -173,6 +199,23 @@ async function addBrand(): Promise<void> {
     </Tabs>
 
     <ProviderFormDialog v-model:visible="createOpen" @saved="(p) => router.push({ name: 'provider', params: { id: p.id } })" />
+    <Dialog v-model:visible="brandOpen" header="Nouvelle marque" modal :style="{ width: '480px', maxWidth: '95vw' }">
+      <form id="brand-form" class="brand-form" @submit.prevent="addBrand">
+        <label for="brand-name">Nom *</label>
+        <InputText id="brand-name" v-model="brandForm.name" autofocus :invalid="!!brandErrors.name" placeholder="Hikvision, Legrand…" />
+        <small v-if="brandErrors.name" class="error">{{ brandErrors.name }}</small>
+        <label for="brand-website">Site web</label>
+        <InputText id="brand-website" v-model="brandForm.website" :invalid="!!brandErrors.website" placeholder="https://…" />
+        <small v-if="brandErrors.website" class="error">{{ brandErrors.website }}</small>
+        <label for="brand-description">Description</label>
+        <Textarea id="brand-description" v-model="brandForm.description" rows="3" auto-resize />
+        <Message severity="secondary" size="small" :closable="false">Le logo, les liens et les documents s'ajoutent ensuite sur la fiche de la marque.</Message>
+      </form>
+      <template #footer>
+        <Button label="Annuler" text severity="secondary" @click="brandOpen = false" />
+        <Button type="submit" form="brand-form" label="Ajouter la marque" icon="pi pi-check" :loading="brandSaving" />
+      </template>
+    </Dialog>
   </div>
 </template>
 
@@ -187,9 +230,19 @@ async function addBrand(): Promise<void> {
   max-width: 24rem;
 }
 
-.add-brand {
+.brand-form {
   display: flex;
-  gap: 0.5rem;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.brand-form label {
+  font-weight: 600;
+  margin-top: 0.4rem;
+}
+
+.brand-form .error {
+  color: var(--p-red-500);
 }
 
 .clickable :deep(tbody tr) {
