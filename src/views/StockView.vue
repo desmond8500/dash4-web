@@ -11,6 +11,8 @@ import Select from 'primevue/select'
 import SelectButton from 'primevue/selectbutton'
 import Paginator, { type PageState } from 'primevue/paginator'
 import Button from 'primevue/button'
+import ToggleButton from 'primevue/togglebutton'
+import { formatDate } from '@/utils/projects'
 import { useToast } from 'primevue/usetoast'
 import { ApiError, formatMoney, QUOTE_LINE_CATEGORY_LABELS } from '@dash4/shared'
 import type { Article, QuoteLineCategory, StockSummary } from '@dash4/shared'
@@ -38,6 +40,7 @@ const filters = reactive({
   search: '',
   category: null as QuoteLineCategory | null,
   provider_id: route.query.provider_id ? Number(route.query.provider_id) : undefined,
+  withoutImage: route.query.photo === 'sans',
   page: 1,
   per_page: 50,
 })
@@ -49,6 +52,19 @@ const DISPLAY_KEY = 'dash4.stock.display'
 const display = ref<'list' | 'card'>(localStorage.getItem(DISPLAY_KEY) === 'card' ? 'card' : 'list')
 watch(display, (v) => localStorage.setItem(DISPLAY_KEY, v))
 
+// Ordre de la liste, gardé d'une visite à l'autre : désignation, ou date d'ajout
+type Sort = 'designation' | 'recent' | 'oldest'
+const SORT_KEY = 'dash4.stock.sort'
+const SORTS: Array<{ value: Sort; label: string }> = [
+  { value: 'designation', label: 'Désignation (A → Z)' },
+  { value: 'recent', label: 'Ajoutés récemment' },
+  { value: 'oldest', label: 'Ajoutés en premier' },
+]
+const storedSort = localStorage.getItem(SORT_KEY)
+const sort = ref<Sort>(SORTS.some((s) => s.value === storedSort) ? (storedSort as Sort) : 'designation')
+watch(sort, (v) => localStorage.setItem(SORT_KEY, v))
+const byDate = () => sort.value !== 'designation'
+
 async function load(): Promise<void> {
   loading.value = true
   try {
@@ -58,6 +74,8 @@ async function load(): Promise<void> {
       provider_id: filters.provider_id,
       low: filters.scope === 'low',
       active: filters.scope !== 'inactive',
+      without_image: filters.withoutImage || undefined,
+      sort: sort.value,
       page: filters.page,
       per_page: filters.per_page,
     })
@@ -82,7 +100,7 @@ watch(
   },
 )
 watch(
-  () => [filters.scope, filters.category],
+  () => [filters.scope, filters.category, filters.withoutImage, sort.value],
   () => {
     filters.page = 1
     void load()
@@ -135,6 +153,17 @@ onMounted(() => {
         :allow-empty="false"
       />
       <Select v-model="filters.category" :options="categories" option-label="label" option-value="value" />
+      <Select v-model="sort" :options="SORTS" option-label="label" option-value="value" aria-label="Trier les articles">
+        <template #value="{ value }"><i class="pi pi-sort-alt" /> {{ SORTS.find((s) => s.value === value)?.label }}</template>
+      </Select>
+      <ToggleButton
+        v-model="filters.withoutImage"
+        on-label="Sans photo"
+        off-label="Sans photo"
+        on-icon="pi pi-image"
+        off-icon="pi pi-image"
+        :title="filters.withoutImage ? 'Afficher tous les articles' : 'Seulement les articles sans photo'"
+      />
       <IconField>
         <InputIcon class="pi pi-search" />
         <InputText v-model="filters.search" placeholder="Désignation, référence, code-barres, marque" class="search" />
@@ -162,6 +191,7 @@ onMounted(() => {
           <div class="card-body">
             <strong>{{ a.designation }}</strong>
             <span class="muted small">{{ [a.reference, a.brand?.name, a.category.label].filter(Boolean).join(' · ') }}</span>
+            <span v-if="byDate() && a.created_at" class="muted small">Ajouté le {{ formatDate(a.created_at) }}</span>
             <div class="card-foot">
               <Tag :value="stockState(a).label" :severity="stockState(a).severity" />
               <span class="muted">{{ formatQty(a.quantity) }} {{ a.unit ?? '' }}</span>
@@ -170,7 +200,7 @@ onMounted(() => {
           </div>
         </button>
       </div>
-      <p v-if="!loading && !articles.length" class="muted">Aucun article.</p>
+      <p v-if="!loading && !articles.length" class="muted">{{ filters.withoutImage ? 'Tous les articles ont une photo.' : 'Aucun article.' }}</p>
       <Paginator v-if="total > filters.per_page" :rows="filters.per_page" :total-records="total" :rows-per-page-options="[50, 100]" @page="onPage" />
     </template>
 
@@ -189,7 +219,7 @@ onMounted(() => {
       @row-click="open"
       @page="onPage"
     >
-      <template #empty>Aucun article.</template>
+      <template #empty>{{ filters.withoutImage ? 'Tous les articles ont une photo.' : 'Aucun article.' }}</template>
       <Column header="" style="width: 3.5rem">
         <template #body="{ data }">
           <img v-if="data.image_url" :src="data.image_url" alt="" class="thumb" />
@@ -203,6 +233,7 @@ onMounted(() => {
             <span class="muted">
               {{ [data.reference, data.brand?.name, data.category.label].filter(Boolean).join(' · ') }}
             </span>
+            <span v-if="byDate() && data.created_at" class="muted small">Ajouté le {{ formatDate(data.created_at) }}</span>
           </div>
         </template>
       </Column>
