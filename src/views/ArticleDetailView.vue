@@ -27,6 +27,7 @@ import CommentsPanel from '@/components/CommentsPanel.vue'
 import ArticleFormDialog from '@/components/stock/ArticleFormDialog.vue'
 import ArticlePicker from '@/components/stock/ArticlePicker.vue'
 import MovementTable from '@/components/stock/MovementTable.vue'
+import ImageEditorDialog from '@/components/ImageEditorDialog.vue'
 import { formatQty, stockState } from '@/utils/stock'
 
 const props = defineProps<{ id: string }>()
@@ -128,11 +129,35 @@ function submitMove(): void {
 }
 
 // Image
+// Image : chaque nouvelle image passe par l'éditeur (recadrer, pivoter…) avant l'envoi
+const editorOpen = ref(false)
+const editorSource = ref<Blob | null>(null)
+const loadingImage = ref(false)
 function onImage(event: Event): void {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (file && article.value) void run(() => api.articles.uploadImage(article.value!.id, file, file.name), 'Image refusée')
+  if (!file) return
+  editorSource.value = file
+  editorOpen.value = true
+}
+/** Ouvre l'éditeur sur l'image actuelle de l'article. */
+async function editImage(): Promise<void> {
+  if (!article.value) return
+  loadingImage.value = true
+  try {
+    editorSource.value = await api.articles.image(article.value.id)
+    editorOpen.value = true
+  } catch (e) {
+    toast.add({ severity: 'error', summary: 'Image indisponible', detail: errorDetail(e), life: 5000 })
+  } finally {
+    loadingImage.value = false
+  }
+}
+async function saveImage(image: Blob): Promise<void> {
+  if (!article.value) return
+  const ext = image.type === 'image/webp' ? 'webp' : image.type === 'image/png' ? 'png' : 'jpg'
+  if (await run(() => api.articles.uploadImage(article.value!.id, image, `image.${ext}`), 'Image refusée')) editorOpen.value = false
 }
 
 // Articles liés
@@ -214,6 +239,7 @@ function remove(): void {
                   <img v-if="article.image_url" :src="article.image_url" alt="" />
                   <i v-else class="pi pi-box" />
                   <div v-if="article.can.update" class="image-actions">
+                    <Button v-if="article.image_url" label="Modifier" icon="pi pi-pencil" size="small" text :loading="loadingImage" @click="editImage" />
                     <Button :label="article.image_url ? 'Changer' : 'Ajouter une image'" size="small" text @click="imageInput?.click()" />
                     <Button v-if="article.image_url" label="Retirer" size="small" text severity="danger" @click="run(() => api.articles.removeImage(article!.id))" />
                     <input ref="imageInput" type="file" accept="image/jpeg,image/png,image/webp" hidden @change="onImage" />
@@ -331,6 +357,8 @@ function remove(): void {
       </div>
 
       <ArticleFormDialog v-model:visible="editOpen" :article="article" @saved="(a) => (article = { ...a })" />
+
+      <ImageEditorDialog v-model:visible="editorOpen" :source="editorSource" :saving="busy" title="Image de l'article" @save="saveImage" />
     </template>
   </div>
 </template>
