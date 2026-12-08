@@ -50,7 +50,7 @@ import Menu from 'primevue/menu'
 import SplitButton from 'primevue/splitbutton'
 import { formatDate, fromApiDate, toApiDate } from '@/utils/projects'
 import { formatDateTime } from '@/utils/clientRequests'
-import { hasQuantities, quantitiesFilename, quoteStatusSeverity, statusActions, type StatusAction } from '@/utils/quotes'
+import { hasQuantities, loadCollapsedSections, quantitiesFilename, quoteStatusSeverity, saveCollapsedSections, statusActions, type StatusAction } from '@/utils/quotes'
 import { apiErrorMessage } from '@/utils/errors'
 import PrintButton from '@/components/printing/PrintButton.vue'
 
@@ -133,6 +133,21 @@ void settings.load()
 if (auth.can('bank.view')) api.bankAccounts.list().then((b) => (banks.value = b)).catch(() => undefined)
 
 /** Envoie un changement et remplace le devis par la réponse (totaux recalculés). */
+// Sections réduites en carte résumé (gardées par devis dans ce navigateur)
+const collapsedIds = ref<number[]>([])
+watch(() => props.id, (id) => (collapsedIds.value = loadCollapsedSections(Number(id))), { immediate: true })
+const isCollapsed = (id: number) => collapsedIds.value.includes(id)
+function setCollapsed(id: number, on: boolean): void {
+  collapsedIds.value = on ? [...new Set([...collapsedIds.value, id])] : collapsedIds.value.filter((x) => x !== id)
+  saveCollapsedSections(Number(props.id), collapsedIds.value)
+}
+function collapseAll(on: boolean): void {
+  collapsedIds.value = on ? sections.value.map((s) => s.id) : []
+  saveCollapsedSections(Number(props.id), collapsedIds.value)
+}
+const allCollapsed = computed(() => sections.value.length > 0 && sections.value.every((s) => isCollapsed(s.id)))
+const noneCollapsed = computed(() => !sections.value.some((s) => isCollapsed(s.id)))
+
 // Lignes : formulaires ouverts ou lecture (choix gardé dans ce navigateur)
 const FORMS_KEY = 'dash4.quote.lineForms'
 const linesForms = ref((() => {
@@ -547,12 +562,16 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
             </template>
           </Card>
 
-          <div v-if="sections.length && (editable || canLinkArticles)" class="lines-toolbar">
+          <div v-if="sections.length" class="lines-toolbar">
             <label v-if="editable" class="lines-toggle">
               <ToggleSwitch v-model="linesForms" input-id="q-forms" />
               <span>Formulaires des lignes</span>
             </label>
             <span class="grow" />
+            <template v-if="sections.length > 1">
+              <Button label="Tout réduire" icon="pi pi-angle-double-up" text size="small" severity="secondary" :disabled="allCollapsed" title="Réduire chaque section en carte résumé" @click="collapseAll(true)" />
+              <Button label="Tout agrandir" icon="pi pi-angle-double-down" text size="small" severity="secondary" :disabled="noneCollapsed" @click="collapseAll(false)" />
+            </template>
             <Button
               v-if="canLinkArticles"
               label="Lier aux articles du stock"
@@ -568,6 +587,7 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
           <QuoteSectionEditor
             v-for="(section, index) in sections"
             :key="section.id"
+            :collapsed="isCollapsed(section.id)"
             :section="section"
             :sections="sections"
             :editable="editable"
@@ -594,6 +614,7 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
             @remove-line="removeLine"
             @order-lines="(ids) => orderLines(section.id, ids)"
             @export-quantities="(format) => exportQuantities(format, section)"
+            @update:collapsed="(v: boolean) => setCollapsed(section.id, v)"
           />
 
           <form v-if="editable" class="new-section" @submit.prevent="addSection">

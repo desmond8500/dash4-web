@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Quote } from '@dash4/shared'
 import { visibleMenu } from '../src/menu'
-import { coefficientLabel, hasQuantities, linePrice, quantitiesSections, parseEmails, quantitiesFilename, quoteStatusSeverity, sortedByCategory, statusActions } from '../src/utils/quotes'
+import { coefficientLabel, hasQuantities, linePrice, quantitiesSections, parseEmails, quantitiesFilename, quoteStatusSeverity, sortedByCategory, statusActions, sectionSummary, loadCollapsedSections, saveCollapsedSections } from '../src/utils/quotes'
 
 const quote = (status: Quote['status']['value'], can: Partial<Quote['can']> = {}) =>
   ({
@@ -91,5 +91,32 @@ describe('quantitatif du devis', () => {
     const quote = { number: 'DEV-2026-0001', title: 'Alarme', client: { name: 'Hôtel Teranga' } }
     expect(quantitiesFilename(quote, 'csv')).toBe('Quantitatif - Hôtel Teranga - Alarme - DEV-2026-0001.csv')
     expect(quantitiesFilename(quote, 'pdf', 'Bâtiment A / RDC')).toBe('Quantitatif - Hôtel Teranga - Alarme - DEV-2026-0001 - Bâtiment A RDC.pdf')
+  })
+})
+
+describe('section réduite', () => {
+  it('résume les lignes par catégorie, dans l\'ordre du tri, avec l\'unité commune', () => {
+    const l = (value: string, label: string, quantity: number, unit: string | null = null) => ({ category: { value, label }, quantity, unit }) as never
+    expect(
+      sectionSummary([l('device', 'Organe', 2), l('cable', 'Câble', 100, 'm'), l('central', 'Centrale', 1), l('device', 'Organe', 6), l('cable', 'Câble', 50, 'm'), l('other', 'Autre', 1, 'u'), l('other', 'Autre', 2, 'lot')]),
+    ).toEqual([
+      { category: 'central', label: 'Centrale', lines: 1, quantity: 1, unit: null },
+      { category: 'device', label: 'Organe', lines: 2, quantity: 8, unit: null },
+      { category: 'cable', label: 'Câble', lines: 2, quantity: 150, unit: 'm' },
+      { category: 'other', label: 'Autre', lines: 2, quantity: 3, unit: null },
+    ])
+    expect(sectionSummary([])).toEqual([])
+  })
+
+  it('garde les sections réduites de chaque devis', () => {
+    const data = new Map<string, string>()
+    const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) }
+    saveCollapsedSections(4, [12, 15, 12], storage)
+    expect(loadCollapsedSections(4, storage)).toEqual([12, 15])
+    expect(loadCollapsedSections(5, storage)).toEqual([])
+    saveCollapsedSections(4, [], storage)
+    expect(data.size).toBe(0)
+    data.set('dash4.quote.6.collapsed', 'pas du json')
+    expect(loadCollapsedSections(6, storage)).toEqual([])
   })
 })

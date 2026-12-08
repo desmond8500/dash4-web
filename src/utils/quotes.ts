@@ -146,3 +146,44 @@ export function contactEmailOptions(
   }
   return out
 }
+
+/**
+ * Résumé d'une section réduite : nombre de lignes et quantité totale par catégorie, dans l'ordre du tri
+ * (centrale, organes, câble…). Le libellé vient de la ligne (« Organe », « Câble »…).
+ */
+export function sectionSummary(
+  lines: Array<Pick<QuoteLine, 'category' | 'quantity' | 'unit'>>,
+): Array<{ category: QuoteLineCategory; label: string; lines: number; quantity: number; unit: string | null }> {
+  const groups = new Map<QuoteLineCategory, { category: QuoteLineCategory; label: string; lines: number; quantity: number; unit: string | null; units: Set<string> }>()
+  for (const line of lines) {
+    const key = line.category.value
+    const g = groups.get(key) ?? { category: key, label: line.category.label, lines: 0, quantity: 0, unit: null, units: new Set<string>() }
+    g.lines += 1
+    g.quantity += Number(line.quantity) || 0
+    g.units.add(line.unit ?? '')
+    groups.set(key, g)
+  }
+  return [...groups.values()]
+    .sort((a, b) => CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category))
+    // Une seule unité pour la catégorie (ex. « m » pour le câble) : elle accompagne la quantité
+    .map(({ units, ...g }) => ({ ...g, unit: units.size === 1 ? [...units][0] || null : null }))
+}
+
+/** Sections réduites d'un devis, gardées dans le navigateur (clé par devis). */
+const collapsedKey = (quoteId: number) => `dash4.quote.${quoteId}.collapsed`
+export function loadCollapsedSections(quoteId: number, storage: Pick<Storage, 'getItem'> = localStorage): number[] {
+  try {
+    const value: unknown = JSON.parse(storage.getItem(collapsedKey(quoteId)) ?? '[]')
+    return Array.isArray(value) ? value.filter((v): v is number => Number.isInteger(v)) : []
+  } catch {
+    return []
+  }
+}
+export function saveCollapsedSections(quoteId: number, ids: number[], storage: Pick<Storage, 'setItem' | 'removeItem'> = localStorage): void {
+  try {
+    if (ids.length) storage.setItem(collapsedKey(quoteId), JSON.stringify([...new Set(ids)]))
+    else storage.removeItem(collapsedKey(quoteId))
+  } catch {
+    // Stockage indisponible (navigation privée…) : l'état reste en mémoire pour la page
+  }
+}

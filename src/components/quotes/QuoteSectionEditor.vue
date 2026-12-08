@@ -12,7 +12,7 @@ import Dialog from 'primevue/dialog'
 import { useRouter } from 'vue-router'
 import { formatMoney, QUOTE_LINE_CATEGORY_LABELS } from '@dash4/shared'
 import type { Currency, QuoteLine, QuoteLineCategory, QuoteLinePayload, QuoteSection } from '@dash4/shared'
-import { hasQuantities, linePrice, sortedByCategory } from '@/utils/quotes'
+import { hasQuantities, linePrice, sectionSummary, sortedByCategory } from '@/utils/quotes'
 import { useAuthStore } from '@/stores/auth'
 import ArticlePicker from '@/components/stock/ArticlePicker.vue'
 import type { Article } from '@dash4/shared'
@@ -61,6 +61,17 @@ const emit = defineEmits<{
 
 const router = useRouter()
 
+/** Section réduite en carte résumé (lignes par catégorie, sous-total) ; le parent garde l'état par devis. */
+const collapsed = defineModel<boolean>('collapsed', { default: false })
+const summary = computed(() => sectionSummary(props.section.lines))
+const qtyLabel = (v: number) => v.toLocaleString('fr-FR', { maximumFractionDigits: 2 })
+/** Premières désignations, pour reconnaître la section d'un coup d'œil. */
+const firstDesignations = computed(() => props.section.lines.slice(0, 3).map((l) => l.designation.split('\n')[0]).join(' · '))
+function toggleCollapsed(): void {
+  if (fullscreen.value) fullscreen.value = false
+  collapsed.value = !collapsed.value
+}
+
 // Lecture ou formulaires : en lecture, les lignes sont un tableau simple, plus lisible
 const formsOpen = ref(props.forms ?? false)
 
@@ -91,14 +102,18 @@ function measure(): void {
   if (wrap && table) tableFits.value = table.offsetWidth <= wrap.clientWidth + 1
   headHeight.value = sectionHead.value?.offsetHeight ?? 0
 }
-onMounted(() => {
+function observe(): void {
   if (typeof ResizeObserver === 'undefined') return
+  resizer?.disconnect()
   resizer = new ResizeObserver(measure)
   for (const el of [tableWrap.value, tableWrap.value?.querySelector('table'), sectionHead.value]) if (el) resizer.observe(el)
   measure()
-})
+}
+onMounted(observe)
 onBeforeUnmount(() => resizer?.disconnect())
 watch(fullscreen, () => nextTick(measure))
+// Section agrandie : le tableau vient d'apparaître, on le mesure de nouveau
+watch(() => collapsed.value, (c) => { if (!c) void nextTick(observe) })
 // En plein écran, la section défile et son titre colle à -1rem : l'en-tête du tableau se place juste dessous
 const stickyTop = computed(() => (fullscreen.value && tableFits.value ? `${Math.max(0, headHeight.value - 16)}px` : '0px'))
 watch(() => props.forms, (v) => (formsOpen.value = v ?? false))
@@ -280,8 +295,20 @@ const money = (v: number) => formatMoney(v, props.currency)
 
 <template>
   <Teleport to="body" :disabled="!fullscreen">
-  <section class="quote-section" :class="{ hidden: !props.section.is_visible, fullscreen }">
+  <section class="quote-section" :class="{ hidden: !props.section.is_visible, fullscreen, collapsed }">
     <header ref="sectionHead">
+      <Button
+        :icon="collapsed ? 'pi pi-chevron-right' : 'pi pi-chevron-down'"
+        text
+        rounded
+        size="small"
+        severity="secondary"
+        class="collapse-toggle"
+        :aria-expanded="!collapsed"
+        :aria-label="collapsed ? 'Agrandir la section' : 'Réduire la section'"
+        :title="collapsed ? 'Agrandir pour tout voir' : 'Réduire en carte résumé'"
+        @click="toggleCollapsed"
+      />
       <InputText
         v-model="title"
         class="title"
@@ -297,6 +324,7 @@ const money = (v: number) => formatMoney(v, props.currency)
         {{ props.section.is_visible ? 'Imprimée et comptée' : 'Masquée' }}
       </label>
       <span v-if="props.showPrices" class="subtotal">{{ money(subtotal) }}</span>
+      <template v-if="!collapsed">
       <Button
         v-if="props.editable"
         :icon="formsOpen ? 'pi pi-eye' : 'pi pi-pencil'"
@@ -351,7 +379,36 @@ const money = (v: number) => formatMoney(v, props.currency)
         <Button icon="pi pi-clone" text rounded size="small" title="Dupliquer la section" aria-label="Dupliquer la section" aria-haspopup="true" @click="duplicateMenu?.toggle($event)" />
         <Menu ref="duplicateMenu" :model="duplicateItems" popup />
       </template>
+      </template>
     </header>
+
+    <!-- Section réduite : carte résumé ; un clic l'agrandit -->
+    <div
+      v-if="collapsed"
+      class="summary"
+      role="button"
+      tabindex="0"
+      title="Agrandir pour tout voir"
+      @click="toggleCollapsed"
+      @keydown.enter.prevent="toggleCollapsed"
+      @keydown.space.prevent="toggleCollapsed"
+    >
+      <template v-if="props.section.lines.length">
+        <div class="summary-chips">
+          <span class="chip total">{{ props.section.lines.length }} ligne{{ props.section.lines.length > 1 ? 's' : '' }}</span>
+          <span v-for="g in summary" :key="g.category" class="chip" :class="g.category">
+            {{ g.label }} <b>{{ qtyLabel(g.quantity) }}{{ g.unit ? ` ${g.unit}` : '' }}</b>
+            <small v-if="g.lines > 1">({{ g.lines }} lignes)</small>
+          </span>
+          <span v-if="props.section.proposal" class="chip proposal"><i class="pi pi-book" /> Proposition technique</span>
+        </div>
+        <p class="summary-preview">{{ firstDesignations }}<template v-if="props.section.lines.length > 3"> …</template></p>
+      </template>
+      <p v-else class="summary-preview">Aucune ligne.</p>
+      <span class="summary-expand"><i class="pi pi-angle-down" /> Agrandir</span>
+    </div>
+
+    <template v-else>
 
     <div ref="tableWrap" class="table-wrap" :class="{ fits: tableFits }" :style="{ '--sticky-top': stickyTop }">
     <table class="lines">
@@ -559,6 +616,7 @@ const money = (v: number) => formatMoney(v, props.currency)
       </p>
       <ArticlePicker placeholder="Rechercher un article (désignation, référence)…" @select="pickLinked" />
     </Dialog>
+    </template>
   </section>
   </Teleport>
 </template>
@@ -570,6 +628,85 @@ const money = (v: number) => formatMoney(v, props.currency)
   padding: 0.75rem;
   background: var(--p-content-background);
   min-width: 0;
+}
+
+/* Section réduite : carte résumé */
+.quote-section.collapsed {
+  padding-bottom: 0.6rem;
+}
+
+.collapse-toggle {
+  flex: none;
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  background: var(--p-content-hover-background);
+  cursor: pointer;
+  transition: box-shadow 0.15s;
+}
+
+.summary:hover,
+.summary:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--p-primary-color);
+  outline: none;
+}
+
+.summary-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  border: 1px solid var(--p-content-border-color);
+  background: var(--p-content-background);
+}
+
+.chip small {
+  color: var(--p-text-muted-color);
+}
+
+.chip.total {
+  font-weight: 600;
+  border-color: color-mix(in srgb, var(--p-primary-color) 40%, var(--p-content-border-color));
+  color: var(--p-primary-color);
+}
+
+.chip.central { border-left: 3px solid var(--p-blue-500); }
+.chip.device { border-left: 3px solid var(--p-teal-500); }
+.chip.cable { border-left: 3px solid var(--p-orange-500); }
+.chip.accessory { border-left: 3px solid var(--p-purple-500); }
+.chip.service { border-left: 3px solid var(--p-gray-500); }
+
+.chip.proposal {
+  color: var(--p-primary-color);
+}
+
+.summary-preview {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--p-text-muted-color);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.summary-expand {
+  align-self: flex-end;
+  font-size: 0.75rem;
+  color: var(--p-primary-color);
 }
 
 /* Plein écran : la section occupe toute la fenêtre (les fenêtres PrimeVue, à partir de 1100, restent au-dessus) */
