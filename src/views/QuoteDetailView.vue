@@ -227,11 +227,12 @@ function setStatus(action: StatusAction): void {
 }
 
 /** La feuille de suivi « Déposé / Payé » est en option ; elle n'est jamais jointe aux e-mails. */
-async function openPdf(tracking = false, proposal = false): Promise<void> {
+/** `withoutTotal` : sans le tableau des totaux (total HT, taxe, total général). */
+async function openPdf(tracking = false, proposal = false, withoutTotal = false): Promise<void> {
   if (!quote.value) return
   busy.value = true
   try {
-    openFile(await api.quotes.pdf(quote.value.id, undefined, tracking, proposal))
+    openFile(await api.quotes.pdf(quote.value.id, undefined, tracking, proposal, withoutTotal))
   } catch (e) {
     toast.add({ severity: 'error', summary: 'PDF impossible', detail: apiErrorMessage(e), life: 5000 })
   } finally {
@@ -241,6 +242,9 @@ async function openPdf(tracking = false, proposal = false): Promise<void> {
 const pdfItems = [
   { label: 'PDF avec la feuille de suivi', icon: 'pi pi-check-square', command: () => void openPdf(true) },
   { label: 'Devis avec proposition technique', icon: 'pi pi-book', command: () => void openPdf(false, true) },
+  { separator: true },
+  { label: 'Sans total général', icon: 'pi pi-eye-slash', command: () => void openPdf(false, false, true) },
+  { label: 'Avec proposition technique, sans total général', icon: 'pi pi-book', command: () => void openPdf(false, true, true) },
 ]
 
 // Quantitatif sans prix ni forfaits (main-d'œuvre) : tout le devis (sections imprimées, avec récapitulatif) ou une section

@@ -200,18 +200,30 @@ function remove(): void {
 }
 
 /** La feuille de suivi « Déposé / Payé » est en option ; elle n'est jamais jointe aux e-mails. */
-async function openPdf(tracking = false): Promise<void> {
+/** `withoutTotal` : sans le tableau des totaux ; `proposal` : proposition technique du devis à la suite. */
+async function openPdf(tracking = false, proposal = false, withoutTotal = false): Promise<void> {
   if (!invoice.value) return
   busy.value = true
   try {
-    openFile(await api.invoices.pdf(invoice.value.id, tracking))
+    openFile(await api.invoices.pdf(invoice.value.id, tracking, { proposal, withoutTotal }))
   } catch (e) {
     toast.add({ severity: 'error', summary: 'PDF impossible', detail: apiErrorMessage(e), life: 5000 })
   } finally {
     busy.value = false
   }
 }
-const pdfItems = [{ label: 'PDF avec la feuille de suivi', icon: 'pi pi-check-square', command: () => void openPdf(true) }]
+const pdfItems = computed(() => [
+  { label: 'PDF avec la feuille de suivi', icon: 'pi pi-check-square', command: () => void openPdf(true) },
+  // La proposition technique est celle du devis facturé
+  ...(invoice.value?.quote_id
+    ? [{ label: 'Facture avec proposition technique', icon: 'pi pi-book', command: () => void openPdf(false, true) }]
+    : []),
+  { separator: true },
+  { label: 'Sans total général', icon: 'pi pi-eye-slash', command: () => void openPdf(false, false, true) },
+  ...(invoice.value?.quote_id
+    ? [{ label: 'Avec proposition technique, sans total général', icon: 'pi pi-book', command: () => void openPdf(false, true, true) }]
+    : []),
+])
 
 // Relances et avoirs
 const reminderOpen = ref(false)
