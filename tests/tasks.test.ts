@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Task } from '@dash4/shared'
 import { visibleMenu } from '../src/menu'
-import { fromApiDateTime, isOnDay, moveToDay, planningRows, taskStatusSeverity, timeRange, toApiDateTime, weekDays } from '../src/utils/tasks'
+import { fromApiDateTime, initials, isOnDay, isoWeekNumber, moveToDay, planningRows, planningStats, tasksOfDay, taskStatusSeverity, timeRange, toApiDateTime, weekDays } from '../src/utils/tasks'
 
 const task = (id: number, starts_at: string | null, ends_at: string | null = null, assignees: Array<{ id: number; full_name: string }> = []) =>
   ({ id, starts_at, ends_at, assignees }) as unknown as Task
@@ -36,6 +36,21 @@ describe('tâches et planning', () => {
     expect(rows.map((r) => r.person?.full_name ?? 'aucune')).toEqual(['Awa Fall', 'Moussa Ndiaye', 'aucune'])
     expect(rows[0]!.tasks.map((t) => t.id)).toEqual([1])
     expect(taskStatusSeverity('blocked')).toBe('danger')
+  })
+
+  it('numérote la semaine, range les tâches du jour par heure et compte celles de la semaine', () => {
+    expect(isoWeekNumber(new Date(2026, 11, 8))).toBe(50)
+    expect(isoWeekNumber(new Date(2027, 0, 1))).toBe(53) // vendredi 1er janvier 2027 : dernière semaine de 2026
+    expect(isoWeekNumber(new Date(2026, 0, 1))).toBe(1)
+    expect(initials('Awa Ndiaye Fall')).toBe('AF')
+    expect(initials('Moussa')).toBe('MO')
+    expect(initials(null)).toBe('?')
+    const day = tasksOfDay([task(1, '2026-11-20T14:00:00'), task(2, '2026-11-20T08:00:00'), task(3, '2026-11-21T08:00:00')], '2026-11-20')
+    expect(day.map((t) => t.id)).toEqual([2, 1])
+    const st = (id: number, value: string, is_overdue = false) => ({ id, status: { value }, is_overdue }) as unknown as Task
+    expect(planningStats([st(1, 'in_progress'), st(1, 'in_progress'), st(2, 'blocked', true), st(3, 'done', true), st(4, 'todo')])).toEqual({
+      total: 4, inProgress: 1, blocked: 1, done: 1, late: 1,
+    })
   })
 
   it('montre Tâches et Planning avec un droit sur les tâches', () => {

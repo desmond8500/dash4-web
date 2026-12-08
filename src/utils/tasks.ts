@@ -104,3 +104,37 @@ export function planningRows(tasks: Task[], people: UserRef[] = []): PlanningRow
     a.person && b.person ? a.person.full_name.localeCompare(b.person.full_name, 'fr') : a.person ? -1 : 1,
   )
 }
+
+/** Numéro de semaine ISO 8601 (la semaine 1 contient le premier jeudi de l'année). */
+export function isoWeekNumber(date: Date): number {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
+  const day = d.getUTCDay() || 7
+  d.setUTCDate(d.getUTCDate() + 4 - day)
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1))
+  return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7)
+}
+
+/** Initiales pour une pastille : « Awa Ndiaye » → « AN », « Moussa » → « MO ». */
+export function initials(name: string | null | undefined): string {
+  const words = (name ?? '').trim().split(/\s+/).filter(Boolean)
+  if (!words.length) return '?'
+  if (words.length === 1) return (words[0] ?? '').slice(0, 2).toUpperCase()
+  return `${(words[0] ?? '').charAt(0)}${(words[words.length - 1] ?? '').charAt(0)}`.toUpperCase()
+}
+
+/** Tâches d'un jour, dans l'ordre de leur heure de début. */
+export function tasksOfDay(tasks: Task[], day: string): Task[] {
+  return tasks.filter((t) => isOnDay(t, day)).sort((a, b) => (a.starts_at ?? '').localeCompare(b.starts_at ?? ''))
+}
+
+/** Compteurs de la semaine affichée (une tâche compte une fois, même sur plusieurs jours ou personnes). */
+export function planningStats(tasks: Pick<Task, 'id' | 'status' | 'is_overdue'>[]): { total: number; inProgress: number; blocked: number; done: number; late: number } {
+  const unique = [...new Map(tasks.map((t) => [t.id, t])).values()]
+  return {
+    total: unique.length,
+    inProgress: unique.filter((t) => t.status.value === 'in_progress').length,
+    blocked: unique.filter((t) => t.status.value === 'blocked').length,
+    done: unique.filter((t) => t.status.value === 'done').length,
+    late: unique.filter((t) => t.is_overdue && t.status.value !== 'done').length,
+  }
+}
