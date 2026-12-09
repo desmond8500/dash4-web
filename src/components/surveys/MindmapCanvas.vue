@@ -122,13 +122,24 @@ defineExpose({ fit, reveal })
 const pointers = new Map<number, { x: number; y: number }>()
 let moved = 0
 let pinch: { distance: number } | null = null
+// Élément touché à l'appui : avec la capture du pointeur, le relâchement vise la surface et non plus le nœud
+let pressed: { toggle: string | null; node: string | null } = { toggle: null, node: null }
+
+function hit(target: EventTarget | null): { toggle: string | null; node: string | null } {
+  const el = target instanceof Element ? target : null
+  return {
+    toggle: el?.closest('[data-toggle]')?.getAttribute('data-toggle') ?? null,
+    node: el?.closest('[data-node]')?.getAttribute('data-node') ?? null,
+  }
+}
 
 function local(e: PointerEvent): { x: number; y: number } {
   const box = el.value!.getBoundingClientRect()
   return { x: e.clientX - box.left, y: e.clientY - box.top }
 }
 function onDown(e: PointerEvent): void {
-  ;(e.currentTarget as Element).setPointerCapture(e.pointerId)
+  if (pointers.size === 0) pressed = hit(e.target)
+  ;(e.currentTarget as Element).setPointerCapture?.(e.pointerId)
   pointers.set(e.pointerId, local(e))
   if (pointers.size === 1) moved = 0
   if (pointers.size === 2) {
@@ -157,12 +168,9 @@ function onUp(e: PointerEvent): void {
   const wasSingle = pointers.size === 1
   pointers.delete(e.pointerId)
   if (pointers.size < 2) pinch = null
-  if (!wasSingle || moved > 6) return
-  const target = (e.target as Element | null)?.closest('[data-toggle], [data-node]') as HTMLElement | SVGElement | null
-  const toggle = target?.getAttribute('data-toggle')
-  if (toggle) return emit('toggle', toggle)
-  const node = target?.getAttribute('data-node')
-  emit('select', node ?? null)
+  if (!wasSingle || moved > 6 || e.type === 'pointercancel') return
+  if (pressed.toggle) return emit('toggle', pressed.toggle)
+  emit('select', pressed.node)
 }
 function onWheel(e: WheelEvent): void {
   const p = { x: e.offsetX, y: e.offsetY }
