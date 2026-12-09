@@ -175,6 +175,7 @@ const moreItems = computed<MenuItem[]>(() =>
   [
     canUpdate.value && { label: project.value?.photo_url ? 'Changer la photo' : 'Ajouter une photo', icon: 'pi pi-camera', command: () => photo.value?.pick() },
     canUpdate.value && project.value?.photo_url && { label: 'Retirer la photo', icon: 'pi pi-times', command: () => photo.value?.clear() },
+    canUpdate.value && project.value?.photo_url && { label: project.value.logo_url ? 'Changer le logo' : 'Ajouter un logo', icon: 'pi pi-image', command: () => logoInput.value?.click() },
     canUpdate.value && { separator: true },
     { label: 'Discussion du projet', icon: 'pi pi-comments', command: () => router.push({ name: 'messages', query: { project: project.value!.id } }) },
     { label: 'Résumé PDF', icon: 'pi pi-file-pdf', command: openSummary },
@@ -283,7 +284,9 @@ const shownJournals = computed(() => searchOnly(journals.value, search.journals,
 
       <div class="page-header">
         <div class="title">
+          <!-- Avec une photo, elle remplace les initiales / le logo dans l'en-tête (le logo se change depuis le menu ⋮) -->
           <button
+            v-if="!project.photo_url"
             type="button"
             class="logo-button"
             :disabled="!canUpdate || logoBusy"
