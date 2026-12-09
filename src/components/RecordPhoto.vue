@@ -5,7 +5,7 @@ import { useToast } from 'primevue/usetoast'
 import { ApiError } from '@dash4/shared'
 
 /**
- * Photo principale d'une fiche (véhicule, outil) : affichée en grand, changée d'un clic (ou par glisser-déposer)
+ * Photo principale d'une fiche (véhicule, outil, projet) : affichée en grand, changée d'un clic (ou par glisser-déposer)
  * quand on en a le droit. `upload` / `remove` appellent l'API et renvoient la fiche à jour.
  */
 const props = withDefaults(

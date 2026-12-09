@@ -26,6 +26,7 @@ import type { Journal, Project, Quote, Site, Task } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import ClientLogo from '@/components/ClientLogo.vue'
+import RecordPhoto from '@/components/RecordPhoto.vue'
 import ProjectFormDialog from '@/components/ProjectFormDialog.vue'
 import AttachmentsPanel from '@/components/AttachmentsPanel.vue'
 import CommentsPanel from '@/components/CommentsPanel.vue'
@@ -206,6 +207,11 @@ async function toggleFavorite(): Promise<void> {
   }
 }
 
+/** Photo principale du chantier : la réponse ne porte pas notes, liens ni documents, on ne garde que l'URL. */
+function setPhoto(url: string | null): void {
+  if (project.value) project.value = { ...project.value, photo_url: url }
+}
+
 async function onLogoPicked(event: Event): Promise<void> {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
@@ -283,6 +289,16 @@ const shownJournals = computed(() => searchOnly(journals.value, search.journals,
             <ClientLogo :name="project.name" :url="project.logo_url" :size="56" />
           </button>
           <input ref="logoInput" type="file" :accept="LOGO_TYPES.join(',')" hidden @change="onLogoPicked" />
+          <RecordPhoto
+            v-if="project.photo_url || canUpdate"
+            :url="project.photo_url"
+            :alt="`Photo du projet ${project.name}`"
+            icon="pi pi-camera"
+            :can-edit="canUpdate"
+            size="96px"
+            :upload="async (f) => setPhoto((await api.photos.upload('projects', project!.id, f, f.name)).photo_url)"
+            :remove="async () => setPhoto((await api.photos.remove('projects', project!.id)).photo_url)"
+          />
           <div>
             <h1>{{ project.name }}</h1>
             <RouterLink v-if="project.client" :to="{ name: 'client', params: { id: project.client.id } }" class="muted">
