@@ -22,6 +22,10 @@ import { useAuthStore } from '@/stores/auth'
 import ClientFormDialog from '@/components/ClientFormDialog.vue'
 import ContactFormDialog from '@/components/ContactFormDialog.vue'
 import ClientLogo from '@/components/ClientLogo.vue'
+import CardGrid from '@/components/CardGrid.vue'
+import ViewModeToggle from '@/components/ViewModeToggle.vue'
+import { useViewMode } from '@/composables/useViewMode'
+import { initials } from '@/utils/clients'
 import ClientRequestTable from '@/components/ClientRequestTable.vue'
 import ClientRequestDialog from '@/components/ClientRequestDialog.vue'
 import ProjectFormDialog from '@/components/ProjectFormDialog.vue'
@@ -58,6 +62,15 @@ import {
 } from '@/utils/clients'
 import { telHref } from '@/utils/contactLists'
 
+
+/** Disposition de chaque onglet (tableau ou cartes), gardée dans le navigateur. */
+const layouts = {
+  projects: useViewMode('client.projects'),
+  quotes: useViewMode('client.quotes'),
+  invoices: useViewMode('client.invoices'),
+  requests: useViewMode('client.requests'),
+  contacts: useViewMode('client.contacts'),
+}
 const props = defineProps<{ id: string }>()
 const auth = useAuthStore()
 const toast = useToast()
@@ -538,9 +551,33 @@ const moreItems = computed<MenuItem[]>(() =>
                 <InputText v-model="search.projects" placeholder="Rechercher un projet…" aria-label="Rechercher un projet" />
               </IconField>
               <span class="grow" />
+              <ViewModeToggle v-model="layouts.projects.value" />
               <Button v-if="auth.can('projects.create')" label="Nouveau projet" icon="pi pi-plus" size="small" @click="projectDialog = true" />
             </div>
+            <CardGrid
+              v-if="layouts.projects.value === 'cards'"
+              :items="shownProjects"
+              :empty-text="search.projects ? 'Aucun projet ne correspond à la recherche.' : 'Aucun projet à afficher.'"
+              @open="(p) => router.push({ name: 'project', params: { id: p.id } })"
+            >
+              <template #card="{ item }">
+                <div class="card-head">
+                  <ClientLogo :name="item.name" :url="item.logo_url" :size="40" />
+                  <div>
+                    <span class="card-title">{{ item.name }}</span>
+                    <span v-if="item.address" class="card-sub">{{ item.address }}</span>
+                  </div>
+                </div>
+                <div v-if="periodLabel(item.start_date, item.end_date)" class="card-meta">
+                  <span><i class="pi pi-calendar" /> {{ periodLabel(item.start_date, item.end_date) }}</span>
+                </div>
+                <div class="card-foot">
+                  <Tag :value="item.status.label" :severity="projectStatusSeverity(item.status.value)" />
+                </div>
+              </template>
+            </CardGrid>
             <DataTable
+              v-else
               :value="shownProjects"
               data-key="id"
               row-hover
@@ -590,6 +627,7 @@ const moreItems = computed<MenuItem[]>(() =>
                 <InputText v-model="search.quotes" placeholder="Numéro, objet, projet…" aria-label="Rechercher un devis" />
               </IconField>
               <span class="grow" />
+              <ViewModeToggle v-model="layouts.quotes.value" />
               <template v-if="auth.can('quotes.create')">
                 <Button v-if="quotesKind === 'quotes'" label="Nouveau devis" icon="pi pi-plus" size="small" @click="quoteDialog = true" />
                 <Button v-else label="Nouveau devis groupé" icon="pi pi-clone" size="small" @click="groupedDialog = true" />
@@ -599,7 +637,7 @@ const moreItems = computed<MenuItem[]>(() =>
               Un devis groupé regroupe plusieurs petits devis de ce client (dépannages, petites fournitures…) pour les facturer en une seule fois.
               Créez-le, puis ajoutez-y les devis depuis sa fiche.
             </p>
-            <QuoteTable :quotes="shownQuotes" :currency="settings.currency()" :show-prices="showPrices" hide-client />
+            <QuoteTable :quotes="shownQuotes" :cards="layouts.quotes.value === 'cards'" :currency="settings.currency()" :show-prices="showPrices" hide-client />
           </TabPanel>
 
           <TabPanel v-if="canSeeInvoices" value="invoices">
@@ -610,9 +648,10 @@ const moreItems = computed<MenuItem[]>(() =>
                 <InputText v-model="search.invoices" placeholder="Numéro, objet, devis…" aria-label="Rechercher une facture" />
               </IconField>
               <span class="grow" />
+              <ViewModeToggle v-model="layouts.invoices.value" />
               <span v-if="showPrices && overview.toCollect" class="muted">À encaisser : <strong>{{ money(overview.toCollect) }}</strong></span>
             </div>
-            <InvoiceTable :invoices="shownInvoices" :currency="settings.currency()" hide-client />
+            <InvoiceTable :invoices="shownInvoices" :cards="layouts.invoices.value === 'cards'" :currency="settings.currency()" hide-client />
             <p class="muted small hint">Une facture se crée depuis un devis accepté (bouton « Facturer »).</p>
           </TabPanel>
 
@@ -624,6 +663,7 @@ const moreItems = computed<MenuItem[]>(() =>
                 <InputText v-model="search.requests" placeholder="Rechercher une demande…" aria-label="Rechercher une demande" />
               </IconField>
               <span class="grow" />
+              <ViewModeToggle v-model="layouts.requests.value" />
               <Button
                 v-if="auth.can('client_requests.create')"
                 label="Noter une demande"
@@ -632,7 +672,7 @@ const moreItems = computed<MenuItem[]>(() =>
                 @click="requestsStore.openQuick(client.id)"
               />
             </div>
-            <ClientRequestTable :requests="shownRequests" hide-client @open="openRequest" @action="onRequestAction" />
+            <ClientRequestTable :requests="shownRequests" :cards="layouts.requests.value === 'cards'" hide-client @open="openRequest" @action="onRequestAction" />
           </TabPanel>
 
           <TabPanel value="contacts">
@@ -642,9 +682,36 @@ const moreItems = computed<MenuItem[]>(() =>
                 <InputText v-model="search.contacts" placeholder="Rechercher un contact…" aria-label="Rechercher un contact" />
               </IconField>
               <span class="grow" />
+              <ViewModeToggle v-model="layouts.contacts.value" />
               <Button v-if="auth.can('clients.create')" label="Ajouter un contact" icon="pi pi-user-plus" size="small" @click="openContact(null)" />
             </div>
-            <DataTable :value="shownContacts" data-key="id" striped-rows>
+            <CardGrid
+              v-if="layouts.contacts.value === 'cards'"
+              :items="shownContacts"
+              :clickable="false"
+              card-class="contact-badge"
+              min-width="15rem"
+              :empty-text="search.contacts ? 'Aucun contact ne correspond à la recherche.' : 'Aucun contact pour ce client.'"
+            >
+              <template #card="{ item }">
+                <div class="badge-band">
+                  <div v-if="canUpdate || auth.can('clients.delete')" class="badge-actions">
+                    <Button v-if="canUpdate" icon="pi pi-pencil" text rounded size="small" aria-label="Modifier" @click="openContact(item)" />
+                    <Button v-if="auth.can('clients.delete')" icon="pi pi-trash" severity="danger" text rounded size="small" aria-label="Supprimer" @click="removeContact(item)" />
+                  </div>
+                </div>
+                <div class="badge-avatar" aria-hidden="true">{{ initials(item.full_name) }}</div>
+                <div class="badge-body">
+                  <span class="badge-name">{{ item.civility ? `${item.civility.label} ` : '' }}{{ item.full_name }}</span>
+                  <span v-if="item.job_title" class="badge-job">{{ item.job_title }}</span>
+                </div>
+                <div v-if="contactPhones(item).length || contactEmails(item).length" class="badge-channels">
+                  <a v-for="number in contactPhones(item)" :key="number" :href="telHref(number)"><i class="pi pi-phone" /> {{ number }}</a>
+                  <a v-for="address in contactEmails(item)" :key="address" :href="`mailto:${address}`"><i class="pi pi-envelope" /> {{ address }}</a>
+                </div>
+              </template>
+            </CardGrid>
+            <DataTable v-else :value="shownContacts" data-key="id" striped-rows>
               <template #empty>{{ search.contacts ? 'Aucun contact ne correspond à la recherche.' : 'Aucun contact pour ce client.' }}</template>
               <Column header="Nom">
                 <template #body="{ data }">
