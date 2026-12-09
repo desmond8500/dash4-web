@@ -23,9 +23,9 @@ import ClientFormDialog from '@/components/ClientFormDialog.vue'
 import ContactFormDialog from '@/components/ContactFormDialog.vue'
 import ClientLogo from '@/components/ClientLogo.vue'
 import CardGrid from '@/components/CardGrid.vue'
+import ContactCard from '@/components/ContactCard.vue'
 import ViewModeToggle from '@/components/ViewModeToggle.vue'
 import { useViewMode } from '@/composables/useViewMode'
-import { initials } from '@/utils/clients'
 import ClientRequestTable from '@/components/ClientRequestTable.vue'
 import ClientRequestDialog from '@/components/ClientRequestDialog.vue'
 import ProjectFormDialog from '@/components/ProjectFormDialog.vue'
@@ -689,26 +689,12 @@ const moreItems = computed<MenuItem[]>(() =>
               v-if="layouts.contacts.value === 'cards'"
               :items="shownContacts"
               :clickable="false"
-              card-class="contact-badge"
-              min-width="15rem"
+              card-class="contact-card"
+              min-width="19rem"
               :empty-text="search.contacts ? 'Aucun contact ne correspond à la recherche.' : 'Aucun contact pour ce client.'"
             >
               <template #card="{ item }">
-                <div class="badge-band">
-                  <div v-if="canUpdate || auth.can('clients.delete')" class="badge-actions">
-                    <Button v-if="canUpdate" icon="pi pi-pencil" text rounded size="small" aria-label="Modifier" @click="openContact(item)" />
-                    <Button v-if="auth.can('clients.delete')" icon="pi pi-trash" severity="danger" text rounded size="small" aria-label="Supprimer" @click="removeContact(item)" />
-                  </div>
-                </div>
-                <div class="badge-avatar" aria-hidden="true">{{ initials(item.full_name) }}</div>
-                <div class="badge-body">
-                  <span class="badge-name">{{ item.civility ? `${item.civility.label} ` : '' }}{{ item.full_name }}</span>
-                  <span v-if="item.job_title" class="badge-job">{{ item.job_title }}</span>
-                </div>
-                <div v-if="contactPhones(item).length || contactEmails(item).length" class="badge-channels">
-                  <a v-for="number in contactPhones(item)" :key="number" :href="telHref(number)"><i class="pi pi-phone" /> {{ number }}</a>
-                  <a v-for="address in contactEmails(item)" :key="address" :href="`mailto:${address}`"><i class="pi pi-envelope" /> {{ address }}</a>
-                </div>
+                <ContactCard :contact="item" :can-edit="canUpdate" :can-delete="auth.can('clients.delete')" @edit="openContact" @delete="removeContact" />
               </template>
             </CardGrid>
             <DataTable v-else :value="shownContacts" data-key="id" striped-rows>

@@ -19,7 +19,7 @@ const props = withDefaults(
     clickable?: boolean
     /** Largeur minimale d'une carte. */
     minWidth?: string
-    /** Classe ajoutée à chaque carte (ex. `contact-badge`). */
+    /** Classe ajoutée à chaque carte (ex. `contact-card`). */
     cardClass?: string
   }>(),
   { rows: 25, rowsPerPageOptions: () => [25, 50, 100], emptyText: 'Aucun élément.', clickable: true, minWidth: '17rem' },
