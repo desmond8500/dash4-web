@@ -1,12 +1,18 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { Journal, QuoteEmailPayload } from '@dash4/shared'
 import { api } from '@/services/api'
 import DocumentEmailDialog from '@/components/DocumentEmailDialog.vue'
+import { journalReportType, pdfName } from '@/utils/pdfNames'
 
 /** Envoi du rapport d'intervention par e-mail, PDF joint (avec les photos). */
 const props = defineProps<{ journal: Journal }>()
 const visible = defineModel<boolean>('visible', { required: true })
 const emit = defineEmits<{ sent: [journal: Journal] }>()
+
+/** Même nom que le PDF joint par l'API : « Date - Type de rapport - Nom du projet.pdf ». */
+const attachmentName = computed(() =>
+  pdfName(props.journal.date, journalReportType(props.journal.type?.value), props.journal.project?.name, props.journal.title))
 
 async function submit(payload: QuoteEmailPayload): Promise<void> {
   emit('sent', await api.journals.send(props.journal.id, payload))
@@ -17,7 +23,7 @@ async function submit(payload: QuoteEmailPayload): Promise<void> {
   <DocumentEmailDialog
     v-model:visible="visible"
     header="Envoyer le rapport par e-mail"
-    :attachments="[`Rapport ${props.journal.date ?? ''}.pdf`]"
+    :attachments="[attachmentName]"
     :load="() => api.journals.emailDraft(props.journal.id)"
     :submit="submit"
     :proposal="null"

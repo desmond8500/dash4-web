@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { Quote, QuoteEmailDocument, QuoteEmailPayload } from '@dash4/shared'
 import { api } from '@/services/api'
 import DocumentEmailDialog from '@/components/DocumentEmailDialog.vue'
+import { pdfName } from '@/utils/pdfNames'
 
 /**
  * Envoi par e-mail depuis un devis :
@@ -14,6 +15,8 @@ const visible = defineModel<boolean>('visible', { required: true })
 const emit = defineEmits<{ sent: [quote: Quote] }>()
 
 const isProposal = computed(() => props.document === 'proposal')
+const attachmentName = computed(() =>
+  pdfName(props.quote.issued_at, isProposal.value ? 'Proposition technique' : 'Devis', props.quote.project?.name, props.quote.title))
 const hasProposal = computed(() => (props.quote.sections ?? []).some((s) => s.is_visible && !!s.proposal?.trim()))
 
 async function submit(payload: QuoteEmailPayload): Promise<void> {
@@ -25,7 +28,7 @@ async function submit(payload: QuoteEmailPayload): Promise<void> {
   <DocumentEmailDialog
     v-model:visible="visible"
     :header="isProposal ? `Envoyer la proposition technique ${props.quote.number}` : `Envoyer le devis ${props.quote.number}`"
-    :attachments="isProposal ? [`Proposition technique ${props.quote.number}.pdf`] : [`${props.quote.number}.pdf`]"
+    :attachments="[attachmentName]"
     :load="() => api.quotes.emailDraft(props.quote.id, props.document)"
     :submit="submit"
     :proposal="!isProposal && hasProposal"
