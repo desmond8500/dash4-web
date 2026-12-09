@@ -660,22 +660,33 @@ const money = (v: number) => formatMoney(v, props.currency)
 .summary-chips {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.35rem;
 }
 
+/* Pastilles du résumé : une seule ligne chacune, hauteur fixe, catégorie signalée par un point de couleur */
 .chip {
   display: inline-flex;
-  align-items: baseline;
-  gap: 0.3rem;
-  padding: 0.15rem 0.55rem;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 0.35rem;
+  height: 1.6rem;
+  padding: 0 0.6rem;
   border-radius: 999px;
   font-size: 0.8rem;
+  line-height: 1;
+  white-space: nowrap;
   border: 1px solid var(--p-content-border-color);
   background: var(--p-content-background);
 }
 
 .chip small {
+  font-size: 0.72rem;
   color: var(--p-text-muted-color);
+}
+
+.chip i {
+  font-size: 0.8rem;
 }
 
 .chip.total {
@@ -684,14 +695,28 @@ const money = (v: number) => formatMoney(v, props.currency)
   color: var(--p-primary-color);
 }
 
-.chip.central { border-left: 3px solid var(--p-blue-500); }
-.chip.device { border-left: 3px solid var(--p-teal-500); }
-.chip.cable { border-left: 3px solid var(--p-orange-500); }
-.chip.accessory { border-left: 3px solid var(--p-purple-500); }
-.chip.service { border-left: 3px solid var(--p-gray-500); }
+.chip.central::before,
+.chip.device::before,
+.chip.cable::before,
+.chip.accessory::before,
+.chip.service::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: var(--chip-color);
+}
+
+.chip.central { --chip-color: var(--p-blue-500); }
+.chip.device { --chip-color: var(--p-teal-500); }
+.chip.cable { --chip-color: var(--p-orange-500); }
+.chip.accessory { --chip-color: var(--p-purple-500); }
+.chip.service { --chip-color: var(--p-gray-500); }
 
 .chip.proposal {
   color: var(--p-primary-color);
+  border-color: color-mix(in srgb, var(--p-primary-color) 40%, var(--p-content-border-color));
 }
 
 .summary-preview {
