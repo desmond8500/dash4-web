@@ -17,6 +17,8 @@ const props = withDefaults(
     size?: string
     upload: (file: File) => Promise<unknown>
     remove: () => Promise<unknown>
+    /** Sans photo, n'affiche pas le cadre vide : l'ajout passe alors par `pick()` (ex. depuis un menu). */
+    hideEmpty?: boolean
   }>(),
   { icon: 'pi pi-image', canEdit: false, size: '160px' },
 )
@@ -40,10 +42,25 @@ async function run(action: () => Promise<unknown>): Promise<void> {
 function onFile(file: File | undefined): void {
   if (file && file.type.startsWith('image/')) void run(() => props.upload(file))
 }
+
+/** Ouvre le choix du fichier (ajout ou remplacement). */
+function pick(): void {
+  input.value?.click()
+}
+
+/** Retire la photo. */
+function clear(): void {
+  void run(props.remove)
+}
+
+defineExpose({ pick, clear })
 </script>
 
 <template>
-  <div class="record-photo" :style="{ width: props.size, height: props.size }" @dragover.prevent @drop.prevent="props.canEdit && onFile($event.dataTransfer?.files[0])">
+  <div
+    class="record-photo"
+    :class="{ hidden: props.hideEmpty && !props.url && !busy }"
+    :style="{ width: props.size, height: props.size }" @dragover.prevent @drop.prevent="props.canEdit && onFile($event.dataTransfer?.files[0])">
     <button
       type="button"
       class="frame"
@@ -64,6 +81,10 @@ function onFile(file: File | undefined): void {
 .record-photo {
   position: relative;
   flex: none;
+}
+/* Cadre masqué mais toujours présent : le champ fichier reste utilisable via pick() */
+.record-photo.hidden {
+  display: none;
 }
 .frame {
   width: 100%;

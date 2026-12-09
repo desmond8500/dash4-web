@@ -170,8 +170,12 @@ const createItems = computed<MenuItem[]>(() =>
     canUpdate.value && { label: 'Lien', icon: 'pi pi-link', command: () => (tab.value = 'links') },
   ].filter(Boolean) as MenuItem[],
 )
+const photo = ref<InstanceType<typeof RecordPhoto> | null>(null)
 const moreItems = computed<MenuItem[]>(() =>
   [
+    canUpdate.value && { label: project.value?.photo_url ? 'Changer la photo' : 'Ajouter une photo', icon: 'pi pi-camera', command: () => photo.value?.pick() },
+    canUpdate.value && project.value?.photo_url && { label: 'Retirer la photo', icon: 'pi pi-times', command: () => photo.value?.clear() },
+    canUpdate.value && { separator: true },
     { label: 'Discussion du projet', icon: 'pi pi-comments', command: () => router.push({ name: 'messages', query: { project: project.value!.id } }) },
     { label: 'Résumé PDF', icon: 'pi pi-file-pdf', command: openSummary },
     canDelete.value && { separator: true },
@@ -291,6 +295,8 @@ const shownJournals = computed(() => searchOnly(journals.value, search.journals,
           <input ref="logoInput" type="file" :accept="LOGO_TYPES.join(',')" hidden @change="onLogoPicked" />
           <RecordPhoto
             v-if="project.photo_url || canUpdate"
+            ref="photo"
+            hide-empty
             :url="project.photo_url"
             :alt="`Photo du projet ${project.name}`"
             icon="pi pi-camera"
