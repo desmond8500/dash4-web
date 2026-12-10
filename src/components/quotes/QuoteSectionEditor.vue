@@ -10,7 +10,7 @@ import Menu from 'primevue/menu'
 import ToggleSwitch from 'primevue/toggleswitch'
 import Dialog from 'primevue/dialog'
 import { useRouter } from 'vue-router'
-import { formatMoney, QUOTE_LINE_CATEGORY_LABELS } from '@dash4/shared'
+import { formatMoney, imagePaddingStyle, QUOTE_LINE_CATEGORY_LABELS } from '@dash4/shared'
 import type { Currency, QuoteLine, QuoteLineCategory, QuoteLinePayload, QuoteSection } from '@dash4/shared'
 import { hasQuantities, linePrice, sectionSummary, sortedByCategory } from '@/utils/quotes'
 import { useAuthStore } from '@/stores/auth'
@@ -442,7 +442,7 @@ const money = (v: number) => formatMoney(v, props.currency)
               :class="{ deleted: line.article.deleted }"
               :title="`${line.article.designation}${line.article.reference ? ` — ${line.article.reference}` : ''} · voir l'article du stock`"
             >
-              <img v-if="line.article.image_url" :src="line.article.image_url" :alt="line.article.designation" loading="lazy" />
+              <img v-if="line.article.image_url" :src="line.article.image_url" :style="imagePaddingStyle(line.article.image_padding)" :alt="line.article.designation" loading="lazy" />
               <i v-else class="pi pi-box" />
             </a>
             <button v-else-if="props.canLink" type="button" class="thumb empty-thumb" title="Lier à un article du stock" aria-label="Lier à un article du stock" @click="linkFor = line">

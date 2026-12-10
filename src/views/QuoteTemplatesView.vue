@@ -14,7 +14,7 @@ import MarkdownEditor from '@/components/MarkdownEditor.vue'
 import Select from 'primevue/select'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
-import { ApiError, formatMoney, QUOTE_LINE_CATEGORY_LABELS } from '@dash4/shared'
+import { ApiError, formatMoney, imagePaddingStyle, QUOTE_LINE_CATEGORY_LABELS } from '@dash4/shared'
 import type { Article, QuoteLineArticle, QuoteLineCategory, QuoteSystem, QuoteTemplateLine, QuoteTemplateSummary } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
@@ -123,7 +123,7 @@ const emptyLine = (): Line => ({ article_id: null, article: null, designation: '
 /** Choix d'un article du stock pour une ligne : reprend sa désignation, sa catégorie, son unité et, avec costs.view, son coût et son coefficient. */
 function linkArticle(line: Line, article: Article): void {
   line.article_id = article.id
-  line.article = { id: article.id, designation: article.designation, reference: article.reference, image_url: article.image_url, quantity: article.quantity, unit: article.unit, deleted: false }
+  line.article = { id: article.id, designation: article.designation, reference: article.reference, image_url: article.image_url, image_padding: article.image_padding, quantity: article.quantity, unit: article.unit, deleted: false }
   line.designation = article.designation
   line.reference = article.reference ?? ''
   line.category = article.category.value
@@ -435,7 +435,7 @@ const total = computed(() =>
                     :class="{ deleted: l.article.deleted }"
                     :title="`${l.article.designation} · voir l'article du stock`"
                   >
-                    <img v-if="l.article.image_url" :src="l.article.image_url" :alt="l.article.designation" loading="lazy" />
+                    <img v-if="l.article.image_url" :src="l.article.image_url" :style="imagePaddingStyle(l.article.image_padding)" :alt="l.article.designation" loading="lazy" />
                     <i v-else class="pi pi-box" />
                   </a>
                   <span v-else class="thumb thumb-empty"><i class="pi pi-box" /></span>
@@ -492,7 +492,7 @@ const total = computed(() =>
               :class="{ deleted: lineDraft.article.deleted }"
               :title="`${lineDraft.article.designation} · voir l'article du stock`"
             >
-              <img v-if="lineDraft.article.image_url" :src="lineDraft.article.image_url" :alt="lineDraft.article.designation" loading="lazy" />
+              <img v-if="lineDraft.article.image_url" :src="lineDraft.article.image_url" :style="imagePaddingStyle(lineDraft.article.image_padding)" :alt="lineDraft.article.designation" loading="lazy" />
               <i v-else class="pi pi-box" />
             </a>
             <ArticlePicker v-if="!lineDraft.article" placeholder="Lier un article du stock (optionnel)" class="full" @select="(a) => linkArticle(lineDraft, a)" />

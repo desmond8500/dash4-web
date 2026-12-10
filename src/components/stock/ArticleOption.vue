@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { imagePaddingStyle } from '@dash4/shared'
 import type { Article } from '@dash4/shared'
 import { formatQty } from '@/utils/stock'
 
@@ -15,7 +16,7 @@ watch(() => props.article.image_url, () => (broken.value = false))
 <template>
   <div class="article-option">
     <span class="thumb" aria-hidden="true">
-      <img v-if="props.article.image_url && !broken" :src="props.article.image_url" alt="" loading="lazy" @error="broken = true" />
+      <img v-if="props.article.image_url && !broken" :src="props.article.image_url" :style="imagePaddingStyle(props.article.image_padding)" alt="" loading="lazy" @error="broken = true" />
       <i v-else class="pi pi-box" />
     </span>
     <span class="text">

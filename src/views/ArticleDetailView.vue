@@ -10,6 +10,7 @@ import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import Select from 'primevue/select'
 import SelectButton from 'primevue/selectbutton'
+import Slider from 'primevue/slider'
 import Tabs from 'primevue/tabs'
 import TabList from 'primevue/tablist'
 import Tab from 'primevue/tab'
@@ -18,7 +19,7 @@ import TabPanel from 'primevue/tabpanel'
 import ProgressSpinner from 'primevue/progressspinner'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
-import { ApiError, formatMoney } from '@dash4/shared'
+import { ApiError, formatMoney, IMAGE_PADDING_MAX, imagePaddingStyle } from '@dash4/shared'
 import type { Article, Project, StockMovementPayload } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
@@ -160,6 +161,20 @@ async function saveImage(image: Blob): Promise<void> {
   if (await run(() => api.articles.uploadImage(article.value!.id, image, `image.${ext}`), 'Image refusée')) editorOpen.value = false
 }
 
+// Marge autour de la photo (photos détourées au ras du produit) : aperçu immédiat, enregistrée après 0,5 s sans changement
+const imagePadding = ref(0)
+let paddingTimer: ReturnType<typeof setTimeout> | undefined
+watch(() => article.value?.image_padding, (value) => (imagePadding.value = value ?? 0), { immediate: true })
+watch(imagePadding, (value) => {
+  clearTimeout(paddingTimer)
+  if (!article.value || value === article.value.image_padding) return
+  paddingTimer = setTimeout(() => {
+    if (article.value && value !== article.value.image_padding) {
+      void run(() => api.articles.update(article.value!.id, { image_padding: value }), 'Marge non enregistrée')
+    }
+  }, 500)
+})
+
 // Articles liés
 function setDependencies(items: Array<{ article_id: number; quantity: number }>): void {
   if (article.value) void run(() => api.articles.setDependencies(article.value!.id, items))
@@ -236,13 +251,24 @@ function remove(): void {
             <template #content>
               <div class="identity">
                 <div class="image">
-                  <img v-if="article.image_url" :src="article.image_url" alt="" />
+                  <img v-if="article.image_url" :src="article.image_url" :style="imagePaddingStyle(imagePadding)" alt="" />
                   <i v-else class="pi pi-box" />
                   <div v-if="article.can.update" class="image-actions">
                     <Button v-if="article.image_url" label="Modifier" icon="pi pi-pencil" size="small" text :loading="loadingImage" @click="editImage" />
                     <Button :label="article.image_url ? 'Changer' : 'Ajouter une image'" size="small" text @click="imageInput?.click()" />
                     <Button v-if="article.image_url" label="Retirer" size="small" text severity="danger" @click="run(() => api.articles.removeImage(article!.id))" />
                     <input ref="imageInput" type="file" accept="image/jpeg,image/png,image/webp" hidden @change="onImage" />
+                  </div>
+                  <div v-if="article.can.update && article.image_url" class="image-padding">
+                    <span>Marge autour de la photo : {{ imagePadding }} %</span>
+                    <Slider
+                      v-model="imagePadding"
+                      :min="0"
+                      :max="IMAGE_PADDING_MAX"
+                      :step="1"
+                      aria-label="Marge autour de la photo"
+                      class="slider"
+                    />
                   </div>
                 </div>
                 <dl class="facts">
@@ -434,6 +460,16 @@ function remove(): void {
   font-size: 4rem;
   color: var(--p-text-muted-color);
   padding: 2rem;
+}
+
+.image-padding {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.25rem 0.5rem 0;
+  font-size: 0.8rem;
+  color: var(--p-text-muted-color);
 }
 
 .image-actions {

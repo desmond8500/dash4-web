@@ -14,7 +14,7 @@ import Button from 'primevue/button'
 import ToggleButton from 'primevue/togglebutton'
 import { formatDate } from '@/utils/projects'
 import { useToast } from 'primevue/usetoast'
-import { ApiError, formatMoney, QUOTE_LINE_CATEGORY_LABELS } from '@dash4/shared'
+import { ApiError, formatMoney, imagePaddingStyle, QUOTE_LINE_CATEGORY_LABELS } from '@dash4/shared'
 import type { Article, QuoteLineCategory, StockSummary } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
@@ -196,7 +196,7 @@ onMounted(() => {
       <div class="cards">
         <button v-for="a in articles" :key="a.id" type="button" class="article-card" @click="router.push({ name: 'article', params: { id: a.id } })">
           <div class="card-image">
-            <img v-if="a.image_url" :src="a.image_url" :alt="a.designation" loading="lazy" />
+            <img v-if="a.image_url" :src="a.image_url" :style="imagePaddingStyle(a.image_padding)" :alt="a.designation" loading="lazy" />
             <i v-else class="pi pi-box" />
           </div>
           <div class="card-body">
@@ -234,7 +234,7 @@ onMounted(() => {
       <template #empty>{{ filters.used ? "Aucun article d'occasion en stock." : filters.withoutImage ? 'Tous les articles ont une photo.' : 'Aucun article.' }}</template>
       <Column header="" style="width: 3.5rem">
         <template #body="{ data }">
-          <img v-if="data.image_url" :src="data.image_url" alt="" class="thumb" />
+          <img v-if="data.image_url" :src="data.image_url" :style="imagePaddingStyle(data.image_padding)" alt="" class="thumb" />
           <i v-else class="pi pi-box thumb-empty" />
         </template>
       </Column>

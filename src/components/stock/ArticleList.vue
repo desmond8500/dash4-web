@@ -5,7 +5,7 @@ import DataTable, { type DataTableRowClickEvent } from 'primevue/datatable'
 import Column from 'primevue/column'
 import Tag from 'primevue/tag'
 import { useToast } from 'primevue/usetoast'
-import { formatMoney } from '@dash4/shared'
+import { formatMoney, imagePaddingStyle } from '@dash4/shared'
 import type { Article, ArticleFilters } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
@@ -47,7 +47,7 @@ const open = (e: DataTableRowClickEvent) => router.push({ name: 'article', param
     <template #empty>{{ query ? 'Aucun article ne correspond.' : 'Aucun article.' }}</template>
     <Column header="" style="width: 3.5rem">
       <template #body="{ data }">
-        <img v-if="data.image_url" :src="data.image_url" alt="" class="thumb" />
+        <img v-if="data.image_url" :src="data.image_url" :style="imagePaddingStyle(data.image_padding)" alt="" class="thumb" />
         <i v-else class="pi pi-box muted" />
       </template>
     </Column>
