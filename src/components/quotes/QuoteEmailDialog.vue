@@ -16,7 +16,8 @@ const emit = defineEmits<{ sent: [quote: Quote] }>()
 
 const isProposal = computed(() => props.document === 'proposal')
 const attachmentName = computed(() =>
-  pdfName(props.quote.issued_at, isProposal.value ? 'Proposition technique' : 'Devis', props.quote.project?.name, props.quote.title))
+  pdfName(props.quote.issued_at, isProposal.value ? 'Proposition technique' : 'Devis',
+    [props.quote.project?.name, props.quote.client_name || props.quote.client?.name], props.quote.title))
 const hasProposal = computed(() => (props.quote.sections ?? []).some((s) => s.is_visible && !!s.proposal?.trim()))
 
 async function submit(payload: QuoteEmailPayload): Promise<void> {

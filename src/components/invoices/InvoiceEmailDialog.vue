@@ -10,7 +10,7 @@ const props = defineProps<{ invoice: Invoice }>()
 const visible = defineModel<boolean>('visible', { required: true })
 const emit = defineEmits<{ sent: [invoice: Invoice] }>()
 
-const attachmentName = computed(() => pdfName(props.invoice.issued_at, 'Facture', props.invoice.project?.name, props.invoice.title))
+const attachmentName = computed(() => pdfName(props.invoice.issued_at, 'Facture', [props.invoice.project?.name, props.invoice.client?.name], props.invoice.title))
 
 async function submit(payload: QuoteEmailPayload): Promise<void> {
   emit('sent', await api.invoices.send(props.invoice.id, payload))

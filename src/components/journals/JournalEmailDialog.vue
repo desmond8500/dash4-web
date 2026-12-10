@@ -10,9 +10,9 @@ const props = defineProps<{ journal: Journal }>()
 const visible = defineModel<boolean>('visible', { required: true })
 const emit = defineEmits<{ sent: [journal: Journal] }>()
 
-/** Même nom que le PDF joint par l'API : « Date - Type de rapport - Nom du projet.pdf ». */
+/** Même nom que le PDF joint par l'API : « Date - Type de rapport - Projet - Description.pdf ». */
 const attachmentName = computed(() =>
-  pdfName(props.journal.date, journalReportType(props.journal.type?.value), props.journal.project?.name, props.journal.title))
+  pdfName(props.journal.date, journalReportType(props.journal.type?.value), [props.journal.project?.name, props.journal.client?.name], props.journal.title))
 
 async function submit(payload: QuoteEmailPayload): Promise<void> {
   emit('sent', await api.journals.send(props.journal.id, payload))
