@@ -41,3 +41,26 @@ describe('menus et sous-menus', () => {
     expect(activeEntry(entries, '/devisxyz')).toBeNull()
   })
 })
+
+describe("fil d'Ariane", () => {
+  it('donne le menu, la liste et la fiche ouverte', async () => {
+    const { MENU, breadcrumb } = await import('../src/menu')
+    expect(breadcrumb(MENU, '/', 'Tableau de bord')).toEqual([])
+    expect(breadcrumb(MENU, '/stock', 'Stock')).toEqual([{ label: 'Stock et achats' }, { label: 'Articles' }])
+    expect(breadcrumb(MENU, '/stock/articles/5', 'Article')).toEqual([
+      { label: 'Stock et achats' },
+      { label: 'Articles', to: '/stock' },
+      { label: 'Article' },
+    ])
+    expect(breadcrumb(MENU, '/messages', 'Messages')).toEqual([{ label: 'Messages' }])
+    expect(breadcrumb(MENU, '/profil', 'Mon profil')).toEqual([{ label: 'Mon profil' }])
+  })
+})
+
+describe("fil d'Ariane sans doublon", () => {
+  it("ne répète pas un menu du même nom que l'entrée", async () => {
+    const { MENU, breadcrumb } = await import('../src/menu')
+    expect(breadcrumb(MENU, '/clients', 'Clients')).toEqual([{ label: 'Clients' }])
+    expect(breadcrumb(MENU, '/clients/3', 'Fiche client')).toEqual([{ label: 'Clients', to: '/clients' }, { label: 'Fiche client' }])
+  })
+})

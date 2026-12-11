@@ -545,3 +545,129 @@ body.no-scroll {
 .p-drawer.tyto-drawer .p-drawer-close-button {
   color: var(--sidebar-text);
 }
+
+/* ===== Composants PrimeVue au style TYTO (étape 3) ===== */
+
+/* Boutons et champs : coins plus ronds */
+.p-button {
+  border-radius: 10px;
+}
+
+.p-button.p-button-rounded {
+  border-radius: 999px;
+}
+
+.p-inputtext,
+.p-select,
+.p-multiselect,
+.p-autocomplete-input-multiple,
+.p-datepicker-input,
+.p-inputnumber-input,
+.p-textarea,
+.p-password-input {
+  border-radius: 10px;
+}
+
+.p-dialog {
+  border-radius: 18px;
+}
+
+.p-dialog .p-dialog-title {
+  font-weight: 700;
+}
+
+/* Pastilles de statut : en forme de pilule, plus lisibles */
+.p-tag {
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.01em;
+}
+
+/* Onglets : libellé en gras, barre active épaisse, compteurs en pastille */
+.p-tablist-tab-list {
+  gap: 0.25rem;
+}
+
+.p-tab {
+  font-weight: 600;
+  border-radius: 10px 10px 0 0;
+}
+
+.p-tab.p-tab-active {
+  font-weight: 700;
+}
+
+.p-tablist-active-bar {
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+}
+
+.p-tab .p-badge,
+.p-tab .tab-count {
+  margin-left: 0.4rem;
+  border-radius: 999px;
+}
+
+/* Tableaux : en-tête tonique, lignes aérées, survol doux */
+.p-datatable .p-datatable-thead > tr > th {
+  background: color-mix(in srgb, var(--p-primary-color) 6%, var(--p-content-background));
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--p-text-muted-color);
+}
+
+.p-datatable .p-datatable-tbody > tr > td {
+  padding-top: 0.8rem;
+  padding-bottom: 0.8rem;
+}
+
+.p-datatable .p-datatable-tbody > tr:not(.p-datatable-emptymessage):hover > td {
+  background: color-mix(in srgb, var(--p-primary-color) 4%, var(--p-content-background));
+}
+
+.p-datatable-table-container,
+.p-datatable {
+  border-radius: 14px;
+}
+
+.p-datatable .p-datatable-emptymessage > td {
+  padding: 2.5rem 1rem;
+  text-align: center;
+  color: var(--p-text-muted-color);
+}
+
+/* Fil d'Ariane de la barre du haut */
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  font-size: 0.9rem;
+  color: var(--p-text-muted-color);
+}
+
+.crumbs a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.crumbs a:hover {
+  color: var(--p-primary-color);
+  text-decoration: underline;
+}
+
+.crumbs .current {
+  color: var(--p-text-color);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crumbs .sep {
+  font-size: 0.7rem;
+}

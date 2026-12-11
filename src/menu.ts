@@ -145,3 +145,29 @@ export function activeEntry(entries: MenuEntry[], path: string): MenuEntry | nul
   }
   return best
 }
+
+export interface Crumb {
+  label: string
+  to?: string
+}
+
+/**
+ * Fil d'Ariane de la page ouverte : menu › entrée du menu › page (fiche ouverte depuis la liste).
+ * « Stock et achats › Articles › Article » pour /stock/articles/5 ; rien sur le tableau de bord.
+ */
+export function breadcrumb(entries: MenuEntry[], path: string, title: string): Crumb[] {
+  if (path === '/') return []
+  const entry = activeEntry(entries, path)
+  if (!entry) return title ? [{ label: title }] : []
+  const crumbs: Crumb[] = []
+  const group = MENU_GROUPS.find((g) => g.key === entry.group)
+  // Menu du même nom que l'entrée (Clients › Clients) : une seule fois
+  if (group && group.label !== entry.label) crumbs.push({ label: group.label })
+  if (path === entry.to) {
+    crumbs.push({ label: entry.label })
+  } else {
+    crumbs.push({ label: entry.label, to: entry.to })
+    if (title && title !== entry.label) crumbs.push({ label: title })
+  }
+  return crumbs
+}

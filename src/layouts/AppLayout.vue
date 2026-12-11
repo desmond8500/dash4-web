@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Avatar from 'primevue/avatar'
 import Menu from 'primevue/menu'
 import Drawer from 'primevue/drawer'
 import { useAuthStore } from '@/stores/auth'
-import { menuTree, visibleMenu, type MenuEntry } from '@/menu'
+import { breadcrumb, MENU, menuTree, visibleMenu, type MenuEntry } from '@/menu'
 import SidebarNav from '@/components/SidebarNav.vue'
 import { useClientRequestsStore } from '@/stores/clientRequests'
 import { useMessagingStore } from '@/stores/messaging'
@@ -20,6 +20,7 @@ import ScrollTopButton from '@/components/ScrollTopButton.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
+const route = useRoute()
 const requests = useClientRequestsStore()
 const messaging = useMessagingStore()
 const toast = useToast()
@@ -90,6 +91,7 @@ function chooseTheme(choice: ThemeChoice): void {
   void api.profile.update({ preferences: { theme } }).catch(() => undefined)
 }
 
+const crumbs = computed(() => breadcrumb(MENU, route.path, typeof route.meta.title === 'string' ? route.meta.title : ''))
 const userRole = computed(() => auth.user?.job_title || auth.user?.roles?.[0]?.label || '')
 
 async function logout(): Promise<void> {
@@ -170,6 +172,13 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
           aria-label="Ouvrir le menu"
           @click="mobileMenuOpen = true"
         />
+        <nav v-if="crumbs.length" class="crumbs" aria-label="Fil d'Ariane">
+          <template v-for="(c, i) in crumbs" :key="i">
+            <i v-if="i" class="pi pi-angle-right sep" aria-hidden="true" />
+            <RouterLink v-if="c.to" :to="c.to">{{ c.label }}</RouterLink>
+            <span v-else :class="{ current: i === crumbs.length - 1 }" :aria-current="i === crumbs.length - 1 ? 'page' : undefined">{{ c.label }}</span>
+          </template>
+        </nav>
         <span class="spacer" />
         <Button
           v-if="auth.can('client_requests.create')"
@@ -404,6 +413,12 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 
 @media (max-width: 900px) {
   .sidebar {
+    display: none;
+  }
+
+  .crumbs span:not(.current),
+  .crumbs a,
+  .crumbs .sep {
     display: none;
   }
 
