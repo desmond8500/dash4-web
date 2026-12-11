@@ -2,6 +2,8 @@
 import ViewModeToggle from '@/components/ViewModeToggle.vue'
 import CardGrid from '@/components/CardGrid.vue'
 import ContactCard from '@/components/ContactCard.vue'
+import PageHero from '@/components/PageHero.vue'
+import StatTile from '@/components/StatTile.vue'
 import { useViewMode } from '@/composables/useViewMode'
 import { onMounted, reactive, ref, watch } from 'vue'
 import DataTable, { type DataTablePageEvent } from 'primevue/datatable'
@@ -84,11 +86,15 @@ onMounted(load)
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Contacts</h1>
-      <ViewModeToggle v-model="viewMode" class="view-toggle" />
-      <Button v-if="auth.can('clients.create')" label="Nouveau contact" icon="pi pi-plus" @click="openForm(null)" />
-    </div>
+    <PageHero title="Contacts" subtitle="Les interlocuteurs de vos clients : téléphones, e-mails, fonctions." icon="pi pi-address-book">
+      <template #actions>
+        <ViewModeToggle v-model="viewMode" class="view-toggle" />
+        <Button v-if="auth.can('clients.create')" label="Nouveau contact" icon="pi pi-plus" @click="openForm(null)" />
+      </template>
+      <template #stats>
+        <StatTile :value="total" :label="filters.search ? 'contacts trouvés' : 'contacts'" icon="pi pi-users" />
+      </template>
+    </PageHero>
 
     <div class="filters">
       <IconField>

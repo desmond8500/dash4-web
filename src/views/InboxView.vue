@@ -14,6 +14,7 @@ import type { InboundEmail, InboundEmailMeta, Priority } from '@dash4/shared'
 import { api } from '@/services/api'
 import { formatDateTime } from '@/utils/clientRequests'
 import ClientPicker, { type ClientOption } from '@/components/ClientPicker.vue'
+import PageHero from '@/components/PageHero.vue'
 
 /**
  * Boîte mail des demandes : e-mails reçus sur l'adresse dédiée (relevée toutes les 5 minutes),
@@ -124,11 +125,12 @@ const statusOptions = computed(() => [
 
 <template>
   <div class="page">
-    <RouterLink :to="{ name: 'client-requests' }" class="back"><i class="pi pi-arrow-left" /> Demandes</RouterLink>
-    <div class="page-header">
-      <h1>Boîte mail des demandes</h1>
-      <Button label="Relever maintenant" icon="pi pi-refresh" severity="secondary" :loading="fetching" :disabled="meta?.configured === false" @click="fetchNow" />
-    </div>
+    <PageHero title="Boîte mail des demandes" subtitle="Les e-mails reçus deviennent des demandes, rattachées au bon client." icon="pi pi-envelope">
+      <template #actions>
+        <Button label="Demandes" icon="pi pi-inbox" severity="secondary" outlined @click="$router.push({ name: 'client-requests' })" />
+        <Button label="Relever maintenant" icon="pi pi-refresh" :loading="fetching" :disabled="meta?.configured === false" @click="fetchNow" />
+      </template>
+    </PageHero>
     <Message v-if="meta && !meta.configured" severity="warn" :closable="false">
       La boîte mail n'est pas encore configurée sur le serveur : voir docs/DEPLOIEMENT.md, section 7 (INBOX_HOST, INBOX_USERNAME, INBOX_PASSWORD).
     </Message>
@@ -237,7 +239,8 @@ const statusOptions = computed(() => [
   display: flex;
   flex-direction: column;
   border: 1px solid var(--p-content-border-color);
-  border-radius: 0.5rem;
+  border-radius: 16px;
+  background: var(--p-content-background);
   overflow: hidden;
   max-height: 70vh;
   overflow-y: auto;
@@ -247,8 +250,9 @@ const statusOptions = computed(() => [
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
-  padding: 0.625rem 0.75rem;
+  padding: 0.75rem 0.9rem;
   border: 0;
+  border-left: 3px solid transparent;
   border-bottom: 1px solid var(--p-content-border-color);
   background: var(--p-content-background);
   color: inherit;
@@ -257,8 +261,18 @@ const statusOptions = computed(() => [
   cursor: pointer;
 }
 
-.item.active {
+.item:hover {
   background: var(--p-content-hover-background);
+}
+
+.item.active {
+  background: color-mix(in srgb, var(--p-primary-color) 9%, var(--p-content-background));
+  border-left-color: var(--p-primary-color);
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: -2px;
 }
 
 .row {
@@ -282,8 +296,8 @@ const statusOptions = computed(() => [
 
 .reader {
   border: 1px solid var(--p-content-border-color);
-  border-radius: 0.5rem;
-  padding: 1rem;
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem;
   background: var(--p-content-background);
   min-width: 0;
 }

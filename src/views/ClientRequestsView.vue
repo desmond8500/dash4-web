@@ -18,6 +18,8 @@ import { useAuthStore } from '@/stores/auth'
 import { useClientRequestsStore } from '@/stores/clientRequests'
 import ClientRequestDialog from '@/components/ClientRequestDialog.vue'
 import ClientRequestTable from '@/components/ClientRequestTable.vue'
+import PageHero from '@/components/PageHero.vue'
+import StatTile from '@/components/StatTile.vue'
 import { INBOX_TABS, inboxFilters, type InboxTab, type QuickAction } from '@/utils/clientRequests'
 
 const viewMode = useViewMode('client_requests')
@@ -148,17 +150,36 @@ onMounted(() => {
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Demandes clients</h1>
-      <ViewModeToggle v-model="viewMode" class="view-toggle" />
-      <Button v-if="auth.can('client_requests.update')" label="Boîte mail" icon="pi pi-envelope" severity="secondary" @click="router.push({ name: 'inbox' })" />
-      <Button
-        v-if="auth.can('client_requests.create')"
-        label="Nouvelle demande"
-        icon="pi pi-plus"
-        @click="store.openQuick()"
-      />
-    </div>
+    <PageHero title="Demandes clients" subtitle="Notées en quelques secondes, traitées sans rien oublier." icon="pi pi-inbox" illustration="office">
+      <template #actions>
+        <ViewModeToggle v-model="viewMode" class="view-toggle" />
+        <Button v-if="auth.can('client_requests.update')" label="Boîte mail" icon="pi pi-envelope" severity="secondary" outlined @click="router.push({ name: 'inbox' })" />
+        <Button v-if="auth.can('client_requests.create')" class="btn-gold" label="Nouvelle demande" icon="pi pi-plus" @click="store.openQuick()" />
+      </template>
+      <template v-if="store.summary" #stats>
+        <StatTile :value="store.summary.open" label="à traiter" icon="pi pi-inbox" clickable :active="filters.tab === 'open'" @click="filters.tab = 'open'" />
+        <StatTile
+          :value="store.summary.overdue"
+          :label="`en retard (+${store.summary.overdue_days} j)`"
+          icon="pi pi-clock"
+          :tone="store.summary.overdue ? 'red' : 'green'"
+          clickable
+          :active="filters.tab === 'overdue'"
+          @click="filters.tab = 'overdue'"
+        />
+        <StatTile
+          v-if="tabs.some((t) => t.value === 'mine')"
+          :value="store.summary.mine"
+          label="confiées à moi"
+          icon="pi pi-user"
+          tone="blue"
+          clickable
+          :active="filters.tab === 'mine'"
+          @click="filters.tab = 'mine'"
+        />
+        <StatTile :value="store.summary.reminders_due" label="rappels du jour" icon="pi pi-bell" :tone="store.summary.reminders_due ? 'orange' : 'green'" />
+      </template>
+    </PageHero>
 
     <SelectButton v-model="filters.tab" :options="tabs" option-label="label" option-value="value" :allow-empty="false">
       <template #option="{ option }">

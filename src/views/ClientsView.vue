@@ -21,6 +21,8 @@ import { useAuthStore } from '@/stores/auth'
 import ClientFormDialog from '@/components/ClientFormDialog.vue'
 import ClientLogo from '@/components/ClientLogo.vue'
 import { statusSeverity } from '@/utils/clients'
+import PageHero from '@/components/PageHero.vue'
+import StatTile from '@/components/StatTile.vue'
 
 const viewMode = useViewMode('clients')
 const auth = useAuthStore()
@@ -39,6 +41,31 @@ const filters = reactive({
   per_page: 25,
 })
 const dialogOpen = ref(false)
+
+// Chiffres de l'en-tête : un appel léger par statut (seul le total est lu), cliquables pour filtrer
+const stats = reactive({ active: null as number | null, prospect: null as number | null, inactive: null as number | null, favorite: null as number | null })
+async function loadStats(): Promise<void> {
+  const count = async (params: Parameters<typeof api.clients.list>[0]) => (await api.clients.list({ ...params, per_page: 1, page: 1 })).meta.total
+  try {
+    const [active, prospect, inactive, favorite] = await Promise.all([
+      count({ status: 'active' }),
+      count({ status: 'prospect' }),
+      count({ status: 'inactive' }),
+      count({ favorite: true }),
+    ])
+    Object.assign(stats, { active, prospect, inactive, favorite })
+  } catch {
+    // chiffres facultatifs : la liste reste utilisable
+  }
+}
+function filterStatus(status: ClientStatus): void {
+  filters.favorite = false
+  filters.status = filters.status === status ? null : status
+}
+function filterFavorite(): void {
+  filters.status = null
+  filters.favorite = !filters.favorite
+}
 
 const typeOptions = [
   { label: 'Tous les types', value: null },
@@ -112,16 +139,26 @@ function onLogoFailed(message: string): void {
   toast.add({ severity: 'warn', summary: 'Client enregistré, mais pas son logo', detail: message, life: 6000 })
 }
 
-onMounted(load)
+onMounted(() => {
+  void load()
+  void loadStats()
+})
 </script>
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Clients</h1>
-      <ViewModeToggle v-model="viewMode" class="view-toggle" />
-      <Button v-if="auth.can('clients.create')" label="Nouveau client" icon="pi pi-plus" @click="dialogOpen = true" />
-    </div>
+    <PageHero title="Clients" subtitle="Retrouvez vos clients, leurs contacts et le suivi de leurs opérations." icon="pi pi-building" illustration="team">
+      <template #actions>
+        <ViewModeToggle v-model="viewMode" class="view-toggle" />
+        <Button v-if="auth.can('clients.create')" label="Nouveau client" icon="pi pi-plus" @click="dialogOpen = true" />
+      </template>
+      <template v-if="stats.active !== null" #stats>
+        <StatTile :value="stats.active" label="Clients actifs" icon="pi pi-building" clickable :active="filters.status === 'active'" @click="filterStatus('active')" />
+        <StatTile :value="stats.prospect ?? 0" label="Prospects" icon="pi pi-compass" tone="blue" clickable :active="filters.status === 'prospect'" @click="filterStatus('prospect')" />
+        <StatTile :value="stats.favorite ?? 0" label="Favoris" icon="pi pi-star" tone="gold" clickable :active="filters.favorite" @click="filterFavorite" />
+        <StatTile :value="stats.inactive ?? 0" label="Inactifs" icon="pi pi-moon" tone="purple" clickable :active="filters.status === 'inactive'" @click="filterStatus('inactive')" />
+      </template>
+    </PageHero>
 
     <div class="filters">
       <IconField>

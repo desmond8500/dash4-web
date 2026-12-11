@@ -412,8 +412,8 @@ const moreItems = computed<MenuItem[]>(() =>
     </div>
 
     <template v-else-if="client">
-      <RouterLink :to="{ name: 'clients' }" class="back"><i class="pi pi-arrow-left" /> Clients</RouterLink>
-
+      <!-- En-tête de fiche TYTO : identité, coordonnées, chiffres clés -->
+      <section class="record-hero">
       <div class="page-header">
         <div class="title">
           <button
@@ -500,14 +500,17 @@ const moreItems = computed<MenuItem[]>(() =>
       <!-- Chiffres clés : chacun ouvre l'onglet sur le bon filtre -->
       <div class="overview">
         <button v-if="canSeeProjects" type="button" class="kpi" @click="goTo('projects', 'open')">
+          <span class="kpi-icon kpi-icon--green" aria-hidden="true"><i class="pi pi-briefcase" /></span>
           <span class="kpi-value">{{ overview.activeProjects }}</span>
           <span class="kpi-label">Projet{{ overview.activeProjects > 1 ? 's' : '' }} en cours</span>
         </button>
         <button v-if="canSeeQuotes" type="button" class="kpi" @click="goTo('quotes', 'pending')">
+          <span class="kpi-icon kpi-icon--blue" aria-hidden="true"><i class="pi pi-file-edit" /></span>
           <span class="kpi-value">{{ overview.pendingQuotes }}</span>
           <span class="kpi-label">Devis en attente</span>
         </button>
         <button v-if="canSeeQuotes" type="button" class="kpi" @click="goTo('quotes', 'accepted')">
+          <span class="kpi-icon kpi-icon--green" aria-hidden="true"><i class="pi pi-check-circle" /></span>
           <span class="kpi-value">{{ overview.acceptedQuotes }}</span>
           <span class="kpi-label">
             Devis accepté{{ overview.acceptedQuotes > 1 ? 's' : '' }}
@@ -515,6 +518,7 @@ const moreItems = computed<MenuItem[]>(() =>
           </span>
         </button>
         <button v-if="canSeeInvoices" type="button" class="kpi" :class="{ alert: overview.overdueInvoices }" @click="goTo('invoices', 'unpaid')">
+          <span class="kpi-icon kpi-icon--gold" aria-hidden="true"><i class="pi pi-receipt" /></span>
           <span class="kpi-value">{{ overview.unpaidInvoices }}</span>
           <span class="kpi-label">
             Facture{{ overview.unpaidInvoices > 1 ? 's' : '' }} à encaisser
@@ -523,10 +527,12 @@ const moreItems = computed<MenuItem[]>(() =>
           </span>
         </button>
         <button v-if="canSeeRequests" type="button" class="kpi" :class="{ attention: overview.openRequests }" @click="goTo('requests', 'open')">
+          <span class="kpi-icon kpi-icon--orange" aria-hidden="true"><i class="pi pi-inbox" /></span>
           <span class="kpi-value">{{ overview.openRequests }}</span>
           <span class="kpi-label">Demande{{ overview.openRequests > 1 ? 's' : '' }} ouverte{{ overview.openRequests > 1 ? 's' : '' }}</span>
         </button>
       </div>
+      </section>
 
       <Tabs id="client-tabs" v-model:value="tab" scrollable class="client-tabs">
         <TabList>
@@ -876,14 +882,14 @@ const moreItems = computed<MenuItem[]>(() =>
 
 .overview {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
   gap: 0.75rem;
   margin: 0.75rem 0 0.25rem;
 }
 
 .kpi {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.75rem;
   padding: 0.75rem 1rem;
   text-align: left;
@@ -891,7 +897,7 @@ const moreItems = computed<MenuItem[]>(() =>
   color: inherit;
   background: var(--p-content-background);
   border: 1px solid var(--p-content-border-color);
-  border-radius: 10px;
+  border-radius: 14px;
   cursor: pointer;
   transition: border-color 0.15s, transform 0.15s;
 }
@@ -902,9 +908,60 @@ const moreItems = computed<MenuItem[]>(() =>
   transform: translateY(-1px);
 }
 
+.record-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 95% 0%, color-mix(in srgb, var(--tyto-gold) 12%, transparent), transparent 35%),
+    linear-gradient(120deg, var(--p-content-background), color-mix(in srgb, var(--p-primary-color) 6%, var(--p-content-background)));
+  border: 1px solid var(--p-content-border-color);
+}
+
+.record-hero h1 {
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.kpi-icon {
+  --accent: var(--p-primary-color);
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font-size: 1.05rem;
+}
+
+.kpi-icon--blue {
+  --accent: var(--p-sky-700);
+}
+
+.kpi-icon--gold {
+  --accent: var(--tyto-gold-text);
+}
+
+.kpi-icon--orange {
+  --accent: var(--p-orange-600);
+}
+
+:root.app-dark .kpi-icon--blue {
+  --accent: var(--p-sky-400);
+}
+
+:root.app-dark .kpi-icon--orange {
+  --accent: var(--p-orange-400);
+}
+
 .kpi-value {
   font-size: 1.6rem;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1;
 }
 

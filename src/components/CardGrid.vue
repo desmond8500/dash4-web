@@ -2,6 +2,7 @@
 import Paginator, { type PageState } from 'primevue/paginator'
 import ProgressSpinner from 'primevue/progressspinner'
 import type { DataTablePageEvent } from 'primevue/datatable'
+import emptyIllustration from '@/assets/illustrations/office.webp'
 
 /**
  * Liste affichée en cartes, avec la même pagination que les tableaux (serveur avec `lazy`, sinon tout s'affiche).
@@ -37,7 +38,10 @@ function onPage(state: PageState): void {
 <template>
   <div class="card-grid-wrap">
     <div v-if="props.loading && !props.items.length" class="card-grid-loading"><ProgressSpinner style="width: 2.5rem; height: 2.5rem" /></div>
-    <p v-else-if="!props.items.length" class="muted card-grid-empty">{{ props.emptyText }}</p>
+    <div v-else-if="!props.items.length" class="card-grid-empty">
+      <img :src="emptyIllustration" alt="" />
+      <p class="muted">{{ props.emptyText }}</p>
+    </div>
     <div v-else class="card-grid" :class="{ dim: props.loading }" :style="{ '--card-min': props.minWidth }">
       <article
         v-for="item in props.items"
@@ -79,6 +83,25 @@ function onPage(state: PageState): void {
   padding: 2rem;
 }
 .card-grid-empty {
-  padding: 1rem 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1.5rem 1rem 2rem;
+  border: 1px dashed var(--p-content-border-color);
+  border-radius: 16px;
+  text-align: center;
+}
+.card-grid-empty img {
+  width: 220px;
+  max-width: 70%;
+  border-radius: 14px;
+  opacity: 0.9;
+  -webkit-mask-image: radial-gradient(ellipse 70% 75% at 50% 50%, #000 60%, transparent 100%);
+  mask-image: radial-gradient(ellipse 70% 75% at 50% 50%, #000 60%, transparent 100%);
+}
+.card-grid-empty p {
+  margin: 0;
+  font-weight: 600;
 }
 </style>
