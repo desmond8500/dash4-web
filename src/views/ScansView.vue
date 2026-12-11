@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import SelectButton from 'primevue/selectbutton'
@@ -201,17 +202,18 @@ const canDelete = (s: Scan) => s.status.value !== 'attached' && (auth.can('print
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Scans</h1>
-      <div class="header-actions">
-        <Button label="Envoyer des fichiers" icon="pi pi-upload" severity="secondary" :loading="uploading" @click="fileInput?.click()" />
-        <Button label="Relever maintenant" icon="pi pi-refresh" severity="secondary" :loading="fetching" :disabled="!configured" @click="fetchNow" />
-        <RouterLink v-if="auth.can('printing.manage')" :to="{ name: 'printers' }" class="p-button p-button-text p-button-secondary">
-          <i class="pi pi-cog" /> Imprimantes
-        </RouterLink>
-        <input ref="fileInput" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,.webp,.heic" hidden @change="onFiles" />
-      </div>
-    </div>
+    <PageHero title="Scans" subtitle="Documents scannés par les imprimantes, à rattacher." icon="pi pi-images">
+      <template #actions>
+        <div class="header-actions">
+          <Button label="Envoyer des fichiers" icon="pi pi-upload" severity="secondary" :loading="uploading" @click="fileInput?.click()" />
+          <Button label="Relever maintenant" icon="pi pi-refresh" severity="secondary" :loading="fetching" :disabled="!configured" @click="fetchNow" />
+          <RouterLink v-if="auth.can('printing.manage')" :to="{ name: 'printers' }" class="p-button p-button-text p-button-secondary">
+            <i class="pi pi-cog" /> Imprimantes
+          </RouterLink>
+          <input ref="fileInput" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,.webp,.heic" hidden @change="onFiles" />
+        </div>
+      </template>
+    </PageHero>
 
     <Message v-if="meta && !configured" severity="info" :closable="false">
       La réception automatique des scans n'est pas encore configurée sur le serveur (docs/DEPLOIEMENT.md, § 9 : « scan vers e-mail » ou

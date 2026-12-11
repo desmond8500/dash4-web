@@ -908,24 +908,6 @@ const moreItems = computed<MenuItem[]>(() =>
   transform: translateY(-1px);
 }
 
-.record-hero {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 1.25rem 1.5rem;
-  border-radius: 20px;
-  background:
-    radial-gradient(circle at 95% 0%, color-mix(in srgb, var(--tyto-gold) 12%, transparent), transparent 35%),
-    linear-gradient(120deg, var(--p-content-background), color-mix(in srgb, var(--p-primary-color) 6%, var(--p-content-background)));
-  border: 1px solid var(--p-content-border-color);
-}
-
-.record-hero h1 {
-  font-size: 1.75rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
 .kpi-icon {
   --accent: var(--p-primary-color);
   display: grid;

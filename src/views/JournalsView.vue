@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import ViewModeToggle from '@/components/ViewModeToggle.vue'
 import { useViewMode } from '@/composables/useViewMode'
 import { onMounted, reactive, ref, watch } from 'vue'
@@ -68,11 +69,12 @@ onMounted(load)
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Journaux d'intervention</h1>
-      <ViewModeToggle v-model="viewMode" class="view-toggle" />
-      <Button v-if="auth.can('journals.create')" label="Nouveau journal" icon="pi pi-plus" @click="createOpen = true" />
-    </div>
+    <PageHero title="Journaux d'intervention" subtitle="Rapports d'intervention avec photos, position et envoi au client." icon="pi pi-book">
+      <template #actions>
+        <ViewModeToggle v-model="viewMode" class="view-toggle" />
+        <Button v-if="auth.can('journals.create')" label="Nouveau journal" icon="pi pi-plus" @click="createOpen = true" />
+      </template>
+    </PageHero>
     <div class="filters">
       <IconField>
         <InputIcon class="pi pi-search" />

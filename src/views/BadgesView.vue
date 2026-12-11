@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
@@ -128,10 +129,11 @@ function remove(t: BadgeTemplate): void {
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Badges</h1>
-      <Button v-if="tab === 'templates' && auth.can('badges.templates')" label="Nouveau modèle" icon="pi pi-plus" @click="openCreate" />
-    </div>
+    <PageHero title="Badges" subtitle="Modèles de badge par client, impression en carte ou en planche." icon="pi pi-id-card">
+      <template #actions>
+        <Button v-if="tab === 'templates' && auth.can('badges.templates')" label="Nouveau modèle" icon="pi pi-plus" @click="openCreate" />
+      </template>
+    </PageHero>
 
     <Tabs v-model:value="tab">
       <TabList>

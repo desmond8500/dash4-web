@@ -118,7 +118,7 @@ function remove(): void {
     </div>
 
     <template v-else-if="task">
-      <RouterLink :to="{ name: 'tasks' }" class="back"><i class="pi pi-arrow-left" /> Tâches</RouterLink>
+      <section class="record-hero">
       <div class="page-header">
         <div class="title">
           <h1>{{ task!.title }}</h1>
@@ -135,6 +135,7 @@ function remove(): void {
           <Button v-if="task!.can.delete" icon="pi pi-trash" severity="danger" outlined aria-label="Supprimer" @click="remove" />
         </div>
       </div>
+      </section>
 
       <div class="layout">
         <div class="main">

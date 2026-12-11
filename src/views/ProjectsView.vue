@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
+import StatTile from '@/components/StatTile.vue'
 import ViewModeToggle from '@/components/ViewModeToggle.vue'
 import CardGrid from '@/components/CardGrid.vue'
 import { useViewMode } from '@/composables/useViewMode'
@@ -101,16 +103,38 @@ function onSaved(project: Project): void {
   void router.push({ name: 'project', params: { id: project.id } })
 }
 
-onMounted(load)
+// Chiffres de l'en-tête : un appel léger par statut (seul le total est lu)
+const stats = reactive({ in_progress: null as number | null, planned: 0, on_hold: 0, completed: 0 })
+async function loadStats(): Promise<void> {
+  const count = async (status: string) => (await api.projects.list({ status, per_page: 1, page: 1 })).meta.total
+  try {
+    const [inProgress, planned, onHold, completed] = await Promise.all([count('in_progress'), count('planned'), count('on_hold'), count('completed')])
+    Object.assign(stats, { in_progress: inProgress, planned, on_hold: onHold, completed })
+  } catch {
+    // chiffres facultatifs : la liste reste utilisable
+  }
+}
+
+onMounted(() => {
+  void load()
+  void loadStats()
+})
 </script>
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Projets</h1>
-      <ViewModeToggle v-model="viewMode" class="view-toggle" />
-      <Button v-if="auth.can('projects.create')" label="Nouveau projet" icon="pi pi-plus" @click="dialogOpen = true" />
-    </div>
+    <PageHero title="Projets" subtitle="De la demande à la réception : suivez vos projets et vos chantiers." icon="pi pi-briefcase" illustration="site">
+      <template #actions>
+        <ViewModeToggle v-model="viewMode" class="view-toggle" />
+        <Button v-if="auth.can('projects.create')" label="Nouveau projet" icon="pi pi-plus" @click="dialogOpen = true" />
+      </template>
+      <template v-if="stats.in_progress !== null" #stats>
+        <StatTile :value="stats.in_progress" label="En cours" icon="pi pi-play-circle" clickable :active="filters.scope === 'active'" @click="filters.scope = 'active'" />
+        <StatTile :value="stats.planned" label="À venir" icon="pi pi-calendar" tone="blue" />
+        <StatTile :value="stats.on_hold" label="En pause" icon="pi pi-pause-circle" :tone="stats.on_hold ? 'orange' : 'green'" />
+        <StatTile :value="stats.completed" label="Terminés" icon="pi pi-check-circle" tone="purple" clickable :active="filters.scope === 'completed'" @click="filters.scope = 'completed'" />
+      </template>
+    </PageHero>
 
     <div class="filters">
       <SelectButton v-model="filters.scope" :options="scopes" option-label="label" option-value="value" :allow-empty="false" />

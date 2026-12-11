@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
@@ -153,13 +154,14 @@ const clientName = (t: Task) => t.client?.name ?? t.project?.client?.name ?? nul
 
 <template>
   <div class="page planning">
-    <div class="page-header">
-      <h1>Planning</h1>
-      <div class="actions">
-        <label v-if="auth.can('tasks.view')" class="switch"><ToggleSwitch v-model="onlyMine" /> Seulement moi</label>
-        <Button v-if="auth.can('tasks.create')" label="Nouvelle tâche" icon="pi pi-plus" @click="create(null, null)" />
-      </div>
-    </div>
+    <PageHero title="Planning" subtitle="La semaine de chacun, par personne et par jour." icon="pi pi-calendar">
+      <template #actions>
+        <div class="actions">
+          <label v-if="auth.can('tasks.view')" class="switch"><ToggleSwitch v-model="onlyMine" /> Seulement moi</label>
+          <Button v-if="auth.can('tasks.create')" label="Nouvelle tâche" icon="pi pi-plus" @click="create(null, null)" />
+        </div>
+      </template>
+    </PageHero>
 
     <!-- Semaine affichée et chiffres clés -->
     <div class="toolbar">

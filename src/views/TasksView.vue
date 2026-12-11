@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import ViewModeToggle from '@/components/ViewModeToggle.vue'
 import { useViewMode } from '@/composables/useViewMode'
 import { onMounted, reactive, ref, watch } from 'vue'
@@ -79,14 +80,15 @@ onMounted(() => {
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Tâches</h1>
-      <ViewModeToggle v-model="viewMode" class="view-toggle" />
-      <div class="actions">
-        <Button label="Planning" icon="pi pi-calendar" severity="secondary" @click="router.push({ name: 'planning' })" />
-        <Button v-if="auth.can('tasks.create')" label="Nouvelle tâche" icon="pi pi-plus" @click="createOpen = true" />
-      </div>
-    </div>
+    <PageHero title="Tâches" subtitle="Les tâches de l'équipe, leurs échéances et leurs responsables." icon="pi pi-check-square">
+      <template #actions>
+        <ViewModeToggle v-model="viewMode" class="view-toggle" />
+        <div class="actions">
+          <Button label="Planning" icon="pi pi-calendar" severity="secondary" @click="router.push({ name: 'planning' })" />
+          <Button v-if="auth.can('tasks.create')" label="Nouvelle tâche" icon="pi pi-plus" @click="createOpen = true" />
+        </div>
+      </template>
+    </PageHero>
 
     <div v-if="summary" class="kpis">
       <button type="button" class="kpi" @click="filters.scope = 'mine'"><span class="muted">Mes tâches ouvertes</span><strong>{{ summary.mine_open }}</strong><small class="muted">dont {{ summary.mine_today }} aujourd'hui</small></button>

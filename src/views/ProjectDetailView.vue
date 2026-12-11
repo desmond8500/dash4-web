@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProgressRing from '@/components/ProgressRing.vue'
 import { openFile } from '@/utils/files'
 import MarkdownView from '@/components/MarkdownView.vue'
 import { computed, reactive, ref, watch } from 'vue'
@@ -280,8 +281,7 @@ const shownJournals = computed(() => searchOnly(journals.value, search.journals,
     </div>
 
     <template v-else-if="project">
-      <RouterLink :to="{ name: 'projects' }" class="back"><i class="pi pi-arrow-left" /> Projets</RouterLink>
-
+      <section class="record-hero">
       <div class="page-header">
         <div class="title">
           <!-- Avec une photo, elle remplace les initiales / le logo dans l'en-tête (le logo se change depuis le menu ⋮) -->
@@ -317,6 +317,7 @@ const shownJournals = computed(() => searchOnly(journals.value, search.journals,
           <Tag :value="project.status.label" :severity="projectStatusSeverity(project.status.value)" />
         </div>
         <div class="actions">
+          <ProgressRing v-if="canSeeSite && site" :value="site.progress" label="Avancement" :size="64" class="hero-ring" />
           <Button
             v-if="canUpdate"
             :icon="project.is_favorite ? 'pi pi-star-fill' : 'pi pi-star'"
@@ -358,6 +359,7 @@ const shownJournals = computed(() => searchOnly(journals.value, search.journals,
         class="more"
         @click="descriptionOpen = !descriptionOpen"
       />
+      </section>
 
       <Tabs v-model:value="tab">
         <TabList>

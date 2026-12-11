@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import { searchOnly } from '@/utils/listSearch'
 import ListSearch from '@/components/ListSearch.vue'
 import { markdownToText } from '@dash4/shared'
@@ -149,10 +150,11 @@ function removeRequest(r: TechAccessRequest): void {
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Espace technicien</h1>
-      <Button v-if="auth.can('tech_shares.create')" label="Nouvelle information" icon="pi pi-plus" @click="openShare(null)" />
-    </div>
+    <PageHero title="Espace technicien" subtitle="Informations temporaires et demandes d'accès des techniciens." icon="pi pi-key">
+      <template #actions>
+        <Button v-if="auth.can('tech_shares.create')" label="Nouvelle information" icon="pi pi-plus" @click="openShare(null)" />
+      </template>
+    </PageHero>
     <p class="muted intro">Codes d'accès, matériel, consignes : visibles par les destinataires sur l'application mobile jusqu'à leur expiration, puis effacés.</p>
 
     <Tabs v-model:value="tab">
