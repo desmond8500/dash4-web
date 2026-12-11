@@ -1,6 +1,6 @@
 {
   "name": "dash4-web",
-  "version": "0.26.1",
+  "version": "0.27.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@dash4/shared": "github:desmond8500/dash4-shared#main",
+    "@fontsource-variable/montserrat": "^5.3.1",
     "@primeuix/themes": "^2.0.3",
     "pdfjs-dist": "^5.4.54",
     "photoswipe": "^5.4.4",

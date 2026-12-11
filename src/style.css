@@ -1,6 +1,72 @@
 :root {
-  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Montserrat Variable', Montserrat, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color-scheme: light dark;
+
+  /* Charte TYTO : or de la marque, et couleurs du menu latéral (thème Mineral par défaut) */
+  --tyto-gold: #c9a227;
+  --tyto-gold-hover: #d8b136;
+  --tyto-gold-contrast: #1d1b18;
+  --tyto-gold-text: #86641a; /* or lisible sur fond clair (5,6:1) */
+  --sidebar-bg: #0d3f2a;
+  --sidebar-bg-end: #0a3222;
+  --sidebar-text: #e8f3ed;
+  --sidebar-muted: #a8c6b6;
+  --sidebar-hover: rgba(255, 255, 255, 0.08);
+  --sidebar-active-bg: #1a7c4a;
+  --sidebar-active-text: #ffffff;
+  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-badge-bg: #c9a227;
+  --sidebar-badge-text: #1d1b18;
+}
+
+/* Thème Paper : menu clair, blancs cassés */
+html.theme-paper:not(.app-dark) {
+  --sidebar-bg: #ece6d9;
+  --sidebar-bg-end: #e6dfd0;
+  --sidebar-text: #3f3b35;
+  --sidebar-muted: #6a645b;
+  --sidebar-hover: rgba(63, 59, 53, 0.07);
+  --sidebar-active-bg: #146a3f;
+  --sidebar-active-text: #ffffff;
+  --sidebar-border: rgba(63, 59, 53, 0.12);
+}
+
+/* Thème sombre */
+html.app-dark {
+  --tyto-gold-text: #e4c65a;
+  --sidebar-bg: #101815;
+  --sidebar-bg-end: #0b120f;
+  --sidebar-text: #dfe5e2;
+  --sidebar-muted: #9eaaa4;
+  --sidebar-hover: rgba(255, 255, 255, 0.06);
+  --sidebar-active-bg: #146a3f;
+  --sidebar-active-text: #ffffff;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Bouton doré (marque) : « + Demande » et mises en avant */
+.p-button.btn-gold {
+  background: var(--tyto-gold);
+  border-color: var(--tyto-gold);
+  color: var(--tyto-gold-contrast);
+  font-weight: 700;
+}
+
+.p-button.btn-gold .p-button-label {
+  font-weight: 700;
+}
+
+.p-button.btn-gold:not(:disabled):hover {
+  background: var(--tyto-gold-hover);
+  border-color: var(--tyto-gold-hover);
+  color: var(--tyto-gold-contrast);
 }
 
 * {
@@ -40,8 +106,8 @@ a {
 
 .page-header h1 {
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 600;
+  font-size: 1.625rem;
+  font-weight: 700;
 }
 
 .muted {
@@ -450,4 +516,32 @@ body.no-scroll {
 .p-menu .danger-item .p-menu-item-label,
 .p-menu .danger-item .p-menu-item-icon {
   color: var(--p-red-500);
+}
+
+/* Cartes TYTO : coins plus ronds, bord léger, ombre douce */
+.p-card {
+  border-radius: 14px;
+  border: 1px solid var(--p-content-border-color);
+  box-shadow:
+    0 1px 2px rgba(13, 40, 28, 0.05),
+    0 6px 18px rgba(13, 40, 28, 0.05);
+}
+
+.app-dark .p-card {
+  box-shadow: none;
+}
+
+.p-card .p-card-title {
+  font-weight: 700;
+}
+
+/* Menu en tiroir (petits écrans) : mêmes couleurs que le menu latéral */
+.p-drawer.tyto-drawer {
+  background: linear-gradient(180deg, var(--sidebar-bg), var(--sidebar-bg-end));
+  color: var(--sidebar-text);
+  border: none;
+}
+
+.p-drawer.tyto-drawer .p-drawer-close-button {
+  color: var(--sidebar-text);
 }

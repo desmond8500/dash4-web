@@ -2,18 +2,61 @@ import { definePreset } from '@primeuix/themes'
 import Aura from '@primeuix/themes/aura'
 
 /**
- * Thème clair « papier » : moins d'éblouissement en pleine lumière.
- * - Plus de blanc pur : cartes et champs en blanc cassé chaud, fond de page un ton plus soutenu,
- *   pour que les blocs restent bien séparés sans reflet.
- * - Gris chauds (légèrement beiges) au lieu des gris bleutés d'Aura, plus doux pour les yeux.
- * - Texte plus foncé (contraste 10:1) et texte secondaire relevé (7:1), lisibles même sous un soleil vif ;
- *   indications des champs à 4,7:1.
- * - Couleur principale plus profonde (vert 700 au lieu de 500) : moins « fluo », et le texte blanc
- *   des boutons passe de 2,5:1 à 5,5:1 ; liens à 5,3:1.
- * Le thème sombre n'est pas modifié.
+ * Thèmes TYTO (charte TYTO Services : vert pour l'interface, or pour la marque, police Montserrat).
+ * - Mineral (clair, par défaut) : cartes blanches sur un fond gris-vert très léger, menu vert foncé.
+ * - Paper (clair) : blancs cassés et gris chauds, moins d'éblouissement en pleine lumière.
+ * - Sombre : gris verts très foncés.
+ * Mineral et Paper ne diffèrent que par leurs gris (`surface`), changés à la volée par `applyLightStyle`.
+ * Texte à 10:1, texte secondaire à 7:1, blanc sur le vert des boutons à plus de 6:1.
  */
 
-/** Gris chauds du thème clair (0 = cartes et champs, 50 = fond de page). */
+/** Vert TYTO (boutons, liens, sélection). */
+export const tytoGreen = {
+  50: '#effaf3',
+  100: '#d8f2e1',
+  200: '#b3e4c6',
+  300: '#80cfa2',
+  400: '#4bb37a',
+  500: '#27975c',
+  600: '#1a7c4a',
+  700: '#146a3f',
+  800: '#125535',
+  900: '#10462d',
+  950: '#072818',
+}
+
+/** Or de la charte TYTO (#C9A227) : marque et mises en avant. */
+export const tytoGold = {
+  50: '#fcf8ea',
+  100: '#f7eecb',
+  200: '#efdc95',
+  300: '#e4c65a',
+  400: '#d8b136',
+  500: '#c9a227',
+  600: '#a9831c',
+  700: '#86641a',
+  800: '#6f521c',
+  900: '#5e451c',
+  950: '#36250c',
+}
+
+/** Gris du thème Mineral (0 = cartes et champs, 50 = fond de page). */
+export const mineralSurface = {
+  0: '#ffffff',
+  50: '#f3f6f4',
+  100: '#e8edea',
+  200: '#d8dfdb',
+  300: '#c0c9c4',
+  400: '#96a29c',
+  500: '#68756f',
+  600: '#4f5b56',
+  700: '#36403c',
+  800: '#242c29',
+  900: '#171e1b',
+  950: '#0d1311',
+}
+
+/** Gris chauds du thème Paper (0 = cartes et champs, 50 = fond de page). */
 export const lightSurface = {
   0: '#fbfaf7',
   50: '#f3f1ec',
@@ -28,12 +71,34 @@ export const lightSurface = {
   900: '#1d1b18',
   950: '#121110',
 }
+export const paperSurface = lightSurface
+
+/** Gris verts du thème sombre (900 = cartes, 950 = fond de page). */
+export const darkSurface = {
+  0: '#ffffff',
+  50: '#f1f4f2',
+  100: '#dfe5e2',
+  200: '#c2ccc7',
+  300: '#9eaaa4',
+  400: '#7d8a84',
+  500: '#5e6b66',
+  600: '#44514c',
+  700: '#2f3a36',
+  800: '#212b27',
+  900: '#161e1b',
+  950: '#0d1311',
+}
 
 export const Dash4Preset = definePreset(Aura, {
+  primitive: {
+    tyto: tytoGreen,
+    gold: tytoGold,
+  },
   semantic: {
+    primary: tytoGreen,
     colorScheme: {
       light: {
-        surface: lightSurface,
+        surface: mineralSurface,
         primary: {
           color: '{primary.700}',
           contrastColor: '#ffffff',
@@ -64,6 +129,21 @@ export const Dash4Preset = definePreset(Aura, {
           background: '{surface.0}',
           hoverBackground: '{surface.100}',
           borderColor: '{surface.200}',
+        },
+      },
+      dark: {
+        surface: darkSurface,
+        primary: {
+          color: '{primary.400}',
+          contrastColor: '{surface.950}',
+          hoverColor: '{primary.300}',
+          activeColor: '{primary.200}',
+        },
+        highlight: {
+          background: 'color-mix(in srgb, {primary.400}, transparent 84%)',
+          focusBackground: 'color-mix(in srgb, {primary.400}, transparent 76%)',
+          color: '{primary.200}',
+          focusColor: '{primary.100}',
         },
       },
     },

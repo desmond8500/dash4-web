@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lightSurface } from '../src/theme/preset'
+import { darkSurface, lightSurface, mineralSurface, tytoGold, tytoGreen } from '../src/theme/preset'
 
 /** Rapport de contraste WCAG entre deux couleurs #rrggbb. */
 function contrast(a: string, b: string): number {
@@ -13,7 +13,7 @@ function contrast(a: string, b: string): number {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
 }
 
-describe('thème clair', () => {
+describe('thème Paper', () => {
   it("n'utilise plus de blanc pur pour les cartes ni le fond", () => {
     expect(lightSurface[0].toLowerCase()).not.toBe('#ffffff')
     expect(contrast('#ffffff', lightSurface[0])).toBeGreaterThan(1.03)
@@ -25,6 +25,31 @@ describe('thème clair', () => {
     expect(contrast(lightSurface[700], lightSurface[50])).toBeGreaterThanOrEqual(7)
     expect(contrast(lightSurface[600], lightSurface[50])).toBeGreaterThanOrEqual(4.5) // texte secondaire
     expect(contrast(lightSurface[500], lightSurface[0])).toBeGreaterThanOrEqual(4.5) // indications des champs
-    expect(contrast('#ffffff', '#047857')).toBeGreaterThanOrEqual(4.5) // boutons : blanc sur vert 700 (Aura)
+    expect(contrast('#ffffff', tytoGreen[700])).toBeGreaterThanOrEqual(4.5) // boutons : blanc sur vert TYTO 700
+  })
+})
+
+describe('thème Mineral', () => {
+  it('sépare les cartes du fond et garde un texte lisible', () => {
+    expect(contrast(mineralSurface[0], mineralSurface[50])).toBeGreaterThan(1.05)
+    expect(contrast(mineralSurface[700], mineralSurface[0])).toBeGreaterThanOrEqual(7)
+    expect(contrast(mineralSurface[600], mineralSurface[50])).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(mineralSurface[500], mineralSurface[0])).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('thème sombre et couleurs TYTO', () => {
+  it('garde un texte lisible sur les cartes sombres', () => {
+    expect(contrast(darkSurface[0], darkSurface[900])).toBeGreaterThanOrEqual(7)
+    expect(contrast(tytoGreen[400], darkSurface[900])).toBeGreaterThanOrEqual(4.5) // liens et boutons
+  })
+
+  it("rend lisibles le bouton doré et le menu vert foncé", () => {
+    expect(contrast('#1d1b18', tytoGold[500])).toBeGreaterThanOrEqual(4.5) // texte du bouton « Demande »
+    expect(contrast('#e8f3ed', '#0d3f2a')).toBeGreaterThanOrEqual(7) // texte du menu (Mineral)
+    expect(contrast('#a8c6b6', '#0d3f2a')).toBeGreaterThanOrEqual(4.5) // titres des menus
+    expect(contrast('#ffffff', '#1a7c4a')).toBeGreaterThanOrEqual(4.5) // entrée active
+    expect(contrast('#6a645b', '#ece6d9')).toBeGreaterThanOrEqual(4.5) // titres des menus (Paper)
+    expect(contrast('#86641a', '#ffffff')).toBeGreaterThanOrEqual(4.5) // or lisible sur blanc
   })
 })

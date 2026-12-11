@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { openFile } from '@/utils/files'
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Card from 'primevue/card'
@@ -11,14 +11,14 @@ import Select from 'primevue/select'
 import ToggleSwitch from 'primevue/toggleswitch'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
-import { ApiError, NOTIFICATION_CATEGORIES, THEMES } from '@dash4/shared'
+import { ApiError, NOTIFICATION_CATEGORIES } from '@dash4/shared'
 import type { Cv, NotificationCategory, Theme } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { initials, nextCvName } from '@/utils/cv'
 import { formatDate } from '@/utils/projects'
 import EmailSignaturesPanel from '@/components/EmailSignaturesPanel.vue'
-import { applyTheme } from '@/utils/theme'
+import { applyLightStyle, applyTheme, resolveChoice, storedLightStyle, THEME_CHOICES, themeChoice, type ThemeChoice } from '@/utils/theme'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -86,7 +86,13 @@ async function changePassword(): Promise<void> {
 }
 
 // Préférences : enregistrées dès qu'on les change
-async function setTheme(theme: Theme): Promise<void> {
+// Thème : Mineral ou Paper (style clair gardé sur ce navigateur), Sombre, ou comme l'appareil
+const lightStyle = ref(storedLightStyle())
+const currentTheme = computed(() => themeChoice(auth.user?.preferences?.theme ?? 'system', lightStyle.value))
+async function setTheme(choice: ThemeChoice): Promise<void> {
+  const { theme, style } = resolveChoice(choice, lightStyle.value)
+  lightStyle.value = style
+  applyLightStyle(style)
   applyTheme(theme)
   await savePreferences({ theme })
 }
@@ -187,7 +193,7 @@ function remove(cv: Cv): void {
         <div class="prefs">
           <label class="pref-theme">
             Thème
-            <Select :model-value="auth.user.preferences.theme" :options="THEMES" option-label="label" option-value="value" @update:model-value="setTheme" />
+            <Select :model-value="currentTheme" :options="THEME_CHOICES" option-label="label" option-value="value" @update:model-value="setTheme" />
           </label>
           <div>
             <p class="muted small">Notifications reçues (les alertes de sécurité restent toujours actives) :</p>

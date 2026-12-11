@@ -11,7 +11,8 @@ import SidebarNav from '@/components/SidebarNav.vue'
 import { useClientRequestsStore } from '@/stores/clientRequests'
 import { useMessagingStore } from '@/stores/messaging'
 import { api } from '@/services/api'
-import { applyTheme, storedTheme, toggledTheme } from '@/utils/theme'
+import { applyLightStyle, applyTheme, resolveChoice, storedLightStyle, storedTheme, THEME_CHOICES, themeChoice, type ThemeChoice } from '@/utils/theme'
+import TytoLogo from '@/components/TytoLogo.vue'
 import { useToast } from 'primevue/usetoast'
 import NotificationBell from '@/components/NotificationBell.vue'
 import ClientRequestDialog from '@/components/ClientRequestDialog.vue'
@@ -58,20 +59,38 @@ const initials = computed(() =>
   auth.user ? `${auth.user.firstname[0] ?? ''}${auth.user.lastname[0] ?? ''}`.toUpperCase() : '',
 )
 
-const userMenuItems = [
+const lightStyle = ref(storedLightStyle())
+const currentChoice = computed(() => themeChoice(auth.user?.preferences?.theme ?? storedTheme(), lightStyle.value))
+
+const userMenuItems = computed(() => [
   { label: 'Mon profil', icon: 'pi pi-user', command: () => router.push({ name: 'profile' }) },
-  { label: 'Thème clair / sombre', icon: 'pi pi-moon', command: () => toggleDark() },
+  { separator: true },
+  {
+    label: 'Thème',
+    items: THEME_CHOICES.map((c) => ({
+      label: c.label,
+      icon: currentChoice.value === c.value ? 'pi pi-check' : c.icon,
+      command: () => chooseTheme(c.value),
+    })),
+  },
   { separator: true },
   { label: 'Se déconnecter', icon: 'pi pi-sign-out', command: () => logout() },
-]
+])
 
-/** Bascule clair / sombre, enregistrée dans les préférences du compte. */
-function toggleDark(): void {
-  const theme = toggledTheme(auth.user?.preferences?.theme ?? storedTheme())
+/**
+ * Thème choisi : clair / sombre / appareil enregistré dans les préférences du compte,
+ * style clair (Mineral ou Paper) gardé sur ce navigateur.
+ */
+function chooseTheme(choice: ThemeChoice): void {
+  const { theme, style } = resolveChoice(choice, lightStyle.value)
+  lightStyle.value = style
+  applyLightStyle(style)
   applyTheme(theme)
   if (auth.user?.preferences) auth.user.preferences.theme = theme
   void api.profile.update({ preferences: { theme } }).catch(() => undefined)
 }
+
+const userRole = computed(() => auth.user?.job_title || auth.user?.roles?.[0]?.label || '')
 
 async function logout(): Promise<void> {
   requests.stop()
@@ -99,24 +118,45 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
   <div class="layout">
     <aside class="sidebar" :class="{ collapsed: sidebarCollapsed }">
       <div class="brand-row">
-        <RouterLink to="/" class="brand">{{ sidebarCollapsed ? 'D4' : 'Dash4' }}</RouterLink>
+        <RouterLink to="/" class="brand" aria-label="TYTO — tableau de bord">
+          <TytoLogo :variant="sidebarCollapsed ? 'emblem' : 'wordmark'" subtitle="Dash4 · ERP" />
+        </RouterLink>
         <Button
           class="sidebar-toggle"
           :icon="sidebarCollapsed ? 'pi pi-angle-double-right' : 'pi pi-angle-double-left'"
           text
           rounded
           size="small"
-          severity="secondary"
           :aria-label="sidebarCollapsed ? 'Déplier le menu' : 'Réduire le menu'"
           :aria-expanded="!sidebarCollapsed"
           :title="sidebarCollapsed ? 'Déplier le menu' : 'Réduire le menu'"
           @click="toggleSidebar"
         />
       </div>
-      <SidebarNav :nodes="nodes" :collapsed="sidebarCollapsed" :badge-for="badgeFor" />
+      <div class="sidebar-scroll">
+        <SidebarNav :nodes="nodes" :collapsed="sidebarCollapsed" :badge-for="badgeFor" />
+      </div>
+      <div class="sidebar-foot">
+        <RouterLink :to="{ name: 'profile' }" class="foot-link" :title="sidebarCollapsed ? 'Mon profil' : undefined">
+          <i class="pi pi-user" />
+          <span v-if="!sidebarCollapsed">Mon profil</span>
+        </RouterLink>
+        <Button
+          v-if="auth.can('client_requests.create')"
+          class="btn-gold foot-request"
+          :label="sidebarCollapsed ? undefined : 'Demande'"
+          icon="pi pi-plus"
+          :aria-label="sidebarCollapsed ? 'Noter une demande client' : undefined"
+          title="Noter une demande client (raccourci : N)"
+          @click="requests.openQuick()"
+        />
+      </div>
     </aside>
 
-    <Drawer v-model:visible="mobileMenuOpen" header="Dash4">
+    <Drawer v-model:visible="mobileMenuOpen" class="tyto-drawer">
+      <template #header>
+        <TytoLogo subtitle="Dash4 · ERP" />
+      </template>
       <SidebarNav :nodes="nodes" :badge-for="badgeFor" @navigate="mobileMenuOpen = false" />
     </Drawer>
 
@@ -133,6 +173,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
         <span class="spacer" />
         <Button
           v-if="auth.can('client_requests.create')"
+          class="btn-gold topbar-request"
           label="Demande"
           icon="pi pi-plus"
           size="small"
@@ -140,9 +181,13 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
           @click="requests.openQuick()"
         />
         <NotificationBell />
-        <button type="button" class="user-button" @click="userMenu?.toggle($event)">
-          <Avatar :label="initials" shape="circle" />
-          <span class="user-name">{{ auth.user?.full_name }}</span>
+        <button type="button" class="user-button" aria-haspopup="true" @click="userMenu?.toggle($event)">
+          <Avatar v-if="auth.user?.avatar_url" :image="auth.user.avatar_url" shape="circle" class="user-avatar" />
+          <Avatar v-else :label="initials" shape="circle" class="user-avatar" />
+          <span class="user-id">
+            <span class="user-name">{{ auth.user?.full_name }}</span>
+            <span v-if="userRole" class="user-role">{{ userRole }}</span>
+          </span>
           <i class="pi pi-angle-down" />
         </button>
         <Menu ref="userMenu" :model="userMenuItems" popup />
@@ -169,22 +214,24 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
   min-height: 100vh;
 }
 
+/* Menu latéral TYTO : vert foncé (Mineral), beige (Paper) ou presque noir (Sombre) */
 .sidebar {
-  width: 240px;
+  width: 256px;
   flex-shrink: 0;
   position: sticky;
   top: 0;
   height: 100vh;
-  overflow-y: auto;
-  padding: 1.25rem 0.75rem;
-  background: var(--p-content-background);
-  border-right: 1px solid var(--p-content-border-color);
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 0.75rem 1rem;
+  background: linear-gradient(180deg, var(--sidebar-bg), var(--sidebar-bg-end));
+  color: var(--sidebar-text);
   transition: width 0.15s ease;
 }
 
 .sidebar.collapsed {
-  width: 68px;
-  padding: 1.25rem 0.5rem;
+  width: 72px;
+  padding: 1.25rem 0.5rem 1rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -198,29 +245,84 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
   align-items: center;
   justify-content: space-between;
   gap: 0.25rem;
-  padding: 0 0.75rem 1.25rem;
+  padding: 0 0.5rem 1.25rem;
 }
 
 .sidebar.collapsed .brand-row {
   flex-direction: column;
   gap: 0.5rem;
-  padding: 0 0 1.25rem;
+  padding: 0 0 1rem;
 }
 
 .brand {
-  display: block;
-  font-size: 1.375rem;
-  font-weight: 700;
-  color: var(--p-primary-color);
+  color: var(--sidebar-text);
   text-decoration: none;
+  border-radius: 8px;
 }
 
-.sidebar.collapsed .brand {
-  font-size: 1.125rem;
+.brand:focus-visible {
+  outline: 2px solid var(--tyto-gold);
+  outline-offset: 4px;
 }
 
 .sidebar-toggle {
   flex-shrink: 0;
+  color: var(--sidebar-muted);
+}
+
+.sidebar-toggle:hover {
+  background: var(--sidebar-hover);
+  color: var(--sidebar-text);
+}
+
+.sidebar-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 -0.25rem;
+  padding: 0 0.25rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sidebar-border) transparent;
+}
+
+.sidebar-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--sidebar-border);
+}
+
+.foot-link {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  color: var(--sidebar-text);
+  text-decoration: none;
+}
+
+.collapsed .foot-link {
+  justify-content: center;
+}
+
+.foot-link:hover {
+  background: var(--sidebar-hover);
+}
+
+.foot-link:focus-visible {
+  outline: 2px solid var(--tyto-gold);
+  outline-offset: -2px;
+}
+
+.foot-request {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 12px;
+  font-size: 1rem;
 }
 
 .main {
@@ -231,13 +333,18 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 }
 
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1.25rem;
+  gap: 0.75rem;
+  min-height: 64px;
+  padding: 0.5rem 1.5rem;
   background: var(--p-content-background);
   border-bottom: 1px solid var(--p-content-border-color);
 }
+
 
 .spacer {
   flex: 1;
@@ -247,21 +354,48 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
   display: none;
 }
 
+/* Le bouton « Demande » est dans le menu latéral ; en haut seulement quand le menu est caché */
+.topbar-request {
+  display: none;
+}
+
 .user-button {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.6rem;
   padding: 0.25rem 0.5rem;
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
   background: none;
   color: inherit;
   font: inherit;
   cursor: pointer;
+  text-align: left;
 }
 
 .user-button:hover {
   background: var(--p-content-hover-background);
+}
+
+.user-avatar {
+  background: var(--p-primary-color);
+  color: var(--p-primary-contrast-color);
+  font-weight: 700;
+}
+
+.user-id {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.user-name {
+  font-weight: 600;
+}
+
+.user-role {
+  font-size: 0.8rem;
+  color: var(--p-text-muted-color);
 }
 
 .content {
@@ -273,12 +407,17 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
     display: none;
   }
 
-  .menu-button {
+  .menu-button,
+  .topbar-request {
     display: inline-flex;
   }
 
-  .user-name {
+  .user-id {
     display: none;
+  }
+
+  .topbar {
+    padding: 0.5rem 1rem;
   }
 
   .content {

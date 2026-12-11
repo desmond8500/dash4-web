@@ -142,6 +142,7 @@ function go(to: string): void {
 </template>
 
 <style scoped>
+/* Couleurs du menu : variables --sidebar-* de style.css (selon le thème) */
 .sidebar-nav {
   display: flex;
   flex-direction: column;
@@ -153,12 +154,14 @@ function go(to: string): void {
   align-items: center;
   gap: 0.75rem;
   width: 100%;
-  padding: 0.6rem 0.75rem;
+  min-height: 42px;
+  padding: 0.55rem 0.75rem;
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
   background: none;
-  color: var(--p-text-color);
+  color: var(--sidebar-text);
   font: inherit;
+  font-weight: 500;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -166,23 +169,48 @@ function go(to: string): void {
 }
 
 .nav-link:hover {
-  background: var(--p-content-hover-background);
+  background: var(--sidebar-hover);
+}
+
+.nav-link:focus-visible {
+  outline: 2px solid var(--tyto-gold);
+  outline-offset: -2px;
 }
 
 .nav-link.active {
-  background: var(--p-highlight-background);
-  color: var(--p-highlight-color);
-  font-weight: 600;
+  background: var(--sidebar-active-bg);
+  color: var(--sidebar-active-text);
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+/* Titre d'un menu : petites capitales, comme dans les maquettes TYTO */
+.group {
+  margin-top: 0.5rem;
+}
+
+.group > .group-head {
+  min-height: 34px;
+  padding: 0.4rem 0.75rem;
+  color: var(--sidebar-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.group > .group-head > i:first-child {
+  display: none;
 }
 
 .group-head.has-active {
-  font-weight: 600;
+  color: var(--sidebar-text);
 }
 
 .chevron {
   margin-left: auto;
-  font-size: 0.8rem;
-  color: var(--p-text-muted-color);
+  font-size: 0.75rem;
+  color: var(--sidebar-muted);
 }
 
 .nav-badge + .chevron {
@@ -193,29 +221,28 @@ function go(to: string): void {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin: 2px 0 6px 1.1rem;
-  padding-left: 0.5rem;
-  border-left: 1px solid var(--p-content-border-color);
+  margin: 2px 0 4px;
 }
 
 .child {
-  padding: 0.45rem 0.6rem;
   font-size: 0.925rem;
 }
 
 .child i {
-  font-size: 0.9rem;
+  font-size: 0.95rem;
+  width: 1.1rem;
+  text-align: center;
 }
 
 .nav-badge {
   margin-left: auto;
-  min-width: 1.4rem;
-  padding: 0 0.4rem;
+  min-width: 1.5rem;
+  padding: 0.05rem 0.45rem;
   border-radius: 999px;
-  background: var(--p-primary-color);
-  color: var(--p-primary-contrast-color);
+  background: var(--sidebar-badge-bg);
+  color: var(--sidebar-badge-text);
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 700;
   text-align: center;
 }
 
@@ -237,6 +264,6 @@ function go(to: string): void {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--p-primary-color);
+  background: var(--tyto-gold);
 }
 </style>

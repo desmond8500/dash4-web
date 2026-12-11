@@ -7,6 +7,7 @@ import Button from 'primevue/button'
 import Message from 'primevue/message'
 import { ApiError } from '@dash4/shared'
 import { useAuthStore } from '@/stores/auth'
+import TytoLogo from '@/components/TytoLogo.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -34,9 +35,14 @@ async function submit(): Promise<void> {
 
 <template>
   <div class="login">
+    <section class="brand-panel" aria-hidden="true">
+      <TytoLogo variant="full" />
+      <p class="motto">Proximité · Qualité · Confiance</p>
+      <p class="tagline">Votre partenaire de confiance, au quotidien.</p>
+    </section>
     <form class="card" @submit.prevent="submit">
-      <h1>Dash4</h1>
-      <p class="muted">Connectez-vous pour continuer.</p>
+      <h1>Connexion à Dash4</h1>
+      <p class="muted">L'ERP opérationnel de TYTO Services.</p>
 
       <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
 
@@ -69,25 +75,60 @@ async function submit(): Promise<void> {
 .login {
   min-height: 100vh;
   display: grid;
-  place-items: center;
-  padding: 1rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+/* Panneau de marque : vert foncé de la charte, logo doré */
+.brand-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  padding: 2rem;
+  background:
+    radial-gradient(circle at 20% 15%, rgba(201, 162, 39, 0.16), transparent 45%),
+    linear-gradient(160deg, var(--sidebar-bg), var(--sidebar-bg-end));
+  color: var(--sidebar-text);
+  text-align: center;
+}
+
+.brand-panel {
+  --tyto-gold-text: var(--tyto-gold);
+}
+
+.motto {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.tagline {
+  margin: 0;
+  max-width: 22rem;
+  color: var(--sidebar-muted);
 }
 
 .card {
-  width: 100%;
-  max-width: 380px;
+  align-self: center;
+  justify-self: center;
+  width: calc(100% - 2rem);
+  max-width: 400px;
   display: flex;
   flex-direction: column;
   gap: 1rem;
   padding: 2rem;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--p-content-background);
   border: 1px solid var(--p-content-border-color);
+  box-shadow: 0 10px 30px rgba(13, 40, 28, 0.08);
 }
 
 h1 {
   margin: 0;
-  color: var(--p-primary-color);
+  font-size: 1.5rem;
 }
 
 p {
@@ -97,5 +138,24 @@ p {
 .forgot {
   text-align: center;
   font-size: 0.9rem;
+}
+
+@media (max-width: 800px) {
+  .login {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .brand-panel {
+    padding: 1.5rem 1rem;
+  }
+
+  .tagline {
+    display: none;
+  }
+
+  .card {
+    margin: 1.5rem 0;
+  }
 }
 </style>
