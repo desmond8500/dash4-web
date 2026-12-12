@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
@@ -63,10 +64,11 @@ function create(): void {
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Visites de chantier</h1>
-      <Button v-if="auth.can('site_surveys.create')" label="Nouvelle visite" icon="pi pi-plus" @click="create" />
-    </div>
+    <PageHero title="Visites de chantier" subtitle="Relevés sur place avant le devis : besoins, photos, mesures." icon="pi pi-map">
+      <template #actions>
+        <Button v-if="auth.can('site_surveys.create')" label="Nouvelle visite" icon="pi pi-plus" @click="create" />
+      </template>
+    </PageHero>
     <Message v-if="unreachable" severity="warn" :closable="false" class="msg">
       Pas de connexion : seules les visites gardées sur cet appareil s'affichent. Elles seront envoyées au retour du réseau.
     </Message>

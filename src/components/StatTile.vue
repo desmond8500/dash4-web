@@ -29,7 +29,7 @@ const emit = defineEmits<{ click: [] }>()
   >
     <span v-if="props.icon" class="stat-icon" aria-hidden="true"><i :class="props.icon" /></span>
     <span class="stat-text">
-      <span class="stat-value">{{ props.value }}</span>
+      <span class="stat-value" :class="{ long: String(props.value).length > 8 }">{{ props.value }}</span>
       <span class="stat-label">{{ props.label }}</span>
       <span v-if="props.hint" class="stat-hint">{{ props.hint }}</span>
     </span>
@@ -39,6 +39,7 @@ const emit = defineEmits<{ click: [] }>()
 <style scoped>
 .stat {
   --accent: var(--p-primary-color);
+  container-type: inline-size;
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -141,7 +142,13 @@ const emit = defineEmits<{ click: [] }>()
 .stat-value {
   font-size: 1.5rem;
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+/* Montants longs : rétrécissent avec la carte au lieu de déborder */
+.stat-value.long {
+  font-size: min(1.3rem, 7.5cqi);
 }
 
 .stat-label {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import { matchesSearch } from '@/utils/listSearch'
 import ListSearch from '@/components/ListSearch.vue'
 import { markdownToText } from '@dash4/shared'
@@ -292,14 +293,14 @@ const total = computed(() =>
 
 <template>
   <div class="page">
-    <RouterLink :to="{ name: 'quotes' }" class="back"><i class="pi pi-arrow-left" /> Devis</RouterLink>
-    <div class="page-header">
-      <h1>Modèles de devis</h1>
-      <div v-if="canManage" class="actions">
-        <Button label="Nouveau système" icon="pi pi-folder-plus" severity="secondary" @click="openSystem(null)" />
-        <Button label="Nouveau modèle" icon="pi pi-plus" @click="openTemplate(null)" />
-      </div>
-    </div>
+    <PageHero title="Modèles de devis" subtitle="Systèmes et modèles prêts à insérer dans un devis." icon="pi pi-clone">
+      <template #actions>
+        <div v-if="canManage" class="actions">
+          <Button label="Nouveau système" icon="pi pi-folder-plus" severity="secondary" @click="openSystem(null)" />
+          <Button label="Nouveau modèle" icon="pi pi-plus" @click="openTemplate(null)" />
+        </div>
+      </template>
+    </PageHero>
     <p class="muted">
       Un modèle est un ensemble de lignes prêtes à insérer dans un devis (« Insérer un modèle » sur la fiche devis).
       On peut aussi enregistrer une section d'un devis comme modèle (icône signet de la section).

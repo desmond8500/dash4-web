@@ -138,6 +138,7 @@ function remove(): void {
 <template>
   <div v-if="!contract" class="center"><ProgressSpinner /></div>
   <div v-else class="page">
+    <section class="record-hero">
     <div class="page-header">
       <div>
         <h1>{{ contract.title }}</h1>
@@ -150,6 +151,7 @@ function remove(): void {
       <Button v-if="editable" label="Enregistrer" icon="pi pi-check" :loading="saving" @click="save" />
       <Button v-if="contract.can.delete" icon="pi pi-trash" text severity="danger" aria-label="Supprimer" @click="remove" />
     </div>
+    </section>
 
     <Card>
       <template #content>

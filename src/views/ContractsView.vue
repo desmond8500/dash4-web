@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import { onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
@@ -78,11 +79,12 @@ async function create(): Promise<void> {
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Contrats</h1>
-      <Button label="Forfaits" icon="pi pi-list" text @click="ratesOpen = true" />
-      <Button v-if="auth.can('contracts.create')" label="Nouveau contrat" icon="pi pi-plus" @click="createOpen = true" />
-    </div>
+    <PageHero title="Contrats" subtitle="Contrats de maintenance : périodes à facturer, visites, échéances." icon="pi pi-file-check">
+      <template #actions>
+        <Button label="Forfaits" icon="pi pi-list" text @click="ratesOpen = true" />
+        <Button v-if="auth.can('contracts.create')" label="Nouveau contrat" icon="pi pi-plus" @click="createOpen = true" />
+      </template>
+    </PageHero>
     <div class="filters">
       <SelectButton v-model="filter" :options="[{ v: 'all', l: 'Tous' }, { v: 'active', l: 'En cours' }, { v: 'due', l: 'À facturer' }, { v: 'ending', l: 'Échéance proche' }]" option-label="l" option-value="v" :allow-empty="false" />
       <InputText v-model="search" placeholder="Rechercher (titre, numéro)" />

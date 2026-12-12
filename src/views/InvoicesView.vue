@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
+import StatTile from '@/components/StatTile.vue'
 import ViewModeToggle from '@/components/ViewModeToggle.vue'
 import { useViewMode } from '@/composables/useViewMode'
 import { onMounted, reactive, ref, watch } from 'vue'
@@ -100,32 +102,27 @@ onMounted(() => {
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Factures</h1>
-      <ViewModeToggle v-model="viewMode" class="view-toggle" />
-      <Button v-if="auth.can('invoices.create')" label="Facture libre" icon="pi pi-plus" severity="secondary" @click="createOpen = true" />
-    </div>
-
-    <div v-if="summary" class="kpis">
-      <button type="button" class="kpi" @click="filters.scope = 'unpaid'">
-        <span class="muted">À encaisser</span>
-        <strong>{{ money(summary.to_collect) }}</strong>
-        <small class="muted">{{ summary.unpaid_count }} facture(s)</small>
-      </button>
-      <button type="button" class="kpi" :class="{ alert: summary.overdue_count }" @click="filters.scope = 'overdue'">
-        <span class="muted">En retard</span>
-        <strong>{{ money(summary.overdue_amount) }}</strong>
-        <small class="muted">{{ summary.overdue_count }} facture(s)</small>
-      </button>
-      <div class="kpi">
-        <span class="muted">Encaissé ce mois-ci</span>
-        <strong>{{ money(summary.collected_this_month) }}</strong>
-      </div>
-      <button type="button" class="kpi" @click="filters.scope = 'draft'">
-        <span class="muted">Brouillons</span>
-        <strong>{{ summary.drafts }}</strong>
-      </button>
-    </div>
+    <PageHero title="Factures" subtitle="Factures, paiements, avoirs et relances." icon="pi pi-receipt">
+      <template #actions>
+        <ViewModeToggle v-model="viewMode" class="view-toggle" />
+        <Button v-if="auth.can('invoices.create')" label="Facture libre" icon="pi pi-plus" severity="secondary" @click="createOpen = true" />
+      </template>
+      <template v-if="summary" #stats>
+        <StatTile :value="money(summary.to_collect)" label="À encaisser" :hint="`${summary.unpaid_count} facture(s)`" icon="pi pi-wallet" tone="gold" clickable :active="filters.scope === 'unpaid'" @click="filters.scope = 'unpaid'" />
+        <StatTile
+          :value="money(summary.overdue_amount)"
+          label="En retard"
+          :hint="`${summary.overdue_count} facture(s)`"
+          icon="pi pi-clock"
+          :tone="summary.overdue_count ? 'red' : 'green'"
+          clickable
+          :active="filters.scope === 'overdue'"
+          @click="filters.scope = 'overdue'"
+        />
+        <StatTile :value="money(summary.collected_this_month)" label="Encaissé ce mois-ci" icon="pi pi-check-circle" />
+        <StatTile :value="summary.drafts" label="Brouillons" icon="pi pi-pencil" tone="purple" clickable :active="filters.scope === 'draft'" @click="filters.scope = 'draft'" />
+      </template>
+    </PageHero>
 
     <div class="filters">
       <SelectButton v-model="filters.scope" :options="scopes" option-label="label" option-value="value" :allow-empty="false" />

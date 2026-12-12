@@ -460,8 +460,7 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
     </div>
 
     <template v-else-if="quote">
-      <RouterLink :to="{ name: 'quotes' }" class="back"><i class="pi pi-arrow-left" /> Devis</RouterLink>
-
+      <section class="record-hero">
       <div class="page-header">
         <div class="title">
           <h1>{{ quote.number }}</h1>
@@ -518,6 +517,8 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
           <input ref="signedInput" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic" hidden @change="onSignedCopy" />
         </template>
       </div>
+
+      </section>
 
       <Message v-if="quote.group_quote" severity="warn" :closable="false">
         Ce devis est regroupé dans le devis groupé

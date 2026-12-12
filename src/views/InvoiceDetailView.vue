@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProgressRing from '@/components/ProgressRing.vue'
 import { openFile } from '@/utils/files'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -313,7 +314,7 @@ function removePayment(paymentId: number): void {
     </div>
 
     <template v-else-if="invoice">
-      <RouterLink :to="{ name: 'invoices' }" class="back"><i class="pi pi-arrow-left" /> Factures</RouterLink>
+      <section class="record-hero">
 
       <div class="page-header">
         <div class="title">
@@ -331,6 +332,12 @@ function removePayment(paymentId: number): void {
           </span>
         </div>
         <div class="actions">
+          <ProgressRing
+            v-if="invoice.number && invoice.total > 0 && invoice.status.value !== 'cancelled'"
+            :value="(100 * (invoice.total - invoice.remaining_amount)) / invoice.total"
+            label="Réglée"
+            :size="64"
+          />
           <Button v-if="editable && invoice.can.issue" label="Émettre" icon="pi pi-check-circle" :disabled="busy || !invoice.lines?.length" @click="openIssue" />
           <Button v-if="invoice.number && invoice.can.update && invoice.status.value !== 'cancelled'" label="Envoyer" icon="pi pi-send" @click="emailOpen = true" />
           <Button v-if="remindable" label="Relancer" icon="pi pi-bell" severity="warn" outlined @click="reminderOpen = true" />
@@ -348,6 +355,8 @@ function removePayment(paymentId: number): void {
           <Button v-if="invoice.can.delete" icon="pi pi-trash" severity="danger" outlined aria-label="Supprimer" @click="remove" />
         </div>
       </div>
+
+      </section>
 
       <Message v-if="editable" severity="info" :closable="false">
         Brouillon sans numéro : relisez les lignes et les montants, puis « Émettre ». Le numéro est attribué à l'émission

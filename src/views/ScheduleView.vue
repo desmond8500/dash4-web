@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
+import StatTile from '@/components/StatTile.vue'
 import { searchOnly } from '@/utils/listSearch'
 import ListSearch from '@/components/ListSearch.vue'
 import { computed, onMounted, ref } from 'vue'
@@ -47,18 +49,15 @@ function open(i: ScheduleItem): void {
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <div>
-        <h1>Échéancier</h1>
-        <p class="muted">Ce qui doit être encaissé : factures non soldées, acomptes prévus des devis acceptés, prochaines périodes des contrats.</p>
-      </div>
-      <Select v-model="months" :options="[3, 6, 12]" :option-label="(m: number) => `${m} mois`" @change="load" />
-    </div>
-
-    <div class="kpis">
-      <Card><template #content><div class="muted small">À encaisser</div><div class="kpi">{{ money(meta.total) }}</div></template></Card>
-      <Card><template #content><div class="muted small">Dont en retard</div><div class="kpi late">{{ money(meta.overdue) }}</div></template></Card>
-    </div>
+    <PageHero title="Échéancier" subtitle="Ce qui doit être encaissé : factures non soldées, acomptes prévus des devis acceptés, prochaines périodes des contrats." icon="pi pi-calendar-clock">
+      <template #actions>
+        <Select v-model="months" :options="[3, 6, 12]" :option-label="(m: number) => `${m} mois`" aria-label="Période affichée" @change="load" />
+      </template>
+      <template #stats>
+        <StatTile :value="money(meta.total)" label="À encaisser" icon="pi pi-wallet" tone="gold" />
+        <StatTile :value="money(meta.overdue)" label="Dont en retard" icon="pi pi-clock" :tone="meta.overdue ? 'red' : 'green'" />
+      </template>
+    </PageHero>
 
     <ListSearch v-if="items.length > 5" v-model="query" class="search" placeholder="Client, facture, devis, contrat…" />
     <p v-if="!loading && !items.length" class="muted">Rien à encaisser sur la période.</p>

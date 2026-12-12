@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
+import StatTile from '@/components/StatTile.vue'
 import ViewModeToggle from '@/components/ViewModeToggle.vue'
 import { useViewMode } from '@/composables/useViewMode'
 import { onMounted, reactive, ref, watch } from 'vue'
@@ -44,6 +46,18 @@ const loading = ref(false)
 const filters = reactive({ scope: 'open' as Scope, search: '', page: 1, per_page: 25 })
 const createOpen = ref(false)
 
+// Chiffres de l'en-tête : un appel léger par statut (seul le total est lu)
+const stats = reactive({ draft: null as number | null, sent: 0, accepted: 0, refused: 0 })
+async function loadStats(): Promise<void> {
+  const count = async (status: string) => (await api.quotes.list({ status, per_page: 1, page: 1 })).meta.total
+  try {
+    const [draft, sent, accepted, refused] = await Promise.all([count('draft'), count('sent'), count('accepted'), count('refused,cancelled')])
+    Object.assign(stats, { draft, sent, accepted, refused })
+  } catch {
+    // chiffres facultatifs : la liste reste utilisable
+  }
+}
+
 async function load(): Promise<void> {
   loading.value = true
   try {
@@ -88,6 +102,7 @@ function onPage(event: DataTablePageEvent): void {
 }
 
 onMounted(() => {
+  void loadStats()
   void settings.load()
   void load()
 })
@@ -95,20 +110,27 @@ onMounted(() => {
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Devis</h1>
-      <ViewModeToggle v-model="viewMode" class="view-toggle" />
-      <div class="header-actions">
-        <Button
-          v-if="auth.canAny(['quotes.create', 'quotes.update', 'quotes.update.own'])"
-          label="Modèles"
-          icon="pi pi-clone"
-          severity="secondary"
-          @click="router.push({ name: 'quote-templates' })"
-        />
-        <Button v-if="auth.can('quotes.create')" label="Nouveau devis" icon="pi pi-plus" @click="createOpen = true" />
-      </div>
-    </div>
+    <PageHero title="Devis" subtitle="Du brouillon à l'acceptation, avec PDF et envoi par e-mail." icon="pi pi-file-edit" illustration="finance">
+      <template #actions>
+        <ViewModeToggle v-model="viewMode" class="view-toggle" />
+        <div class="header-actions">
+          <Button
+            v-if="auth.canAny(['quotes.create', 'quotes.update', 'quotes.update.own'])"
+            label="Modèles"
+            icon="pi pi-clone"
+            severity="secondary"
+            @click="router.push({ name: 'quote-templates' })"
+          />
+          <Button v-if="auth.can('quotes.create')" label="Nouveau devis" icon="pi pi-plus" @click="createOpen = true" />
+        </div>
+      </template>
+      <template v-if="stats.draft !== null" #stats>
+        <StatTile :value="stats.draft" label="Brouillons" icon="pi pi-pencil" tone="purple" clickable :active="filters.scope === 'open'" @click="filters.scope = 'open'" />
+        <StatTile :value="stats.sent" label="Envoyés" icon="pi pi-send" tone="blue" clickable :active="filters.scope === 'open'" @click="filters.scope = 'open'" />
+        <StatTile :value="stats.accepted" label="Acceptés" icon="pi pi-check-circle" clickable :active="filters.scope === 'accepted'" @click="filters.scope = 'accepted'" />
+        <StatTile :value="stats.refused" label="Refusés et annulés" icon="pi pi-times-circle" tone="red" clickable :active="filters.scope === 'closed'" @click="filters.scope = 'closed'" />
+      </template>
+    </PageHero>
 
     <div class="filters">
       <SelectButton v-model="filters.scope" :options="scopes" option-label="label" option-value="value" :allow-empty="false" />
