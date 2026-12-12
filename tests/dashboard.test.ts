@@ -39,3 +39,20 @@ describe('alertes prioritaires', () => {
     expect(priorityAlerts({})).toEqual([])
   })
 })
+
+describe('dispositions du tableau de bord', () => {
+  it('lit la disposition gardée, Accueil par défaut', async () => {
+    const { readDashboardStyle } = await import('../src/utils/dashboard')
+    expect(readDashboardStyle({ getItem: () => 'cockpit' })).toBe('cockpit')
+    expect(readDashboardStyle({ getItem: () => 'autre' })).toBe('accueil')
+    expect(readDashboardStyle(null)).toBe('accueil')
+  })
+
+  it("répartit les chantiers et les tâches pour les anneaux", async () => {
+    const { siteBuckets, taskSplit } = await import('../src/utils/dashboard')
+    const b = siteBuckets([{ progress: 0 }, { progress: 35 }, { progress: 80 }, { progress: 100 }])
+    expect(b.average).toBe(54)
+    expect(b.parts.map((p) => p.value)).toEqual([2, 1, 1])
+    expect(taskSplit({ open: 33, overdue: 6, today: 5 }).map((p) => p.value)).toEqual([6, 5, 22])
+  })
+})

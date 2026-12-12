@@ -64,3 +64,12 @@ describe("fil d'Ariane sans doublon", () => {
     expect(breadcrumb(MENU, '/clients/3', 'Fiche client')).toEqual([{ label: 'Clients', to: '/clients' }, { label: 'Fiche client' }])
   })
 })
+
+describe('recherche globale', () => {
+  it('trouve les pages du menu sans tenir compte des accents ni des majuscules', async () => {
+    const { MENU } = await import('../src/menu')
+    const { searchMenu } = await import('../src/utils/globalSearch')
+    expect(searchMenu('echean', MENU).map((h) => h.title)).toEqual(['Échéancier'])
+    expect(searchMenu('', MENU)).toEqual([])
+  })
+})

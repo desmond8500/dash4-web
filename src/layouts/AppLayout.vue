@@ -13,6 +13,7 @@ import { useMessagingStore } from '@/stores/messaging'
 import { api } from '@/services/api'
 import { applyLightStyle, applyTheme, resolveChoice, storedLightStyle, storedTheme, THEME_CHOICES, themeChoice, type ThemeChoice } from '@/utils/theme'
 import TytoLogo from '@/components/TytoLogo.vue'
+import GlobalSearch from '@/components/GlobalSearch.vue'
 import { useToast } from 'primevue/usetoast'
 import NotificationBell from '@/components/NotificationBell.vue'
 import ClientRequestDialog from '@/components/ClientRequestDialog.vue'
@@ -179,7 +180,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             <span v-else :class="{ current: i === crumbs.length - 1 }" :aria-current="i === crumbs.length - 1 ? 'page' : undefined">{{ c.label }}</span>
           </template>
         </nav>
-        <span class="spacer" />
+        <GlobalSearch class="topbar-search" />
         <Button
           v-if="auth.can('client_requests.create')"
           class="btn-gold topbar-request"
@@ -359,6 +360,11 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
   flex: 1;
 }
 
+/* Recherche au centre de la barre du haut */
+.topbar-search {
+  margin-inline: auto;
+}
+
 .menu-button {
   display: none;
 }
@@ -413,6 +419,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 
 @media (max-width: 900px) {
   .sidebar {
+    display: none;
+  }
+
+  .crumbs {
     display: none;
   }
 

@@ -67,3 +67,61 @@ export function priorityAlerts(w: DashboardWidgets): PriorityAlert[] {
   add('purchases', w.purchases?.awaiting, 'achats à réceptionner', 'info', { name: 'purchases' })
   return list
 }
+
+/** Dispositions du tableau de bord (choix gardé dans le navigateur, pas dans le compte). */
+export type DashboardStyle = 'accueil' | 'cockpit' | 'compact'
+export const DASHBOARD_STYLES: { value: DashboardStyle; label: string; icon: string }[] = [
+  { value: 'accueil', label: 'Accueil', icon: 'pi pi-home' },
+  { value: 'cockpit', label: 'Cockpit', icon: 'pi pi-chart-pie' },
+  { value: 'compact', label: 'Compact', icon: 'pi pi-th-large' },
+]
+const STYLE_KEY = 'dash4.dashboard.style'
+
+export function readDashboardStyle(storage: Pick<Storage, 'getItem'> | null = safeLocal()): DashboardStyle {
+  try {
+    const v = storage?.getItem(STYLE_KEY)
+    return v === 'cockpit' || v === 'compact' ? v : 'accueil'
+  } catch {
+    return 'accueil'
+  }
+}
+
+export function saveDashboardStyle(style: DashboardStyle): void {
+  try {
+    safeLocal()?.setItem(STYLE_KEY, style)
+  } catch {
+    // stockage indisponible : Accueil à la prochaine visite
+  }
+}
+
+function safeLocal(): Storage | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage
+  } catch {
+    return null
+  }
+}
+
+/** Chantiers par état d'avancement (anneau du Cockpit) et moyenne arrondie. */
+export function siteBuckets(items: { progress: number }[]): { average: number; parts: { label: string; value: number; color: string }[] } {
+  const done = items.filter((s) => s.progress >= 100).length
+  const notStarted = items.filter((s) => s.progress <= 0).length
+  const average = items.length ? Math.round(items.reduce((t, s) => t + s.progress, 0) / items.length) : 0
+  return {
+    average,
+    parts: [
+      { label: 'En cours', value: items.length - done - notStarted, color: '#1a7c4a' },
+      { label: 'À démarrer', value: notStarted, color: '#c9a227' },
+      { label: 'Terminés', value: done, color: '#0284c7' },
+    ],
+  }
+}
+
+/** Mes tâches : en retard, aujourd'hui, à venir (anneau du Cockpit). */
+export function taskSplit(t: { open: number; overdue: number; today: number }): { label: string; value: number; color: string; to: object }[] {
+  return [
+    { label: 'En retard', value: t.overdue, color: '#dc2626', to: { name: 'tasks', query: { mine: '1' } } },
+    { label: "Aujourd'hui", value: t.today, color: '#f59e0b', to: { name: 'tasks', query: { mine: '1' } } },
+    { label: 'À venir', value: Math.max(t.open - t.overdue - t.today, 0), color: '#1a7c4a', to: { name: 'tasks', query: { mine: '1' } } },
+  ]
+}

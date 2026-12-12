@@ -16,6 +16,10 @@ import { useSettingsStore } from '@/stores/settings'
 import { formatDate } from '@/utils/projects'
 import { barHeights, monthLabel, moveWidget, priorityAlerts, toggleWidget, trend } from '@/utils/dashboard'
 import KpiCard from '@/components/dashboard/KpiCard.vue'
+import DonutChart from '@/components/dashboard/DonutChart.vue'
+import StatTile from '@/components/StatTile.vue'
+import SelectButton from 'primevue/selectbutton'
+import { DASHBOARD_STYLES, readDashboardStyle, saveDashboardStyle, siteBuckets, taskSplit, type DashboardStyle } from '@/utils/dashboard'
 import QuoteCreateDialog from '@/components/quotes/QuoteCreateDialog.vue'
 import TaskDialog from '@/components/tasks/TaskDialog.vue'
 import ProjectFormDialog from '@/components/ProjectFormDialog.vue'
@@ -72,6 +76,43 @@ const allAlerts = ref(false)
 const shownAlerts = computed(() => (allAlerts.value ? alerts.value : alerts.value.slice(0, ALERTS_SHOWN)))
 const pct = (v: number) => `${Math.round(v * 10) / 10} %`
 
+// Disposition choisie (Accueil illustré, Cockpit, Compact), gardée dans le navigateur
+const style = ref<DashboardStyle>(readDashboardStyle())
+function setStyle(v: DashboardStyle): void {
+  style.value = v
+  saveDashboardStyle(v)
+}
+/** Widgets déjà montrés par le bandeau de chiffres et les graphiques du Cockpit : pas répétés en cartes. */
+const COCKPIT_SHOWN = ['my_tasks', 'client_requests', 'revenue', 'sites', 'receivables', 'quotes']
+const gridKeys = computed(() => (style.value === 'cockpit' ? visible.value.filter((k) => !COCKPIT_SHOWN.includes(k)) : visible.value))
+const week = (() => {
+  const d = new Date()
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7))
+  return Math.ceil(((t.getTime() - Date.UTC(t.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7)
+})()
+
+// Bandeau de chiffres (Cockpit et Compact) : un chiffre par widget visible
+const strip = computed(() => {
+  const list: { key: string; value: string | number; label: string; hint?: string; icon: string; tone: 'green' | 'gold' | 'red' | 'blue' | 'purple' | 'orange'; to: object }[] = []
+  const v = w.value
+  if (v.my_tasks) list.push({ key: 't', value: v.my_tasks.open, label: 'Tâches en cours', hint: v.my_tasks.overdue ? `${v.my_tasks.overdue} en retard` : `${v.my_tasks.today} aujourd'hui`, icon: 'pi pi-check-square', tone: v.my_tasks.overdue ? 'red' : 'green', to: { name: 'tasks', query: { mine: '1' } } })
+  if (v.client_requests) list.push({ key: 'r', value: v.client_requests.open, label: 'Demandes à traiter', hint: v.client_requests.late ? `${v.client_requests.late} en retard` : undefined, icon: 'pi pi-comments', tone: v.client_requests.late ? 'orange' : 'green', to: { name: 'client-requests' } })
+  if (v.quotes) list.push({ key: 'q', value: v.quotes.sent, label: 'Devis envoyés', hint: `${v.quotes.accepted_this_month} acceptés ce mois`, icon: 'pi pi-file-edit', tone: 'blue', to: { name: 'quotes' } })
+  if (v.revenue) {
+    const tr = trend(v.revenue.this_month, v.revenue.last_month)
+    list.push({ key: 'e', value: money(v.revenue.this_month), label: 'Encaissé ce mois', hint: tr === null ? undefined : `${tr > 0 ? '+' : ''}${tr} % vs mois précédent`, icon: 'pi pi-wallet', tone: 'gold', to: { name: 'invoices' } })
+  }
+  if (v.receivables) list.push({ key: 'i', value: money(v.receivables.amount), label: 'Impayés', hint: `${v.receivables.count} facture(s)`, icon: 'pi pi-receipt', tone: v.receivables.overdue_count ? 'red' : 'purple', to: { name: 'invoices' } })
+  if (v.stock) list.push({ key: 's', value: v.stock.low, label: 'Stock bas', hint: 'articles sous le seuil', icon: 'pi pi-box', tone: v.stock.low ? 'orange' : 'green', to: { name: 'stock', query: { low: '1' } } })
+  return list
+})
+/** Montant court pour le haut des barres : « 1,45 M », « 278 k ». */
+const shortMoney = (v: number) =>
+  v >= 1_000_000 ? `${(v / 1_000_000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} M` : v >= 1000 ? `${Math.round(v / 1000)} k` : String(Math.round(v))
+const sitesDonut = computed(() => (w.value.sites ? siteBuckets(w.value.sites.items) : null))
+const tasksDonut = computed(() => (w.value.my_tasks ? taskSplit(w.value.my_tasks) : null))
+
 // Actions rapides du bandeau : les fenêtres de création des pages Devis, Tâches et Projets
 const quoteOpen = ref(false)
 const taskOpen = ref(false)
@@ -86,9 +127,35 @@ const quickActions = computed(() =>
 </script>
 
 <template>
-  <div class="page dash">
-    <!-- Bandeau d'accueil -->
-    <section class="hero">
+  <div class="page dash" :class="`dash--${style}`">
+    <!-- Choix de la disposition et personnalisation -->
+    <div class="dash-tools">
+      <div v-if="style !== 'accueil'" class="dash-title">
+        <h1>{{ greeting }} {{ auth.user?.firstname }},</h1>
+        <span class="chip"><i class="pi pi-calendar" aria-hidden="true" /> Semaine {{ week }} · {{ today }}</span>
+        <template v-if="settings.settings">
+          <span class="chip">TVA {{ pct(settings.settings.vat_rate) }}</span>
+          <span class="chip">BRS {{ pct(settings.settings.brs_rate) }}</span>
+        </template>
+      </div>
+      <span class="grow" />
+      <SelectButton
+        :model-value="style"
+        :options="DASHBOARD_STYLES"
+        option-label="label"
+        option-value="value"
+        :allow-empty="false"
+        aria-label="Disposition du tableau de bord"
+        @update:model-value="setStyle"
+      >
+        <template #option="{ option }"><i :class="option.icon" aria-hidden="true" /> {{ option.label }}</template>
+      </SelectButton>
+      <Button label="Personnaliser" icon="pi pi-sliders-h" text size="small" :disabled="!data" @click="customize" />
+      <Button v-if="style !== 'accueil' && auth.can('client_requests.create')" class="btn-gold" label="Demande" icon="pi pi-plus" size="small" @click="requests.openQuick()" />
+    </div>
+
+    <!-- Bandeau d'accueil (disposition « Accueil ») -->
+    <section v-if="style === 'accueil'" class="hero">
       <div class="hero-text">
         <h1>{{ greeting }} {{ auth.user?.firstname }},</h1>
         <p class="hero-sub">Voici la synthèse de votre activité.</p>
@@ -109,13 +176,55 @@ const quickActions = computed(() =>
             <span>{{ a.label }}</span>
           </button>
         </div>
-        <Button label="Personnaliser" icon="pi pi-sliders-h" text size="small" class="customize" :disabled="!data" @click="customize" />
       </div>
     </section>
 
     <div v-if="loading && !data" class="center"><ProgressSpinner /></div>
     <p v-else-if="loadFailed && !data" class="muted">Le tableau de bord n'a pas pu être chargé. <Button label="Réessayer" link size="small" @click="load" /></p>
     <p v-else-if="!visible.length" class="muted">Rien à afficher. « Personnaliser » permet de réafficher les widgets masqués.</p>
+
+    <!-- Bandeau de chiffres (Cockpit et Compact) -->
+    <div v-if="style !== 'accueil' && strip.length" class="strip">
+      <StatTile v-for="k in strip" :key="k.key" :value="k.value" :label="k.label" :hint="k.hint" :icon="k.icon" :tone="k.tone" clickable @click="router.push(k.to)" />
+    </div>
+
+    <!-- Graphiques du Cockpit -->
+    <div v-if="style === 'cockpit' && data" class="cockpit">
+      <section v-if="w.revenue" class="panel panel--chart">
+        <header class="panel-head"><i class="pi pi-chart-bar" aria-hidden="true" /><h2>Encaissements des 6 derniers mois</h2></header>
+        <div class="bars tall" role="img" :aria-label="`Encaissements : ${w.revenue.series.map((m) => `${monthLabel(m.month)} ${money(m.amount)}`).join(', ')}`">
+          <div v-for="(m, i) in w.revenue.series" :key="m.month" class="bar" :title="`${monthLabel(m.month)} : ${money(m.amount)}`">
+            <span class="bar-val">{{ shortMoney(m.amount) }}</span>
+            <div class="fill" :class="{ current: i === w.revenue.series.length - 1 }" :style="{ height: `${Math.max(barHeights(w.revenue.series.map((x) => x.amount))[i]! * 100, 2)}%` }" />
+            <span>{{ monthLabel(m.month) }}</span>
+          </div>
+        </div>
+      </section>
+      <section v-if="sitesDonut" class="panel">
+        <header class="panel-head"><i class="pi pi-building" aria-hidden="true" /><h2>Avancement des chantiers</h2></header>
+        <DonutChart :parts="sitesDonut.parts" :center="`${sitesDonut.average} %`" caption="moyenne" />
+      </section>
+      <section v-if="tasksDonut" class="panel">
+        <header class="panel-head"><i class="pi pi-chart-pie" aria-hidden="true" /><h2>Répartition de mes tâches</h2></header>
+        <DonutChart :parts="tasksDonut" :center="String(w.my_tasks!.open)" caption="tâches" />
+      </section>
+      <section v-if="w.sites?.items.length" class="panel panel--wide">
+        <header class="panel-head">
+          <i class="pi pi-sitemap" aria-hidden="true" /><h2>Chantiers en cours</h2>
+          <RouterLink :to="{ name: 'projects' }" class="see-all">Voir tous les projets <i class="pi pi-angle-right" aria-hidden="true" /></RouterLink>
+        </header>
+        <table class="sites-table">
+          <thead><tr><th>Chantier</th><th>Systèmes</th><th>Avancement</th></tr></thead>
+          <tbody>
+            <tr v-for="p in w.sites.items" :key="p.id">
+              <td><RouterLink :to="{ name: 'project', params: { id: p.id } }">{{ p.name }}</RouterLink></td>
+              <td>{{ p.systems }}</td>
+              <td class="progress-cell"><ProgressBar :value="p.progress" :show-value="false" class="site-bar" :aria-label="`Avancement de ${p.name}`" /><b>{{ p.progress }} %</b></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
 
     <div class="grid">
       <!-- Alertes et actions prioritaires : tirées des widgets chargés -->
@@ -145,7 +254,7 @@ const quickActions = computed(() =>
         />
       </section>
 
-      <template v-for="key in visible" :key="key">
+      <template v-for="key in gridKeys" :key="key">
         <KpiCard
           v-if="key === 'my_tasks' && w.my_tasks"
           title="Mes tâches"
@@ -358,6 +467,156 @@ const quickActions = computed(() =>
 </template>
 
 <style scoped>
+/* Barre du haut du tableau de bord : titre (Cockpit, Compact), disposition, personnaliser */
+.dash-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.dash-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.dash-title h1 {
+  margin: 0 0.5rem 0 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* Bandeau de chiffres */
+.strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.75rem;
+}
+
+/* Cockpit : graphique des encaissements, anneaux, tableau des chantiers */
+.cockpit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.1rem 1.25rem;
+  border-radius: 16px;
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  box-shadow:
+    0 1px 2px rgba(13, 40, 28, 0.05),
+    0 6px 18px rgba(13, 40, 28, 0.05);
+}
+
+:root.app-dark .panel {
+  box-shadow: none;
+}
+
+.panel--wide {
+  grid-column: 1 / -1;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.panel-head i {
+  color: var(--p-primary-color);
+}
+
+.panel-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.see-all {
+  margin-left: auto;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.bars.tall {
+  height: 220px;
+}
+
+.bar-val {
+  font-size: 0.68rem !important;
+  font-weight: 700;
+  color: var(--p-text-color) !important;
+  white-space: nowrap;
+}
+
+.sites-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sites-table th {
+  padding: 0.5rem 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--p-text-muted-color);
+  background: color-mix(in srgb, var(--p-primary-color) 6%, var(--p-content-background));
+}
+
+.sites-table td {
+  padding: 0.6rem;
+  border-top: 1px solid var(--p-content-border-color);
+}
+
+.sites-table a {
+  font-weight: 600;
+}
+
+.progress-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.progress-cell .site-bar {
+  flex: 1;
+  max-width: 260px;
+}
+
+@media (max-width: 1200px) {
+  .cockpit {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .panel--chart {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 720px) {
+  .cockpit {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Compact : cartes plus serrées */
+.dash--compact .grid {
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 0.75rem;
+}
+
 /* Bandeau d'accueil : texte, illustration de chantier, actions rapides */
 .hero {
   position: relative;
@@ -479,10 +738,6 @@ const quickActions = computed(() =>
 .quick-btn:focus-visible {
   outline: 2px solid var(--p-primary-color);
   outline-offset: 2px;
-}
-
-.customize {
-  align-self: flex-end;
 }
 
 @media (prefers-reduced-motion: reduce) {
