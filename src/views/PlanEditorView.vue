@@ -952,17 +952,29 @@ const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre 
 
 <style scoped>
 .editor {
+  /* Éditeur en panneau TYTO : barre d'outils, palette à gauche, plan au centre, propriétés à droite */
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 4rem);
+  height: calc(100vh - 64px - 3rem);
   min-height: 520px;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--p-content-background);
+  box-shadow:
+    0 1px 2px rgba(13, 40, 28, 0.05),
+    0 6px 18px rgba(13, 40, 28, 0.05);
+}
+:root.app-dark .editor {
+  box-shadow: none;
 }
 .bar {
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  padding: 0.25rem 0.5rem;
+  padding: 0.5rem 0.75rem;
   border-bottom: 1px solid var(--p-content-border-color);
+  background: linear-gradient(120deg, var(--p-content-background), color-mix(in srgb, var(--p-primary-color) 6%, var(--p-content-background)));
   flex-wrap: wrap;
 }
 .title {
@@ -971,6 +983,10 @@ const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre 
   line-height: 1.2;
   margin-right: 0.25rem;
 }
+.title strong {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
 .sep {
   width: 1px;
   height: 1.5rem;
@@ -978,12 +994,19 @@ const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre 
   margin: 0 0.25rem;
 }
 .zoom {
-  border: none;
-  background: none;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 999px;
+  background: var(--p-content-background);
   color: inherit;
+  font: inherit;
   font-size: 0.85rem;
+  font-weight: 700;
+  padding: 0.2rem 0.6rem;
   cursor: pointer;
-  min-width: 3.5rem;
+  min-width: 3.75rem;
+}
+.zoom:hover {
+  border-color: var(--p-primary-color);
 }
 .render-state.error {
   color: var(--p-red-500);
@@ -996,19 +1019,24 @@ const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre 
 }
 .side {
   overflow-y: auto;
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem 0.75rem 1rem;
   border-right: 1px solid var(--p-content-border-color);
+  background: var(--p-content-background);
 }
 .side.right {
   border-right: none;
   border-left: 1px solid var(--p-content-border-color);
 }
 .side h3 {
-  font-size: 0.85rem;
+  font-size: 0.75rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.08em;
   color: var(--p-text-muted-color);
-  margin: 0.75rem 0 0.375rem;
+  margin: 1rem 0 0.4rem;
+}
+.side section + section {
+  border-top: 1px solid var(--p-content-border-color);
 }
 .side h4 {
   font-size: 0.8rem;
@@ -1025,8 +1053,8 @@ const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre 
   background: none;
   color: inherit;
   text-align: left;
-  padding: 0.375rem 0.5rem;
-  border-radius: 6px;
+  padding: 0.45rem 0.6rem;
+  border-radius: 10px;
   cursor: pointer;
 }
 .item:hover,
@@ -1039,6 +1067,14 @@ const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre 
 .icon-cell.active {
   background: var(--p-highlight-background);
   color: var(--p-highlight-color);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--p-primary-color);
+}
+.item:focus-visible,
+.pal-item:focus-visible,
+.icon-cell:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: -2px;
 }
 .pal-item.placed {
   opacity: 0.7;
@@ -1066,7 +1102,7 @@ const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre 
   background: none;
   color: inherit;
   padding: 0.5rem 0.25rem;
-  border-radius: 6px;
+  border-radius: 10px;
   cursor: pointer;
   text-align: center;
 }
@@ -1085,12 +1121,15 @@ const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre 
   font-size: 0.8rem;
 }
 .canvas {
+  /* fond quadrillé discret, comme une table à dessin */
   overflow: auto;
-  background: var(--p-surface-100, #f3f4f6);
   position: relative;
+  background-color: var(--p-surface-100, #f3f4f6);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--p-text-muted-color) 28%, transparent) 1px, transparent 1.2px);
+  background-size: 18px 18px;
 }
-:global(.app-dark) .canvas {
-  background: var(--p-surface-900, #111827);
+:root.app-dark .canvas {
+  background-color: var(--p-surface-950, #0d1311);
 }
 .center {
   display: flex;
@@ -1099,10 +1138,11 @@ const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre 
   height: 100%;
 }
 .stage {
-  margin: 0 auto;
+  margin: 1rem auto;
   touch-action: none;
   user-select: none;
   background: #fff;
+  box-shadow: 0 4px 18px rgba(13, 40, 28, 0.12);
 }
 .stage.legend-right {
   display: grid;
