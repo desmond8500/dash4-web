@@ -60,3 +60,15 @@ describe('tâches et planning', () => {
     expect(labels(['clients.view'])).not.toContain('Planning')
   })
 })
+
+describe('tableau des tâches', () => {
+  it('range par statut, urgentes puis par échéance, sans les annulées', async () => {
+    const { boardColumns } = await import('../src/utils/tasks')
+    const t = (id: number, status: string, due: string | null, high = false) =>
+      ({ id, status: { value: status }, priority: { value: high ? 'high' : 'normal' }, due_date: due }) as never
+    const cols = boardColumns([t(1, 'todo', '2026-12-20'), t(2, 'todo', null), t(3, 'todo', '2026-12-30', true), t(4, 'cancelled', null), t(5, 'done', null)])
+    expect(cols.todo.map((x) => x.id)).toEqual([3, 1, 2])
+    expect(cols.done.map((x) => x.id)).toEqual([5])
+    expect(cols.cancelled).toEqual([])
+  })
+})

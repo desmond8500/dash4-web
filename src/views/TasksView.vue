@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PageHero from '@/components/PageHero.vue'
+import StatTile from '@/components/StatTile.vue'
 import ViewModeToggle from '@/components/ViewModeToggle.vue'
 import { useViewMode } from '@/composables/useViewMode'
 import { onMounted, reactive, ref, watch } from 'vue'
@@ -17,6 +18,7 @@ import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import TaskDialog from '@/components/tasks/TaskDialog.vue'
 import TaskTable from '@/components/tasks/TaskTable.vue'
+import TaskBoard from '@/components/tasks/TaskBoard.vue'
 
 const viewMode = useViewMode('tasks')
 const auth = useAuthStore()
@@ -38,12 +40,44 @@ const loading = ref(false)
 const createOpen = ref(false)
 const filters = reactive({ scope: 'open' as Scope, search: '', page: 1 })
 
+// Vue « Tableau » (Kanban par statut), gardée dans le navigateur
+const board = ref(readBoard())
+function readBoard(): boolean {
+  try {
+    return localStorage.getItem('dash4.tasks.board') === '1'
+  } catch {
+    return false
+  }
+}
+watch(board, (on) => {
+  try {
+    localStorage.setItem('dash4.tasks.board', on ? '1' : '0')
+  } catch {
+    // stockage indisponible : le choix ne sera pas gardé
+  }
+  filters.page = 1
+  void load()
+})
+
 async function load(): Promise<void> {
   loading.value = true
   try {
-    const result = await api.tasks.list({ ...FILTER[filters.scope], search: filters.search || undefined, page: filters.page, per_page: 50 })
-    tasks.value = result.data
-    total.value = result.meta.total
+    const search = filters.search || undefined
+    if (board.value) {
+      // Tableau : jusqu'à 200 tâches du filtre, plus les 20 dernières terminées pour la colonne « Terminées »
+      const withDone = filters.scope !== 'done' && filters.scope !== 'overdue'
+      const [main, done] = await Promise.all([
+        api.tasks.list({ ...FILTER[filters.scope], search, page: 1, per_page: 200 }),
+        withDone ? api.tasks.list({ ...FILTER[filters.scope], open: undefined, status: 'done', search, page: 1, per_page: 20 }) : Promise.resolve(null),
+      ])
+      const seen = new Set(main.data.map((t) => t.id))
+      tasks.value = [...main.data, ...(done?.data ?? []).filter((t) => !seen.has(t.id))]
+      total.value = main.meta.total
+    } else {
+      const result = await api.tasks.list({ ...FILTER[filters.scope], search, page: filters.page, per_page: 50 })
+      tasks.value = result.data
+      total.value = result.meta.total
+    }
   } catch (e) {
     toast.add({ severity: 'error', summary: 'Chargement impossible', detail: e instanceof ApiError ? e.message : undefined, life: 5000 })
   } finally {
@@ -82,19 +116,28 @@ onMounted(() => {
   <div class="page">
     <PageHero title="Tâches" subtitle="Les tâches de l'équipe, leurs échéances et leurs responsables." icon="pi pi-check-square">
       <template #actions>
-        <ViewModeToggle v-model="viewMode" class="view-toggle" />
+        <SelectButton
+          v-model="board"
+          :options="[{ v: false, l: 'Liste', i: 'pi pi-list' }, { v: true, l: 'Tableau', i: 'pi pi-objects-column' }]"
+          option-label="l"
+          option-value="v"
+          :allow-empty="false"
+          aria-label="Affichage des tâches"
+        >
+          <template #option="{ option }"><i :class="option.i" aria-hidden="true" /> {{ option.l }}</template>
+        </SelectButton>
+        <ViewModeToggle v-if="!board" v-model="viewMode" class="view-toggle" />
         <div class="actions">
           <Button label="Planning" icon="pi pi-calendar" severity="secondary" @click="router.push({ name: 'planning' })" />
           <Button v-if="auth.can('tasks.create')" label="Nouvelle tâche" icon="pi pi-plus" @click="createOpen = true" />
         </div>
       </template>
+      <template v-if="summary" #stats>
+        <StatTile :value="summary.mine_open" label="Mes tâches ouvertes" :hint="`dont ${summary.mine_today} aujourd'hui`" icon="pi pi-user" clickable :active="filters.scope === 'mine'" @click="filters.scope = 'mine'" />
+        <StatTile :value="summary.overdue" label="En retard" icon="pi pi-clock" :tone="summary.overdue ? 'red' : 'green'" clickable :active="filters.scope === 'overdue'" @click="filters.scope = 'overdue'" />
+        <StatTile v-if="auth.can('tasks.assign')" :value="summary.unassigned" label="Non affectées" icon="pi pi-user-minus" :tone="summary.unassigned ? 'orange' : 'green'" />
+      </template>
     </PageHero>
-
-    <div v-if="summary" class="kpis">
-      <button type="button" class="kpi" @click="filters.scope = 'mine'"><span class="muted">Mes tâches ouvertes</span><strong>{{ summary.mine_open }}</strong><small class="muted">dont {{ summary.mine_today }} aujourd'hui</small></button>
-      <button type="button" class="kpi" :class="{ alert: summary.overdue }" @click="filters.scope = 'overdue'"><span class="muted">En retard</span><strong>{{ summary.overdue }}</strong></button>
-      <div v-if="auth.can('tasks.assign')" class="kpi" :class="{ alert: summary.unassigned }"><span class="muted">Non affectées</span><strong>{{ summary.unassigned }}</strong></div>
-    </div>
 
     <div class="filters">
       <SelectButton
@@ -110,7 +153,8 @@ onMounted(() => {
       </IconField>
     </div>
 
-    <TaskTable :cards="viewMode === 'cards'" :tasks="tasks" :loading="loading" lazy :total="total" @page="onPage" />
+    <TaskBoard v-if="board" :tasks="tasks" :loading="loading" @changed="api.tasks.summary().then((s) => (summary = s)).catch(() => undefined)" />
+    <TaskTable v-else :cards="viewMode === 'cards'" :tasks="tasks" :loading="loading" lazy :total="total" @page="onPage" />
     <TaskDialog v-model:visible="createOpen" @saved="(t) => router.push({ name: 'task', params: { id: t.id } })" />
   </div>
 </template>

@@ -138,3 +138,25 @@ export function planningStats(tasks: Pick<Task, 'id' | 'status' | 'is_overdue'>[
     late: unique.filter((t) => t.is_overdue && t.status.value !== 'done').length,
   }
 }
+
+/** Colonnes du tableau des tâches (Kanban), dans l'ordre du travail. */
+export const BOARD_COLUMNS: { status: TaskStatus; label: string; icon: string }[] = [
+  { status: 'todo', label: 'À faire', icon: 'pi pi-circle' },
+  { status: 'in_progress', label: 'En cours', icon: 'pi pi-spinner' },
+  { status: 'blocked', label: 'Bloquées', icon: 'pi pi-ban' },
+  { status: 'done', label: 'Terminées', icon: 'pi pi-check-circle' },
+]
+
+/**
+ * Tâches rangées par colonne du tableau ; dans chaque colonne, les urgentes puis par échéance
+ * (sans échéance à la fin). Les tâches annulées n'apparaissent pas.
+ */
+export function boardColumns(tasks: Task[]): Record<TaskStatus, Task[]> {
+  const cols = { todo: [], in_progress: [], blocked: [], done: [], cancelled: [] } as Record<TaskStatus, Task[]>
+  for (const t of tasks) if (t.status.value !== 'cancelled') cols[t.status.value].push(t)
+  const rank = (t: Task) => (t.priority.value === 'high' ? 0 : 1)
+  for (const key of Object.keys(cols) as TaskStatus[]) {
+    cols[key].sort((a, b) => rank(a) - rank(b) || (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999') || a.id - b.id)
+  }
+  return cols
+}
