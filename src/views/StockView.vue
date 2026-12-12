@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import PageHero from '@/components/PageHero.vue'
 import StatTile from '@/components/StatTile.vue'
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DataTable, { type DataTablePageEvent, type DataTableRowClickEvent } from 'primevue/datatable'
 import Column from 'primevue/column'
@@ -13,6 +13,7 @@ import Select from 'primevue/select'
 import SelectButton from 'primevue/selectbutton'
 import Paginator, { type PageState } from 'primevue/paginator'
 import Button from 'primevue/button'
+import Menu from 'primevue/menu'
 import ToggleButton from 'primevue/togglebutton'
 import { formatDate } from '@/utils/projects'
 import { useToast } from 'primevue/usetoast'
@@ -30,6 +31,16 @@ const route = useRoute()
 
 const articles = ref<Article[]>([])
 const summary = ref<StockSummary | null>(null)
+
+// Raccourcis vers les pages voisines du stock, regroupés dans un menu pour garder l'en-tête court
+const gotoMenu = ref<InstanceType<typeof Menu> | null>(null)
+const gotoItems = computed(() => [
+  { label: 'Emplacements', icon: 'pi pi-map-marker', command: () => router.push({ name: 'storage-locations' }) },
+  { label: 'Mouvements', icon: 'pi pi-history', command: () => router.push({ name: 'stock-movements' }) },
+  ...(auth.canAny(['tools.view', 'tools.view.own']) ? [{ label: 'Outillage', icon: 'pi pi-wrench', command: () => router.push({ name: 'tools' }) }] : []),
+  { label: 'Fournisseurs et marques', icon: 'pi pi-truck', command: () => router.push({ name: 'providers' }) },
+  { label: 'Icônes des plans', icon: 'pi pi-th-large', command: () => router.push({ name: 'plan-icons' }) },
+])
 const total = ref(0)
 const loading = ref(false)
 const createOpen = ref(false)
@@ -130,14 +141,9 @@ onMounted(() => {
   <div class="page">
     <PageHero title="Stock" subtitle="Articles, quantités, seuils d'alerte et emplacements du magasin." icon="pi pi-box">
       <template #actions>
-        <div class="header-actions">
-          <Button label="Emplacements" icon="pi pi-map-marker" severity="secondary" @click="router.push({ name: 'storage-locations' })" />
-          <Button label="Mouvements" icon="pi pi-history" severity="secondary" @click="router.push({ name: 'stock-movements' })" />
-          <Button v-if="auth.canAny(['tools.view', 'tools.view.own'])" label="Outillage" icon="pi pi-wrench" severity="secondary" @click="router.push({ name: 'tools' })" />
-          <Button label="Fournisseurs et marques" icon="pi pi-truck" severity="secondary" @click="router.push({ name: 'providers' })" />
-          <Button label="Icônes des plans" icon="pi pi-th-large" severity="secondary" @click="router.push({ name: 'plan-icons' })" />
-          <Button v-if="auth.can('stock.create')" label="Nouvel article" icon="pi pi-plus" @click="createOpen = true" />
-        </div>
+        <Button label="Aller à" icon="pi pi-angle-down" icon-pos="right" severity="secondary" outlined aria-haspopup="true" aria-controls="stock-goto" @click="(e) => gotoMenu?.toggle(e)" />
+        <Menu id="stock-goto" ref="gotoMenu" :model="gotoItems" popup />
+        <Button v-if="auth.can('stock.create')" label="Nouvel article" icon="pi pi-plus" @click="createOpen = true" />
       </template>
       <template v-if="summary" #stats>
         <StatTile :value="summary.articles" label="Articles actifs" icon="pi pi-box" clickable :active="filters.scope === 'active'" @click="filters.scope = 'active'" />

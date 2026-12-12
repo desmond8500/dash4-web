@@ -42,10 +42,10 @@ const emit = defineEmits<{ click: [] }>()
   container-type: inline-size;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.6rem;
   min-width: 0;
-  padding: 0.75rem 0.9rem;
-  border-radius: 14px;
+  padding: 0.5rem 0.75rem;
+  border-radius: 12px;
   border: 1px solid var(--p-content-border-color);
   background: var(--p-content-background);
   color: var(--p-text-color);
@@ -124,13 +124,13 @@ const emit = defineEmits<{ click: [] }>()
 .stat-icon {
   display: grid;
   place-items: center;
-  width: 2.6rem;
-  height: 2.6rem;
+  width: 2.1rem;
+  height: 2.1rem;
   flex-shrink: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   color: var(--accent);
-  font-size: 1.15rem;
+  font-size: 1rem;
 }
 
 .stat-text {
@@ -140,7 +140,7 @@ const emit = defineEmits<{ click: [] }>()
 }
 
 .stat-value {
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 800;
   line-height: 1.15;
   white-space: nowrap;
@@ -148,11 +148,11 @@ const emit = defineEmits<{ click: [] }>()
 
 /* Montants longs : rétrécissent avec la carte au lieu de déborder */
 .stat-value.long {
-  font-size: min(1.3rem, 7.5cqi);
+  font-size: min(1.1rem, 7cqi);
 }
 
 .stat-label {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 500;
   color: var(--p-text-muted-color);
 }

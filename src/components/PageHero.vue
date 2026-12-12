@@ -40,9 +40,9 @@ const props = defineProps<{
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 1.25rem 1.5rem;
-  border-radius: 20px;
+  gap: 0.75rem;
+  padding: 0.9rem 1.15rem;
+  border-radius: 18px;
   overflow: hidden;
   background:
     radial-gradient(circle at 95% 0%, color-mix(in srgb, var(--tyto-gold) 12%, transparent), transparent 35%),
@@ -51,7 +51,7 @@ const props = defineProps<{
 }
 
 .page-hero.with-illus {
-  padding-right: 15rem;
+  padding-right: 11rem;
 }
 
 .hero-main {
@@ -72,24 +72,25 @@ const props = defineProps<{
 .hero-icon {
   display: grid;
   place-items: center;
-  width: 3rem;
-  height: 3rem;
+  width: 2.5rem;
+  height: 2.5rem;
   flex-shrink: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   background: color-mix(in srgb, var(--p-primary-color) 14%, transparent);
   color: var(--p-primary-color);
-  font-size: 1.35rem;
+  font-size: 1.15rem;
 }
 
 h1 {
   margin: 0;
-  font-size: 1.75rem;
+  font-size: 1.45rem;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .hero-sub {
-  margin: 0.2rem 0 0;
+  margin: 0.1rem 0 0;
+  font-size: 0.88rem;
   color: var(--p-text-muted-color);
 }
 
@@ -102,15 +103,15 @@ h1 {
 
 .hero-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0.6rem;
 }
 
 .hero-illus {
   position: absolute;
   right: 0.5rem;
   bottom: 0;
-  width: 14rem;
+  width: 10rem;
   height: 100%;
   object-fit: cover;
   object-position: center 40%;
