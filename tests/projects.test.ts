@@ -70,3 +70,20 @@ describe('documents et liens', () => {
     expect(normalizeUrl('http://intranet.local')).toBe('http://intranet.local')
   })
 })
+
+describe('résumé du projet', () => {
+  it('liste les tâches ouvertes avec échéance, les plus proches en premier', async () => {
+    const { upcomingTasks } = await import('../src/utils/projects')
+    const t = (id: number, status: string, due: string | null) => ({ id, status: { value: status }, due_date: due })
+    expect(upcomingTasks([t(1, 'todo', '2026-12-20'), t(2, 'done', '2026-12-01'), t(3, 'in_progress', '2026-12-10'), t(4, 'todo', null)]).map((x) => x.id)).toEqual([3, 1])
+  })
+
+  it("donne l'échéance en clair", async () => {
+    const { dueLabel } = await import('../src/utils/projects')
+    const today = new Date(2026, 11, 12)
+    expect(dueLabel('2026-12-11', today)).toEqual({ text: 'En retard', tone: 'late' })
+    expect(dueLabel('2026-12-12', today)).toEqual({ text: "Aujourd'hui", tone: 'soon' })
+    expect(dueLabel('2026-12-13', today)).toEqual({ text: 'Demain', tone: 'soon' })
+    expect(dueLabel('2027-01-15', today).text).toBe('15 janv.')
+  })
+})

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import ProgressRing from '@/components/ProgressRing.vue'
+import ProjectOverview from '@/components/projects/ProjectOverview.vue'
+import siteIllustration from '@/assets/illustrations/site.webp'
 import { openFile } from '@/utils/files'
 import MarkdownView from '@/components/MarkdownView.vue'
 import { computed, reactive, ref, watch } from 'vue'
@@ -67,6 +69,7 @@ const editOpen = ref(false)
 const route = useRoute()
 // Onglets dans l'ordre d'usage : le travail du projet, le chantier, puis les pièces et échanges
 const TAB_SLUGS: Record<string, string> = {
+  overview: 'resume',
   quotes: 'devis',
   tasks: 'taches',
   journals: 'journaux',
@@ -118,6 +121,12 @@ watch(() => props.id, loadTasks, { immediate: true })
 const badgesCount = ref(0)
 const canSeeSite = computed(() => auth.canAny(['sites.view', 'sites.view.own']))
 const site = ref<Site | null>(null)
+// Le chantier est chargé dès l'ouverture : l'anneau d'avancement et le résumé en ont besoin
+async function loadSite(): Promise<void> {
+  if (!canSeeSite.value) return
+  site.value = await api.sites.get(Number(props.id)).catch(() => null)
+}
+watch(() => props.id, loadSite, { immediate: true })
 const canSeeJournals = computed(() => auth.canAny(['journals.view', 'journals.view.own']))
 const journals = ref<Journal[]>([])
 const journalDialog = ref(false)
@@ -128,11 +137,11 @@ async function loadJournals(): Promise<void> {
 watch(() => props.id, loadJournals, { immediate: true })
 void settings.load()
 const canDelete = computed(() => auth.can('projects.delete'))
-// Premier onglet utile quand l'adresse n'en demande pas : devis, sinon tâches, journaux, notes
+// Sans onglet dans l'adresse : le résumé
 watch(
   [canSeeQuotes, canSeeTasks, canSeeJournals],
   () => {
-    if (!tab.value) tab.value = canSeeQuotes.value ? 'quotes' : canSeeTasks.value ? 'tasks' : canSeeJournals.value ? 'journals' : 'notes'
+    if (!tab.value) tab.value = 'overview'
   },
   { immediate: true },
 )
@@ -281,72 +290,78 @@ const shownJournals = computed(() => searchOnly(journals.value, search.journals,
     </div>
 
     <template v-else-if="project">
-      <section class="record-hero">
-      <div class="page-header">
-        <div class="title">
-          <!-- Avec une photo, elle remplace les initiales / le logo dans l'en-tête (le logo se change depuis le menu ⋮) -->
-          <button
-            v-if="!project.photo_url"
-            type="button"
-            class="logo-button"
-            :disabled="!canUpdate || logoBusy"
-            :title="canUpdate ? 'Changer le logo du projet' : undefined"
-            @click="logoInput?.click()"
-          >
-            <ClientLogo :name="project.name" :url="project.logo_url" :size="56" />
-          </button>
-          <input ref="logoInput" type="file" :accept="LOGO_TYPES.join(',')" hidden @change="onLogoPicked" />
-          <RecordPhoto
-            v-if="project.photo_url || canUpdate"
-            ref="photo"
-            hide-empty
-            :url="project.photo_url"
-            :alt="`Photo du projet ${project.name}`"
-            icon="pi pi-camera"
-            :can-edit="canUpdate"
-            size="96px"
-            :upload="async (f) => setPhoto((await api.photos.upload('projects', project!.id, f, f.name)).photo_url)"
-            :remove="async () => setPhoto((await api.photos.remove('projects', project!.id)).photo_url)"
-          />
-          <div>
-            <h1>{{ project.name }}</h1>
-            <RouterLink v-if="project.client" :to="{ name: 'client', params: { id: project.client.id } }" class="muted">
-              {{ project.client.name }}
-            </RouterLink>
+      <section class="record-hero project-hero">
+        <div class="ph-top">
+          <!-- Photo du chantier (ou logo / initiales) -->
+          <div class="ph-media">
+            <RecordPhoto
+              v-if="project.photo_url || canUpdate"
+              ref="photo"
+              hide-empty
+              :url="project.photo_url"
+              :alt="`Photo du projet ${project.name}`"
+              icon="pi pi-camera"
+              :can-edit="canUpdate"
+              size="150px"
+              :upload="async (f) => setPhoto((await api.photos.upload('projects', project!.id, f, f.name)).photo_url)"
+              :remove="async () => setPhoto((await api.photos.remove('projects', project!.id)).photo_url)"
+            />
+            <!-- Sans photo : illustration de chantier et logo ; un clic propose d'ajouter la photo -->
+            <button
+              v-if="!project.photo_url"
+              type="button"
+              class="ph-placeholder"
+              :disabled="!canUpdate"
+              :title="canUpdate ? 'Ajouter une photo du chantier' : undefined"
+              @click="photo?.pick()"
+            >
+              <img :src="siteIllustration" alt="" />
+              <span class="ph-logo"><ClientLogo :name="project.name" :url="project.logo_url" :size="40" /></span>
+              <span v-if="canUpdate" class="ph-add"><i class="pi pi-camera" /> Ajouter une photo</span>
+            </button>
+            <input ref="logoInput" type="file" :accept="LOGO_TYPES.join(',')" hidden @change="onLogoPicked" />
           </div>
-          <Tag :value="project.status.label" :severity="projectStatusSeverity(project.status.value)" />
-        </div>
-        <div class="actions">
-          <ProgressRing v-if="canSeeSite && site" :value="site.progress" label="Avancement" :size="64" class="hero-ring" />
-          <Button
-            v-if="canUpdate"
-            :icon="project.is_favorite ? 'pi pi-star-fill' : 'pi pi-star'"
-            :aria-label="project.is_favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'"
-            :title="project.is_favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'"
-            severity="secondary"
-            text
-            rounded
-            @click="toggleFavorite"
-          />
-          <Button v-if="canUpdate" label="Modifier" icon="pi pi-pencil" severity="secondary" outlined @click="editOpen = true" />
-          <template v-if="createItems.length">
-            <Button label="Nouveau" icon="pi pi-plus" icon-pos="left" aria-haspopup="true" aria-controls="project-create-menu" @click="(e) => createMenu?.toggle(e)" />
-            <Menu id="project-create-menu" ref="createMenu" :model="createItems" popup />
-          </template>
-          <Button icon="pi pi-ellipsis-v" severity="secondary" text rounded aria-label="Autres actions" title="Autres actions" aria-haspopup="true" aria-controls="project-more-menu" @click="(e) => moreMenu?.toggle(e)" />
-          <Menu id="project-more-menu" ref="moreMenu" :model="moreItems" popup />
-        </div>
-      </div>
 
-      <div class="facts">
-        <span v-if="project.manager" title="Chef de projet"><i class="pi pi-user" /> {{ project.manager.full_name }}</span>
-        <span v-if="periodLabel(project.start_date, project.end_date)" title="Période"><i class="pi pi-calendar" /> {{ periodLabel(project.start_date, project.end_date) }}</span>
-        <span v-if="project.address" title="Adresse du chantier"><i class="pi pi-map-marker" /> {{ project.address }}</span>
-        <a v-if="map" :href="map" target="_blank" rel="noopener noreferrer"><i class="pi pi-directions" /> Carte et itinéraire</a>
-        <span v-if="!project.manager && !project.address && !periodLabel(project.start_date, project.end_date)" class="muted">
-          Ni chef de projet, ni période, ni adresse<template v-if="canUpdate"> — <a href="#" @click.prevent="editOpen = true">compléter</a></template>
-        </span>
-      </div>
+          <div class="ph-main">
+            <div class="ph-tags">
+              <Tag :value="project.status.label" :severity="projectStatusSeverity(project.status.value)" />
+              <Button
+                v-if="canUpdate"
+                :icon="project.is_favorite ? 'pi pi-star-fill' : 'pi pi-star'"
+                :aria-label="project.is_favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'"
+                :title="project.is_favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'"
+                severity="secondary"
+                text
+                rounded
+                size="small"
+                class="fav"
+                @click="toggleFavorite"
+              />
+            </div>
+            <h1>{{ project.name }}</h1>
+            <div class="facts">
+              <RouterLink v-if="project.client" :to="{ name: 'client', params: { id: project.client.id } }" title="Client"><i class="pi pi-building" /> {{ project.client.name }}</RouterLink>
+              <span v-if="project.manager" title="Chef de projet"><i class="pi pi-user" /> {{ project.manager.full_name }}</span>
+              <span v-if="project.address" title="Adresse du chantier"><i class="pi pi-map-marker" /> {{ project.address }}</span>
+              <a v-if="map" :href="map" target="_blank" rel="noopener noreferrer"><i class="pi pi-directions" /> Carte</a>
+              <span v-if="periodLabel(project.start_date, project.end_date)" title="Période"><i class="pi pi-calendar" /> {{ periodLabel(project.start_date, project.end_date) }}</span>
+              <span v-if="!project.manager && !project.address && !periodLabel(project.start_date, project.end_date)" class="muted">
+                Ni chef de projet, ni période, ni adresse<template v-if="canUpdate"> — <a href="#" @click.prevent="editOpen = true">compléter</a></template>
+              </span>
+            </div>
+            <div class="actions">
+              <Button v-if="canUpdate" label="Modifier" icon="pi pi-pencil" severity="secondary" outlined size="small" @click="editOpen = true" />
+              <template v-if="createItems.length">
+                <Button label="Nouveau" icon="pi pi-plus" size="small" aria-haspopup="true" aria-controls="project-create-menu" @click="(e) => createMenu?.toggle(e)" />
+                <Menu id="project-create-menu" ref="createMenu" :model="createItems" popup />
+              </template>
+              <Button icon="pi pi-ellipsis-v" severity="secondary" text rounded aria-label="Autres actions" title="Autres actions" aria-haspopup="true" aria-controls="project-more-menu" @click="(e) => moreMenu?.toggle(e)" />
+              <Menu id="project-more-menu" ref="moreMenu" :model="moreItems" popup />
+            </div>
+          </div>
+
+          <ProgressRing v-if="canSeeSite" :value="site?.progress ?? 0" label="Avancement" :size="104" class="ph-ring" />
+        </div>
       <div v-if="project.description" class="description" :class="{ clamped: longDescription && !descriptionOpen }">
         <MarkdownView :text="project.description" />
       </div>
@@ -363,6 +378,7 @@ const shownJournals = computed(() => searchOnly(journals.value, search.journals,
 
       <Tabs v-model:value="tab">
         <TabList>
+          <Tab value="overview"><i class="pi pi-th-large tab-ico" aria-hidden="true" /> Résumé</Tab>
           <Tab v-if="canSeeQuotes" value="quotes">Devis <Badge v-if="quotes.length" :value="quotes.length" severity="secondary" /></Tab>
           <Tab v-if="canSeeTasks" value="tasks">Tâches <Badge v-if="tasks.length" :value="tasks.length" severity="secondary" /></Tab>
           <Tab v-if="canSeeJournals" value="journals">Journaux <Badge v-if="journals.length" :value="journals.length" severity="secondary" /></Tab>
@@ -378,6 +394,19 @@ const shownJournals = computed(() => searchOnly(journals.value, search.journals,
           <Tab value="comments">Commentaires <span v-if="commentsCount" class="count">{{ commentsCount }}</span></Tab>
         </TabList>
         <TabPanels>
+          <TabPanel value="overview">
+            <ProjectOverview
+              :project="project"
+              :site="site"
+              :tasks="tasks"
+              :journals="journals"
+              :quotes="quotes"
+              :can-see-site="canSeeSite"
+              :can-see-tasks="canSeeTasks"
+              :can-see-journals="canSeeJournals"
+              @go="(t) => (tab = t)"
+            />
+          </TabPanel>
           <TabPanel value="comments"><CommentsPanel type="projects" :id="project.id" @changed="commentsCount = $event" /></TabPanel>
           <TabPanel value="contacts">
             <RecordContactsPanel type="projects" :id="project.id" :client-id="project.client_id" :can-edit="canUpdate" @changed="contactsCount = $event" />
@@ -573,5 +602,122 @@ dd {
   border-radius: 999px;
   background: var(--p-content-hover-background);
   font-size: 0.75rem;
+}
+
+/* En-tête du projet (maquette TYTO) : photo à gauche, identité au centre, avancement à droite */
+.project-hero {
+  padding: 1rem;
+}
+
+.ph-top {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.ph-media {
+  flex-shrink: 0;
+}
+
+.ph-placeholder {
+  position: relative;
+  display: block;
+  width: 220px;
+  height: 150px;
+  padding: 0;
+  border: none;
+  border-radius: 14px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--p-primary-color) 10%, var(--p-content-background));
+  cursor: pointer;
+}
+
+.ph-placeholder:disabled {
+  cursor: default;
+}
+
+.ph-placeholder img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ph-logo {
+  position: absolute;
+  left: 0.5rem;
+  bottom: 0.5rem;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--p-content-background);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.ph-add {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  display: none;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(13, 63, 42, 0.8);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.ph-placeholder:hover .ph-add,
+.ph-placeholder:focus-visible .ph-add {
+  display: inline-flex;
+}
+
+.ph-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.ph-tags {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ph-main h1 {
+  margin: 0;
+  font-size: 1.55rem;
+  line-height: 1.2;
+}
+
+.ph-main .facts {
+  margin: 0.1rem 0 0.35rem;
+}
+
+.ph-ring {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.tab-ico {
+  font-size: 0.85rem;
+  margin-right: 0.15rem;
+}
+
+@media (max-width: 900px) {
+  .ph-top {
+    flex-wrap: wrap;
+  }
+
+  .ph-placeholder {
+    width: 100%;
+    height: 140px;
+  }
+
+  .ph-ring {
+    margin-left: 0;
+  }
 }
 </style>

@@ -87,3 +87,25 @@ export function normalizeUrl(url: string): string {
   const trimmed = url.trim()
   return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
 }
+
+/** Tâches ouvertes avec une échéance, de la plus proche (ou la plus en retard) à la plus lointaine. */
+export function upcomingTasks<T extends { status: { value: string }; due_date: string | null; id: number }>(tasks: T[], max = 5): T[] {
+  return tasks
+    .filter((t) => t.due_date && !['done', 'cancelled'].includes(t.status.value))
+    .sort((a, b) => a.due_date!.localeCompare(b.due_date!) || a.id - b.id)
+    .slice(0, max)
+}
+
+/** Échéance lisible : « En retard », « Aujourd'hui », « Demain » ou « 15 janv. », avec sa teinte. */
+export function dueLabel(due: string, today = new Date()): { text: string; tone: 'late' | 'soon' | '' } {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  const day = due.slice(0, 10)
+  const t = iso(today)
+  const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1)
+  if (day < t) return { text: 'En retard', tone: 'late' }
+  if (day === t) return { text: "Aujourd'hui", tone: 'soon' }
+  if (day === iso(tomorrow)) return { text: 'Demain', tone: 'soon' }
+  const [y, m, d] = day.split('-').map(Number)
+  return { text: new Date(y!, m! - 1, d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }), tone: '' }
+}
