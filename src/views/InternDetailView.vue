@@ -123,7 +123,7 @@ function remove(): void {
 
 <template>
   <div v-if="intern" class="page">
-    <RouterLink :to="{ name: 'interns' }" class="back"><i class="pi pi-arrow-left" /> Stagiaires</RouterLink>
+    <section class="record-hero">
     <div class="page-header">
       <h1>{{ intern.full_name }} <Tag :value="intern.status.label" :severity="internSeverity(intern.status.value)" /></h1>
       <div class="actions">
@@ -137,6 +137,7 @@ function remove(): void {
         <Button v-if="auth.can('interns.delete')" icon="pi pi-trash" text rounded severity="danger" aria-label="Supprimer" title="Supprimer" @click="remove" />
       </div>
     </div>
+    </section>
 
     <div class="card summary">
       <dl>

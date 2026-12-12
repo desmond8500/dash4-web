@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
+import StatTile from '@/components/StatTile.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { DataTablePageEvent } from 'primevue/datatable'
@@ -114,23 +116,36 @@ onMounted(() => void Promise.all([load(), loadSummary(), loadSpaces()]))
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Dépenses</h1>
-      <div class="actions">
-        <Button v-if="auth.can('accounting.create') && tab === 'spaces'" label="Nouvelle caisse" icon="pi pi-plus" severity="secondary" @click="(spaceName = ''), (spaceOpen = true)" />
-        <Button v-if="auth.canAny(['accounting.create', 'accounting.create.own'])" label="Nouvelle dépense" icon="pi pi-plus" @click="open(null)" />
-      </div>
-    </div>
-
-    <div v-if="summary" class="kpis">
-      <button v-if="isAccountant" type="button" class="kpi" :class="{ alert: summary.to_approve_count }" @click="(tab = 'expenses'), (filters.scope = 'to_approve')">
-        <span class="muted">À valider</span><strong>{{ formatMoney(summary.to_approve_amount) }}</strong><small class="muted">{{ summary.to_approve_count }} dépense(s)</small>
-      </button>
-      <button type="button" class="kpi" @click="isAccountant ? ((tab = 'expenses'), (filters.scope = 'to_reimburse')) : undefined">
-        <span class="muted">À rembourser</span><strong>{{ formatMoney(summary.to_reimburse_amount) }}</strong><small class="muted">{{ summary.to_reimburse_count }} dépense(s)</small>
-      </button>
-      <div class="kpi"><span class="muted">Validées ce mois-ci</span><strong>{{ formatMoney(summary.this_month) }}</strong></div>
-    </div>
+    <PageHero title="Dépenses" subtitle="Dépenses à valider et à rembourser, caisses et justificatifs." icon="pi pi-money-bill" illustration="finance">
+      <template #actions>
+        <div class="actions">
+          <Button v-if="auth.can('accounting.create') && tab === 'spaces'" label="Nouvelle caisse" icon="pi pi-plus" severity="secondary" @click="(spaceName = ''), (spaceOpen = true)" />
+          <Button v-if="auth.canAny(['accounting.create', 'accounting.create.own'])" label="Nouvelle dépense" icon="pi pi-plus" @click="open(null)" />
+        </div>
+      </template>
+      <template v-if="summary" #stats>
+        <StatTile
+          v-if="isAccountant"
+          :value="formatMoney(summary.to_approve_amount)"
+          label="À valider"
+          :hint="`${summary.to_approve_count} dépense(s)`"
+          icon="pi pi-check-square"
+          :tone="summary.to_approve_count ? 'orange' : 'green'"
+          clickable
+          @click="(tab = 'expenses'), (filters.scope = 'to_approve')"
+        />
+        <StatTile
+          :value="formatMoney(summary.to_reimburse_amount)"
+          label="À rembourser"
+          :hint="`${summary.to_reimburse_count} dépense(s)`"
+          icon="pi pi-replay"
+          tone="gold"
+          :clickable="isAccountant"
+          @click="(tab = 'expenses'), (filters.scope = 'to_reimburse')"
+        />
+        <StatTile :value="formatMoney(summary.this_month)" label="Validées ce mois-ci" icon="pi pi-check-circle" />
+      </template>
+    </PageHero>
 
     <Tabs v-model:value="tab">
       <TabList>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import { onMounted, ref } from 'vue'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
@@ -125,11 +126,11 @@ function remove(p: Printer): void {
 
 <template>
   <div class="page">
-    <RouterLink :to="{ name: 'scans' }" class="back"><i class="pi pi-arrow-left" /> Scans</RouterLink>
-    <div class="page-header">
-      <h1>Imprimantes</h1>
-      <Button label="Ajouter une imprimante" icon="pi pi-plus" @click="edit()" />
-    </div>
+    <PageHero title="Imprimantes" subtitle="Les imprimantes du réseau et leurs scans." icon="pi pi-print">
+      <template #actions>
+        <Button label="Ajouter une imprimante" icon="pi pi-plus" @click="edit()" />
+      </template>
+    </PageHero>
 
     <p class="muted small">
       Le serveur de Dash4 ne voit pas le réseau du bureau : l'impression « depuis ce poste » passe par la fenêtre d'impression du navigateur

@@ -70,11 +70,12 @@ async function unlink(link: PracticalToolLink): Promise<void> {
 
 <template>
   <div class="page">
-    <RouterLink :to="{ name: 'practical-tools' }" class="back"><i class="pi pi-arrow-left" /> Outils pratiques</RouterLink>
     <template v-if="tool">
+      <section class="record-hero">
       <div class="page-header">
         <h1>{{ tool.name }}</h1>
       </div>
+      </section>
       <p class="muted">{{ tool.description }}</p>
 
       <section class="tool-box">

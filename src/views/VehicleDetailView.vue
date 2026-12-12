@@ -236,8 +236,8 @@ function onExpenseSaved(): void {
     <div v-if="notFound" class="muted">Véhicule introuvable ou réservé.</div>
     <div v-else-if="!vehicle" class="center"><ProgressSpinner /></div>
     <template v-else>
+      <section class="record-hero">
       <div class="page-header">
-        <Button icon="pi pi-arrow-left" text rounded aria-label="Retour au parc" @click="router.push({ name: 'vehicles' })" />
         <RecordPhoto
           :url="vehicle.photo_url"
           :alt="`Photo de ${vehicle.name}`"
@@ -255,6 +255,7 @@ function onExpenseSaved(): void {
         <Button v-if="canUpdate" label="Modifier" icon="pi pi-pencil" text @click="editOpen = true" />
         <Button v-if="vehicle.can.delete" icon="pi pi-trash" text rounded severity="danger" aria-label="Supprimer" @click="removeVehicle" />
       </div>
+      </section>
 
       <div class="summary">
         <div><span class="muted small">Compteur</span><strong>{{ formatKm(vehicle.mileage) }}</strong></div>

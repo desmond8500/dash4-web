@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import { openFile } from '@/utils/files'
 import { onMounted, reactive, ref, watch } from 'vue'
 import DataTable, { type DataTablePageEvent } from 'primevue/datatable'
@@ -141,10 +142,11 @@ onMounted(load)
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Utilisateurs</h1>
-      <Button v-if="auth.can('users.manage')" label="Nouvel utilisateur" icon="pi pi-plus" @click="openCreate" />
-    </div>
+    <PageHero title="Utilisateurs" subtitle="Les comptes de l'équipe, leurs profils et leurs droits." icon="pi pi-users" illustration="team">
+      <template #actions>
+        <Button v-if="auth.can('users.manage')" label="Nouvel utilisateur" icon="pi pi-plus" @click="openCreate" />
+      </template>
+    </PageHero>
 
     <div class="filters">
       <IconField>

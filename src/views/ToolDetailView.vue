@@ -123,8 +123,8 @@ function removeTool(): void {
     <div v-if="notFound" class="muted">Outil introuvable ou réservé.</div>
     <div v-else-if="!tool" class="center"><ProgressSpinner /></div>
     <template v-else>
+      <section class="record-hero">
       <div class="page-header">
-        <Button icon="pi pi-arrow-left" text rounded aria-label="Retour à l'outillage" @click="router.push({ name: 'tools' })" />
         <RecordPhoto
           :url="tool.photo_url ?? tool.image_url"
           :alt="`Photo de ${tool.name}`"
@@ -144,6 +144,7 @@ function removeTool(): void {
         <Button v-if="tool.can.update" label="Modifier" icon="pi pi-pencil" text @click="editOpen = true" />
         <Button v-if="tool.can.delete" icon="pi pi-trash" text rounded severity="danger" aria-label="Supprimer" @click="removeTool" />
       </div>
+      </section>
 
       <Card v-if="loan" class="loan" :class="{ late: loan.state === 'late' }">
         <template #content>

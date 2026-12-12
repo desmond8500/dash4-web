@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import { computed, onMounted, ref } from 'vue'
 import Button from 'primevue/button'
 import Card from 'primevue/card'
@@ -58,9 +59,8 @@ async function download(type: string): Promise<void> {
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Exports comptables</h1>
-    </div>
+    <PageHero title="Exports comptables" subtitle="Factures, paiements, dépenses et écritures au format CSV ou FEC." icon="pi pi-download">
+    </PageHero>
 
     <Card>
       <template #title>Période</template>

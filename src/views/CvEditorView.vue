@@ -127,6 +127,7 @@ function moveItem(section: CvSection, j: number, delta: -1 | 1): void {
 
 <template>
   <div v-if="cv" class="page">
+    <section class="record-hero">
     <div class="page-header">
       <div>
         <Button icon="pi pi-arrow-left" text label="Mon profil" @click="router.push({ name: 'profile' })" />
@@ -137,6 +138,7 @@ function moveItem(section: CvSection, j: number, delta: -1 | 1): void {
         <Button v-if="!readOnly" label="Enregistrer" icon="pi pi-check" :loading="saving" @click="save" />
       </div>
     </div>
+    </section>
 
     <Card>
       <template #title>En-tête et mise en page</template>

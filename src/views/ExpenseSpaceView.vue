@@ -99,7 +99,7 @@ function open(expense: Expense | null): void {
     </div>
 
     <template v-else-if="space">
-      <RouterLink :to="{ name: 'expenses' }" class="back"><i class="pi pi-arrow-left" /> Dépenses</RouterLink>
+      <section class="record-hero">
       <div class="page-header">
         <h1>
           <InputText v-if="space.can.update" :model-value="space.name" class="title-input" @change="update({ name: ($event.target as HTMLInputElement).value.trim() || space.name })" />
@@ -107,6 +107,7 @@ function open(expense: Expense | null): void {
         </h1>
         <Button v-if="auth.canAny(['accounting.create', 'accounting.create.own'])" label="Nouvelle dépense" icon="pi pi-plus" @click="open(null)" />
       </div>
+      </section>
 
       <div class="kpis">
         <div class="kpi"><span class="muted">Solde</span><strong :class="{ negative: space.balance < 0 }">{{ formatMoney(space.balance) }}</strong></div>

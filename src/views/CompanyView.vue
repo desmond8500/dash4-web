@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import { computed, ref } from 'vue'
 import Tabs from 'primevue/tabs'
 import TabList from 'primevue/tablist'
@@ -20,9 +21,8 @@ const tab = ref(tabs.value[0]?.value ?? 'settings')
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Entreprise et paramètres</h1>
-    </div>
+    <PageHero title="Entreprise et paramètres" subtitle="Identité de TYTO Services, banque, signature et cachet, taxes et numérotation." icon="pi pi-building-columns">
+    </PageHero>
 
     <Card>
       <template #content>

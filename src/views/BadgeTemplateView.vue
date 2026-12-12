@@ -58,7 +58,7 @@ onBeforeRouteLeave(() => !dirty.value || window.confirm('Le dessin du modèle n\
 
 <template>
   <div v-if="template" class="page">
-    <RouterLink :to="{ name: 'badges' }" class="back"><i class="pi pi-arrow-left" /> Badges</RouterLink>
+    <section class="record-hero">
     <div class="page-header">
       <h1>{{ template.name }}</h1>
       <div class="tags">
@@ -68,6 +68,7 @@ onBeforeRouteLeave(() => !dirty.value || window.confirm('Le dessin du modèle n\
         <Tag v-if="template.has_back" value="Recto verso" severity="info" />
       </div>
     </div>
+    </section>
     <p v-if="template.description" class="muted">{{ template.description }}</p>
 
     <Tabs v-model:value="tab">

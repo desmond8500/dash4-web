@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
+import StatTile from '@/components/StatTile.vue'
 import { searchOnly } from '@/utils/listSearch'
 import ListSearch from '@/components/ListSearch.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
@@ -197,10 +199,11 @@ async function removeCategory(c: ExpenseCategory): Promise<void> {
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Comptabilité</h1>
-      <Button v-if="auth.can('accounting.create')" label="Nouvelle transaction" icon="pi pi-plus" severity="secondary" @click="openTransaction(null)" />
-    </div>
+    <PageHero title="Comptabilité" subtitle="Bilan par période et par projet, entrées et sorties, transactions." icon="pi pi-chart-line" illustration="finance">
+      <template #actions>
+        <Button v-if="auth.can('accounting.create')" label="Nouvelle transaction" icon="pi pi-plus" severity="secondary" @click="openTransaction(null)" />
+      </template>
+    </PageHero>
 
     <div class="filters">
       <SelectButton v-model="period.kind" :options="[{ v: 'month', l: 'Mois' }, { v: 'quarter', l: 'Trimestre' }, { v: 'year', l: 'Année' }]" option-label="l" option-value="v" :allow-empty="false" />
@@ -212,10 +215,10 @@ async function removeCategory(c: ExpenseCategory): Promise<void> {
       <Select v-model="period.project_id" :options="[{ id: null, name: 'Tous les projets' }, ...projects]" option-label="name" option-value="id" filter />
     </div>
 
-    <div v-if="summary" class="kpis">
-      <div class="kpi"><span class="muted">Entrées</span><strong class="in">{{ formatMoney(summary.in) }}</strong></div>
-      <div class="kpi"><span class="muted">Sorties</span><strong class="out">{{ formatMoney(summary.out) }}</strong></div>
-      <div class="kpi"><span class="muted">Solde de la période</span><strong :class="summary.net < 0 ? 'out' : 'in'">{{ formatMoney(summary.net) }}</strong></div>
+    <div v-if="summary" class="stat-grid">
+      <StatTile :value="formatMoney(summary.in)" label="Entrées" icon="pi pi-arrow-down-left" />
+      <StatTile :value="formatMoney(summary.out)" label="Sorties" icon="pi pi-arrow-up-right" tone="red" />
+      <StatTile :value="formatMoney(summary.net)" label="Solde de la période" icon="pi pi-wallet" :tone="summary.net < 0 ? 'red' : 'gold'" />
     </div>
 
     <Tabs v-model:value="tab">

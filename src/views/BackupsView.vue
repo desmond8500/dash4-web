@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import { computed, onMounted, ref } from 'vue'
 import Button from 'primevue/button'
 import Card from 'primevue/card'
@@ -75,13 +76,14 @@ const when = (iso: string) => new Date(iso).toLocaleString('fr-FR', { dateStyle:
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Sauvegardes</h1>
-      <div class="actions">
-        <Button label="Sauvegarder la base" icon="pi pi-database" :loading="running" @click="run(false)" />
-        <Button label="Base et fichiers" icon="pi pi-images" severity="secondary" :disabled="running" @click="run(true)" />
-      </div>
-    </div>
+    <PageHero title="Sauvegardes" subtitle="Copies de la base et des fichiers, à télécharger et garder hors du serveur." icon="pi pi-cloud-download">
+      <template #actions>
+        <div class="actions">
+          <Button label="Sauvegarder la base" icon="pi pi-database" :loading="running" @click="run(false)" />
+          <Button label="Base et fichiers" icon="pi pi-images" severity="secondary" :disabled="running" @click="run(true)" />
+        </div>
+      </template>
+    </PageHero>
 
     <Message v-if="!loading && late" severity="warn" :closable="false">
       Aucune sauvegarde de la base depuis plus d'un jour : vérifiez la tâche planifiée « schedule:run » sur le serveur.

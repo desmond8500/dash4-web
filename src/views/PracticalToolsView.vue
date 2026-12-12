@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Tag from 'primevue/tag'
@@ -25,9 +26,8 @@ onMounted(async () => {
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Outils pratiques</h1>
-    </div>
+    <PageHero title="Outils pratiques" subtitle="Calculs et conversions utiles au quotidien, ouverts à tous." icon="pi pi-calculator">
+    </PageHero>
     <p class="muted">Calculs et conversions pour le terrain. Chaque outil peut être lié à des marques, fournisseurs ou articles.</p>
 
     <CardGrid :items="tools" min-width="20rem" @open="(t) => router.push({ name: 'practical-tool', params: { slug: t.slug } })">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import ViewModeToggle from '@/components/ViewModeToggle.vue'
 import CardGrid from '@/components/CardGrid.vue'
 import { useViewMode } from '@/composables/useViewMode'
@@ -118,21 +119,21 @@ function openReturn(loan: ToolLoan): void {
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <Button icon="pi pi-arrow-left" text rounded aria-label="Retour au stock" @click="router.push({ name: 'stock' })" />
-      <h1 class="grow">Outillage</h1>
-      <ViewModeToggle v-if="view === 'tools'" v-model="viewMode" />
-      <Button
-        v-if="canLabels && view === 'tools'"
-        :label="selected.length ? `Étiquettes QR (${selected.length})` : 'Étiquettes QR'"
-        icon="pi pi-qrcode"
-        severity="secondary"
-        :title="selected.length ? 'Étiquettes des outils cochés' : 'Étiquettes des outils affichés (cochez-en pour choisir)'"
-        :disabled="!labelTools.length"
-        @click="labelsOpen = true"
-      />
-      <Button v-if="auth.can('tools.create')" label="Nouvel outil" icon="pi pi-plus" @click="createOpen = true" />
-    </div>
+    <PageHero title="Outillage" subtitle="Outils, disponibilité, prêts en cours et étiquettes QR." icon="pi pi-wrench">
+      <template #actions>
+        <ViewModeToggle v-if="view === 'tools'" v-model="viewMode" />
+        <Button
+          v-if="canLabels && view === 'tools'"
+          :label="selected.length ? `Étiquettes QR (${selected.length})` : 'Étiquettes QR'"
+          icon="pi pi-qrcode"
+          severity="secondary"
+          :title="selected.length ? 'Étiquettes des outils cochés' : 'Étiquettes des outils affichés (cochez-en pour choisir)'"
+          :disabled="!labelTools.length"
+          @click="labelsOpen = true"
+        />
+        <Button v-if="auth.can('tools.create')" label="Nouvel outil" icon="pi pi-plus" @click="createOpen = true" />
+      </template>
+    </PageHero>
     <div class="filters">
       <SelectButton
         v-model="view"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import { openFile } from '@/utils/files'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -133,9 +134,8 @@ function remove(cv: Cv): void {
 
 <template>
   <div v-if="auth.user" class="page">
-    <div class="page-header">
-      <h1>Mon profil</h1>
-    </div>
+    <PageHero title="Mon profil" subtitle="Vos coordonnées, votre mot de passe, vos préférences et votre CV." icon="pi pi-user">
+    </PageHero>
 
     <Card>
       <template #content>

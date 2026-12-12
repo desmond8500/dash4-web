@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
@@ -60,10 +61,11 @@ const alertsCount = computed(() => vehicles.value.filter((v) => alertLevel(v) > 
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Parc automobile</h1>
-      <Button v-if="auth.can('vehicles.create')" label="Nouveau véhicule" icon="pi pi-plus" @click="createOpen = true" />
-    </div>
+    <PageHero title="Parc automobile" subtitle="Véhicules, échéances administratives, kilométrage et entretiens." icon="pi pi-car">
+      <template #actions>
+        <Button v-if="auth.can('vehicles.create')" label="Nouveau véhicule" icon="pi pi-plus" @click="createOpen = true" />
+      </template>
+    </PageHero>
     <div class="filters">
       <SelectButton
         v-model="filter"

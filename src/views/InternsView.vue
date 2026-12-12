@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import { onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
@@ -57,10 +58,11 @@ function open(intern: Intern): void {
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Stagiaires</h1>
-      <Button v-if="auth.can('interns.create')" label="Nouveau stagiaire" icon="pi pi-plus" @click="formOpen = true" />
-    </div>
+    <PageHero title="Stagiaires" subtitle="Suivi des stagiaires : périodes, encadrants, documents." icon="pi pi-graduation-cap">
+      <template #actions>
+        <Button v-if="auth.can('interns.create')" label="Nouveau stagiaire" icon="pi pi-plus" @click="formOpen = true" />
+      </template>
+    </PageHero>
 
     <div class="filters">
       <InputText v-model="search" placeholder="Rechercher un nom" />
