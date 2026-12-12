@@ -103,7 +103,7 @@ function remove(): void {
     </div>
 
     <template v-else-if="provider">
-      <RouterLink :to="{ name: 'providers' }" class="back"><i class="pi pi-arrow-left" /> Fournisseurs et marques</RouterLink>
+      <section class="record-hero">
       <div class="page-header">
         <h1>{{ provider.name }}</h1>
         <div class="actions">
@@ -112,6 +112,7 @@ function remove(): void {
           <Button v-if="provider.can.delete" icon="pi pi-trash" severity="danger" outlined aria-label="Supprimer" @click="remove" />
         </div>
       </div>
+      </section>
       <RecordPracticalTools type="providers" :id="provider.id" />
 
       <Card>

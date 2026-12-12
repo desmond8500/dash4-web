@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import ListSearch from '@/components/ListSearch.vue'
 import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -77,8 +78,7 @@ onMounted(load)
 
 <template>
   <div class="page">
-    <RouterLink :to="{ name: 'stock' }" class="back"><i class="pi pi-arrow-left" /> Stock</RouterLink>
-    <div class="page-header"><h1>Mouvements de stock</h1></div>
+    <PageHero title="Mouvements de stock" subtitle="Entrées, sorties et inventaires, du plus récent au plus ancien." icon="pi pi-history" />
     <div class="filters">
       <ListSearch v-model="filters.search" placeholder="Article, référence, motif, projet…" />
       <Select v-model="filters.type" :options="types" option-label="label" option-value="value" />

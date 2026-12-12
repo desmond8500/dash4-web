@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
+import StatTile from '@/components/StatTile.vue'
 import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DataTable, { type DataTablePageEvent, type DataTableRowClickEvent } from 'primevue/datatable'
@@ -126,26 +128,24 @@ onMounted(() => {
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Stock</h1>
-      <div class="header-actions">
-        <Button label="Emplacements" icon="pi pi-map-marker" severity="secondary" @click="router.push({ name: 'storage-locations' })" />
-        <Button label="Mouvements" icon="pi pi-history" severity="secondary" @click="router.push({ name: 'stock-movements' })" />
-        <Button v-if="auth.canAny(['tools.view', 'tools.view.own'])" label="Outillage" icon="pi pi-wrench" severity="secondary" @click="router.push({ name: 'tools' })" />
-        <Button label="Fournisseurs et marques" icon="pi pi-truck" severity="secondary" @click="router.push({ name: 'providers' })" />
-        <Button label="Icônes des plans" icon="pi pi-th-large" severity="secondary" @click="router.push({ name: 'plan-icons' })" />
-        <Button v-if="auth.can('stock.create')" label="Nouvel article" icon="pi pi-plus" @click="createOpen = true" />
-      </div>
-    </div>
-
-    <div v-if="summary" class="kpis">
-      <div class="kpi"><span class="muted">Articles actifs</span><strong>{{ summary.articles }}</strong></div>
-      <button type="button" class="kpi" :class="{ alert: summary.low }" @click="filters.scope = 'low'">
-        <span class="muted">Stock bas</span><strong>{{ summary.low }}</strong>
-      </button>
-      <div class="kpi" :class="{ alert: summary.out }"><span class="muted">En rupture</span><strong>{{ summary.out }}</strong></div>
-      <div v-if="summary.stock_value !== undefined" class="kpi"><span class="muted">Valeur du stock (coût)</span><strong>{{ formatMoney(summary.stock_value) }}</strong></div>
-    </div>
+    <PageHero title="Stock" subtitle="Articles, quantités, seuils d'alerte et emplacements du magasin." icon="pi pi-box">
+      <template #actions>
+        <div class="header-actions">
+          <Button label="Emplacements" icon="pi pi-map-marker" severity="secondary" @click="router.push({ name: 'storage-locations' })" />
+          <Button label="Mouvements" icon="pi pi-history" severity="secondary" @click="router.push({ name: 'stock-movements' })" />
+          <Button v-if="auth.canAny(['tools.view', 'tools.view.own'])" label="Outillage" icon="pi pi-wrench" severity="secondary" @click="router.push({ name: 'tools' })" />
+          <Button label="Fournisseurs et marques" icon="pi pi-truck" severity="secondary" @click="router.push({ name: 'providers' })" />
+          <Button label="Icônes des plans" icon="pi pi-th-large" severity="secondary" @click="router.push({ name: 'plan-icons' })" />
+          <Button v-if="auth.can('stock.create')" label="Nouvel article" icon="pi pi-plus" @click="createOpen = true" />
+        </div>
+      </template>
+      <template v-if="summary" #stats>
+        <StatTile :value="summary.articles" label="Articles actifs" icon="pi pi-box" clickable :active="filters.scope === 'active'" @click="filters.scope = 'active'" />
+        <StatTile :value="summary.low" label="Stock bas" icon="pi pi-exclamation-triangle" :tone="summary.low ? 'orange' : 'green'" clickable :active="filters.scope === 'low'" @click="filters.scope = 'low'" />
+        <StatTile :value="summary.out" label="En rupture" icon="pi pi-ban" :tone="summary.out ? 'red' : 'green'" />
+        <StatTile v-if="summary.stock_value !== undefined" :value="formatMoney(summary.stock_value)" label="Valeur du stock (coût)" icon="pi pi-wallet" tone="gold" />
+      </template>
+    </PageHero>
 
     <div class="filters">
       <SelectButton

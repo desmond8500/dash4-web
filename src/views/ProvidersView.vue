@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import ViewModeToggle from '@/components/ViewModeToggle.vue'
 import CardGrid from '@/components/CardGrid.vue'
 import { useViewMode } from '@/composables/useViewMode'
@@ -104,13 +105,13 @@ async function addBrand(): Promise<void> {
 
 <template>
   <div class="page">
-    <RouterLink :to="{ name: 'stock' }" class="back"><i class="pi pi-arrow-left" /> Stock</RouterLink>
-    <div class="page-header">
-      <h1>Fournisseurs et marques</h1>
-      <ViewModeToggle v-model="viewMode" class="view-toggle" />
-      <Button v-if="canCreate && tab === 'providers'" label="Nouveau fournisseur" icon="pi pi-plus" @click="createOpen = true" />
-      <Button v-if="canCreate && tab === 'brands'" label="Nouvelle marque" icon="pi pi-plus" @click="openBrandDialog" />
-    </div>
+    <PageHero title="Fournisseurs et marques" subtitle="Vos fournisseurs, leurs contacts, et les marques du catalogue." icon="pi pi-truck">
+      <template #actions>
+        <ViewModeToggle v-model="viewMode" class="view-toggle" />
+        <Button v-if="canCreate && tab === 'providers'" label="Nouveau fournisseur" icon="pi pi-plus" @click="createOpen = true" />
+        <Button v-if="canCreate && tab === 'brands'" label="Nouvelle marque" icon="pi pi-plus" @click="openBrandDialog" />
+      </template>
+    </PageHero>
 
     <IconField class="search">
       <InputIcon class="pi pi-search" />

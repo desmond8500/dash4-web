@@ -220,7 +220,7 @@ async function receive(): Promise<void> {
     </div>
 
     <template v-else-if="purchase">
-      <RouterLink :to="{ name: 'purchases' }" class="back"><i class="pi pi-arrow-left" /> Achats</RouterLink>
+      <section class="record-hero">
 
       <div class="page-header">
         <div class="title">
@@ -257,6 +257,7 @@ async function receive(): Promise<void> {
           <Button v-if="purchase.can.delete" icon="pi pi-trash" severity="danger" outlined aria-label="Supprimer" @click="remove" />
         </div>
       </div>
+      </section>
 
       <Message v-if="editable && !purchase.can.order" severity="info" :closable="false">
         Brouillon : ajoutez les lignes et les quantités ; le comptable complète les prix et passe la commande.

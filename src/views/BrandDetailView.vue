@@ -110,11 +110,12 @@ function remove(): void {
     </div>
 
     <template v-else-if="brand">
-      <RouterLink :to="{ name: 'providers', query: { tab: 'brands' } }" class="back"><i class="pi pi-arrow-left" /> Marques</RouterLink>
+      <section class="record-hero">
       <div class="page-header">
         <h1>{{ brand.name }}</h1>
         <Button v-if="brand.can.delete" icon="pi pi-trash" severity="danger" outlined aria-label="Supprimer" :disabled="brand.articles_count > 0" :title="brand.articles_count ? 'Marque utilisée par des articles' : ''" @click="remove" />
       </div>
+      </section>
       <RecordPracticalTools type="brands" :id="brand.id" />
 
       <Card>

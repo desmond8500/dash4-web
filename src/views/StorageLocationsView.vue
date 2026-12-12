@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import InputText from 'primevue/inputtext'
@@ -39,15 +40,15 @@ const filtered = () => {
 
 <template>
   <div class="page">
-    <RouterLink :to="{ name: 'stock' }" class="back"><i class="pi pi-arrow-left" /> Stock</RouterLink>
-    <div class="page-header">
-      <h1>Emplacements</h1>
-      <form v-if="auth.can('stock.create')" class="add" @submit.prevent="create">
-        <InputText v-model="form.name" placeholder="Nouvel emplacement (étagère A, rayon 2…)" class="name" />
-        <InputText v-model="form.code" placeholder="Code (facultatif)" class="code" />
-        <Button type="submit" label="Ajouter" icon="pi pi-plus" :disabled="!form.name.trim()" />
-      </form>
-    </div>
+    <PageHero title="Emplacements" subtitle="Où chaque article est rangé dans le magasin." icon="pi pi-map-marker">
+      <template #actions>
+        <form v-if="auth.can('stock.create')" class="add" @submit.prevent="create">
+          <InputText v-model="form.name" placeholder="Nouvel emplacement (étagère A, rayon 2…)" class="name" />
+          <InputText v-model="form.code" placeholder="Code (facultatif)" class="code" />
+          <Button type="submit" label="Ajouter" icon="pi pi-plus" :disabled="!form.name.trim()" />
+        </form>
+      </template>
+    </PageHero>
     <InputText v-model="search" placeholder="Chercher un emplacement" class="search" />
 
     <div v-if="filtered().length" class="cards">

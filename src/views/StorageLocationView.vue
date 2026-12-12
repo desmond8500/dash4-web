@@ -65,11 +65,12 @@ async function remove(): Promise<void> {
       <RouterLink :to="{ name: 'storage-locations' }">Retour aux emplacements</RouterLink>
     </div>
     <template v-else>
-      <RouterLink :to="{ name: 'storage-locations' }" class="back"><i class="pi pi-arrow-left" /> Emplacements</RouterLink>
+      <section class="record-hero">
       <div class="page-header">
         <h1><i class="pi pi-map-marker" /> {{ location.name }}</h1>
         <Button v-if="location.can.delete" icon="pi pi-trash" severity="danger" outlined aria-label="Supprimer" :disabled="location.articles_count > 0" :title="location.articles_count ? 'Des articles sont rangés ici' : ''" @click="remove" />
       </div>
+      </section>
       <Card>
         <template #content>
           <div class="form-grid">

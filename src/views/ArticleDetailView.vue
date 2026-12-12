@@ -229,7 +229,7 @@ function remove(): void {
     </div>
 
     <template v-else-if="article">
-      <RouterLink :to="{ name: 'stock' }" class="back"><i class="pi pi-arrow-left" /> Stock</RouterLink>
+      <section class="record-hero">
 
       <div class="page-header">
         <div class="title">
@@ -243,6 +243,7 @@ function remove(): void {
           <Button v-if="article.can.delete" icon="pi pi-trash" severity="danger" outlined aria-label="Supprimer" @click="remove" />
         </div>
       </div>
+      </section>
       <RecordPracticalTools type="articles" :id="article.id" />
 
       <div class="layout">

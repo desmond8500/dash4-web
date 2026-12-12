@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import DataTable, { type DataTablePageEvent, type DataTableRowClickEvent } from 'primevue/datatable'
@@ -77,10 +78,11 @@ onMounted(load)
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Achats</h1>
-      <Button v-if="auth.can('purchases.create')" label="Nouvel achat" icon="pi pi-plus" @click="createOpen = true" />
-    </div>
+    <PageHero title="Achats" subtitle="Bons de commande, réceptions et factures des fournisseurs." icon="pi pi-shopping-cart">
+      <template #actions>
+        <Button v-if="auth.can('purchases.create')" label="Nouvel achat" icon="pi pi-plus" @click="createOpen = true" />
+      </template>
+    </PageHero>
     <div class="filters">
       <SelectButton
         v-model="filters.scope"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import PageHero from '@/components/PageHero.vue'
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import AutoComplete from 'primevue/autocomplete'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
@@ -25,7 +25,6 @@ import PlanIconGlyph from '@/components/plans/PlanIconGlyph.vue'
  */
 const auth = useAuthStore()
 const store = usePlanIconsStore()
-const router = useRouter()
 const confirm = useConfirm()
 const toast = useToast()
 const installing = ref(false)
@@ -152,21 +151,21 @@ function completeCategory(e: { query: string }): void {
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <Button icon="pi pi-arrow-left" text rounded aria-label="Retour" @click="router.back()" />
-      <h1>Icônes des plans</h1>
-      <template v-if="canManage">
-        <Button
-          :label="store.icons.some((i) => i.slug) ? 'Compléter la bibliothèque standard' : 'Installer la bibliothèque standard'"
-          icon="pi pi-download"
-          severity="secondary"
-          :loading="installing"
-          @click="install(false)"
-        />
-        <Button v-if="store.icons.some((i) => i.slug)" icon="pi pi-replay" text rounded severity="secondary" title="Remettre les icônes standard à neuf" aria-label="Remettre les icônes standard à neuf" @click="install(true)" />
-        <Button label="Nouvelle icône" icon="pi pi-plus" @click="openDialog(null)" />
+    <PageHero title="Icônes des plans" subtitle="Les symboles posés sur les plans de chantier, par catégorie." icon="pi pi-th-large">
+      <template #actions>
+        <template v-if="canManage">
+          <Button
+            :label="store.icons.some((i) => i.slug) ? 'Compléter la bibliothèque standard' : 'Installer la bibliothèque standard'"
+            icon="pi pi-download"
+            severity="secondary"
+            :loading="installing"
+            @click="install(false)"
+          />
+          <Button v-if="store.icons.some((i) => i.slug)" icon="pi pi-replay" text rounded severity="secondary" title="Remettre les icônes standard à neuf" aria-label="Remettre les icônes standard à neuf" @click="install(true)" />
+          <Button label="Nouvelle icône" icon="pi pi-plus" @click="openDialog(null)" />
+        </template>
       </template>
-    </div>
+    </PageHero>
     <p class="muted">
       Choisissez l'icône d'un article dans sa fiche : tous ses équipements la prennent sur les plans. Un symbole intégré se colore et peut porter un code
       (DOF, CDI, NC2…) comme sur les légendes de plans ; une image s'affiche telle quelle. La bibliothèque standard reprend la légende de l'entreprise
