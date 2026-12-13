@@ -12,11 +12,12 @@ import DatePicker from 'primevue/datepicker'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
 import Select from 'primevue/select'
 import Tag from 'primevue/tag'
+import ToggleSwitch from 'primevue/toggleswitch'
 import ProgressBar from 'primevue/progressbar'
 import ProgressSpinner from 'primevue/progressspinner'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
-import { ApiError, equipmentTotals, equipmentTree, placeLabel } from '@dash4/shared'
+import { ApiError, equipmentProgress, equipmentTotals, equipmentTree, placeLabel } from '@dash4/shared'
 import type { Equipment, InstalledSystem, Site, SiteSystem } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
@@ -159,6 +160,16 @@ async function saveSystem(): Promise<void> {
 
 // --- Avancement
 const progress = ref({ open: false, system: null as InstalledSystem | null, percent: 0, date: new Date() as Date | null, note: '' })
+/** Avancement que donnent les équipements, pour l'aperçu dans la fenêtre. */
+const autoPreview = computed(() => (progress.value.system ? equipmentProgress(progress.value.system.equipment ?? []) : null))
+async function toggleAutoProgress(on: boolean): Promise<void> {
+  const id = progress.value.system?.id
+  if (!id) return
+  if (await run(() => api.sites.updateSystem(id, { auto_progress: on }))) {
+    progress.value.system = site.value?.systems.find((x) => x.id === id) ?? null
+    if (progress.value.system) progress.value.percent = progress.value.system.progress
+  }
+}
 function openProgress(s: InstalledSystem): void {
   progress.value = { open: true, system: s, percent: s.progress, date: new Date(), note: '' }
 }
@@ -297,6 +308,11 @@ async function removeCatalog(id: number): Promise<void> {
               <div class="progress">
                 <ProgressBar :value="s.progress" :show-value="false" class="bar" :pt="{ value: { style: { background: progressColor(s.progress) } } }" />
                 <span class="small">{{ s.progress }} %</span>
+                <i
+                  v-if="s.auto_progress !== false && s.equipment?.some((e) => e.status.value !== 'removed')"
+                  class="pi pi-sync muted small"
+                  title="Calculé depuis l'état des équipements (prévu 0 %, posé 60 %, mis en service 100 %)"
+                />
               </div>
               <Button v-if="can.manage" label="Avancement" icon="pi pi-chart-line" text size="small" @click="openProgress(s)" />
               <Button v-if="can.manage" icon="pi pi-pencil" text rounded size="small" aria-label="Modifier le système" @click="openSystem(s)" />
@@ -384,9 +400,24 @@ async function removeCatalog(id: number): Promise<void> {
         <div class="form-field"><label for="pr-date">Date</label><DatePicker v-model="progress.date" input-id="pr-date" date-format="dd/mm/yy" :max-date="new Date()" /></div>
         <div class="form-field form-field--full"><label for="pr-note">Note</label><MarkdownEditor id="pr-note" v-model="progress.note" rows="2" auto-resize placeholder="Câblage terminé, reste la mise en service…" /></div>
       </form>
+      <div v-if="progress.system && can.manage" class="auto-progress">
+        <label class="switch">
+          <ToggleSwitch
+            :model-value="progress.system.auto_progress !== false"
+            @update:model-value="(v: boolean) => toggleAutoProgress(v)"
+          />
+          Calculer l'avancement depuis l'état des équipements
+        </label>
+        <small class="muted">
+          Prévu 0 %, posé ou en panne 60 %, mis en service 100 %, déposé non compté, selon les quantités.
+          <template v-if="autoPreview !== null"> Aujourd'hui : {{ autoPreview }} %.</template>
+          Un relevé saisi ici passe devant, jusqu'au prochain changement d'équipement.
+        </small>
+      </div>
       <ul v-if="progress.system?.progress_entries?.length" class="history">
         <li v-for="p in progress.system?.progress_entries ?? []" :key="p.id">
-          <strong>{{ p.percent }} %</strong> <span class="muted small">{{ formatDate(p.date) }} · {{ p.creator?.full_name ?? '—' }}</span>
+          <strong>{{ p.percent }} %</strong> <span class="muted small">{{ formatDate(p.date) }} · {{ p.source === 'equipment' ? 'calculé' : (p.creator?.full_name ?? '—') }}</span>
+          <i v-if="p.source === 'equipment'" class="pi pi-sync muted small" title="Calculé depuis les équipements" />
           <span v-if="p.note" class="small"> — {{ markdownToText(p.note) }}</span>
           <Button v-if="can.manage" icon="pi pi-times" text rounded size="small" severity="secondary" aria-label="Retirer le relevé" @click="run(() => api.sites.removeProgress(p.id)).then((ok) => ok && (progress.system = site?.systems.find((x) => x.id === progress.system?.id) ?? null))" />
         </li>
@@ -646,5 +677,20 @@ async function removeCatalog(id: number): Promise<void> {
 }
 .gen-levels {
   margin-left: 1.5rem;
+}
+.auto-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.75rem 0;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--p-content-hover-background);
+}
+
+.auto-progress .switch {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 </style>
