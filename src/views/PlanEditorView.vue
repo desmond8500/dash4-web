@@ -382,7 +382,7 @@ async function placeAt(x: number, y: number, t: Tool): Promise<void> {
 
 function duplicate(m: PlanMarker): void {
   void createMarker({
-    x: clampPosition(m.x + 0.02), y: clampPosition(m.y + 0.02), size: m.size, rotation: m.rotation, color: m.color, plan_icon_id: m.plan_icon_id,
+    x: clampPosition(m.x + 0.02), y: clampPosition(m.y + 0.02), size: m.size, rotation: m.rotation, mirrored: m.mirrored, color: m.color, plan_icon_id: m.plan_icon_id,
     installed_system_id: m.installed_system_id ?? m.layer_id, label: m.label, show_label: m.show_label,
   })
 }
@@ -514,6 +514,8 @@ function onKeydown(e: KeyboardEvent): void {
   } else if (e.key === 'Delete' || e.key === 'Backspace') {
     e.preventDefault()
     removeMarker(m)
+  } else if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey) {
+    void saveMarker(m, { mirrored: !m.mirrored })
   } else if (e.key.toLowerCase() === 'r') {
     m.rotation = normalizeAngle(m.rotation + (e.shiftKey ? -15 : 15))
     queueSave(m, () => ({ rotation: m.rotation }))
@@ -552,6 +554,7 @@ const menuItems = computed<MenuItem[]>(() => {
     { label: 'Dupliquer', icon: 'pi pi-copy', command: () => duplicate(m) },
     { label: 'Pivoter de 90°', icon: 'pi pi-replay', command: () => void saveMarker(m, { rotation: normalizeAngle(m.rotation + 90) }) },
     { label: 'Remettre droit', icon: 'pi pi-arrow-up', disabled: m.rotation === 0, command: () => void saveMarker(m, { rotation: 0 }) },
+    { label: m.mirrored ? 'Annuler le miroir' : 'Miroir (gauche ↔ droite)', icon: 'pi pi-arrow-right-arrow-left', command: () => void saveMarker(m, { mirrored: !m.mirrored }) },
     { label: 'Agrandir', icon: 'pi pi-plus', command: () => void saveMarker(m, { size: clampSize(m.size * 1.25) }) },
     { label: 'Réduire', icon: 'pi pi-minus', command: () => void saveMarker(m, { size: clampSize(m.size / 1.25) }) },
     {
@@ -668,7 +671,7 @@ function pick(m: PlanMarker, payload: PlanMarkerPayload): PlanMarkerPayload {
 }
 function markerData(m: PlanMarker): MarkerData {
   return {
-    page: m.page, x: m.x, y: m.y, size: m.size, rotation: m.rotation, color: m.color, label: m.label, show_label: m.show_label,
+    page: m.page, x: m.x, y: m.y, size: m.size, rotation: m.rotation, mirrored: m.mirrored, color: m.color, label: m.label, show_label: m.show_label,
     plan_icon_id: m.plan_icon_id, equipment_id: m.equipment_id, installed_system_id: m.installed_system_id ?? m.layer_id ?? null,
   }
 }
@@ -979,7 +982,7 @@ const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre 
               @contextmenu.prevent.stop="openMenu($event, m)"
             >
               <div class="glyph" :style="{ transform: `rotate(${m.rotation}deg)` }">
-                <PlanIconGlyph :icon="iconOf(m)" :color="markerColor(m, iconOf(m))" />
+                <PlanIconGlyph :icon="iconOf(m)" :color="markerColor(m, iconOf(m))" :mirrored="m.mirrored" />
               </div>
               <span v-if="labelOf(m)" class="label">{{ labelOf(m) }}</span>
               <template v-if="m.id === selectedId && canEdit">
@@ -1022,7 +1025,7 @@ const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre 
         <section v-if="rightTab === 'props' && selected" class="props">
           <div class="props-head">
             <Button icon="pi pi-chevron-left" text rounded size="small" aria-label="Repère précédent" title="Repère précédent" @click="stepMarker(-1)" />
-            <span class="props-icon"><PlanIconGlyph :icon="iconOf(selected)" :color="markerColor(selected, iconOf(selected))" /></span>
+            <span class="props-icon"><PlanIconGlyph :icon="iconOf(selected)" :color="markerColor(selected, iconOf(selected))" :mirrored="selected.mirrored" /></span>
             <div class="grow props-title">
               <strong>{{ iconOf(selected)?.name ?? equipmentName(selected.equipment_id) ?? 'Repère libre' }}</strong>
               <div class="muted small">{{ selected.label || equipmentName(selected.equipment_id) || layers.find((l) => l.key === layerKey(selected!))?.name }}</div>
@@ -1054,6 +1057,19 @@ const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre 
                 <Button :label="`${rotation}°`" severity="secondary" outlined size="small" title="Remettre droit" @click="saveMarker(selected!, { rotation: 0 })" />
                 <Button label="+90°" severity="secondary" outlined size="small" @click="saveMarker(selected!, { rotation: normalizeAngle(selected!.rotation + 90) })" />
               </div>
+            </div>
+            <div class="prop-row">
+              <label>Miroir</label>
+              <Button
+                label="Retourner"
+                icon="pi pi-arrow-right-arrow-left"
+                severity="secondary"
+                :outlined="!selected.mirrored"
+                size="small"
+                :aria-pressed="selected.mirrored"
+                title="Retourner le symbole gauche ↔ droite (M)"
+                @click="saveMarker(selected!, { mirrored: !selected!.mirrored })"
+              />
             </div>
             <div class="form-field">
               <label for="mk-eq">Équipement lié</label>
@@ -1087,7 +1103,7 @@ const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre 
               <Button label="Dupliquer" icon="pi pi-copy" severity="secondary" outlined size="small" @click="duplicate(selected!)" />
               <Button label="Supprimer" icon="pi pi-trash" severity="danger" outlined size="small" @click="removeMarker(selected!)" />
             </div>
-            <p class="muted small hint">Glisser pour déplacer · poignées pour la taille et la rotation · clic droit pour plus d'options · Suppr, R, + et −, Ctrl+Z.</p>
+            <p class="muted small hint">Glisser pour déplacer · poignées pour la taille et la rotation · clic droit pour plus d'options · Suppr, R, M (miroir), + et −, Ctrl+Z.</p>
           </template>
           <dl v-else class="facts">
             <dt>Taille</dt><dd>{{ sizePercent }} %</dd>

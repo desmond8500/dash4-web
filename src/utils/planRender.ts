@@ -80,12 +80,15 @@ export function renderSize(width: number, height: number, maxWidth = 3000): { wi
   return { width: Math.round(width * scale), height: Math.round(height * scale), scale }
 }
 
-function drawGlyph(ctx: CanvasRenderingContext2D, icon: PlanIcon | null, color: string, size: number, image?: HTMLImageElement): void {
+function drawGlyph(ctx: CanvasRenderingContext2D, icon: PlanIcon | null, color: string, size: number, image?: HTMLImageElement, mirrored = false): void {
   if (icon?.file_path && image && image.complete && image.naturalWidth) {
     const ratio = image.naturalWidth / image.naturalHeight
     const w = ratio >= 1 ? size : size * ratio
     const h = ratio >= 1 ? size / ratio : size
+    ctx.save()
+    if (mirrored) ctx.scale(-1, 1)
     ctx.drawImage(image, -w / 2, -h / 2, w, h)
+    ctx.restore()
     return
   }
   const symbol = icon?.symbol
@@ -93,6 +96,9 @@ function drawGlyph(ctx: CanvasRenderingContext2D, icon: PlanIcon | null, color: 
   ctx.save()
   ctx.scale(size / 26, size / 26)
   ctx.translate(-12, -12)
+  // Miroir : la forme est retournée autour de son axe, le code est écrit ensuite à l'endroit
+  ctx.save()
+  if (mirrored) ctx.transform(-1, 0, 0, 1, 24, 0)
   ctx.lineJoin = 'round'
   ctx.lineWidth = 2.8
   ctx.strokeStyle = '#ffffff'
@@ -108,6 +114,7 @@ function drawGlyph(ctx: CanvasRenderingContext2D, icon: PlanIcon | null, color: 
     ctx.fill(path, 'evenodd')
     ctx.restore()
   }
+  ctx.restore()
   const code = icon?.code?.trim()
   if (code) {
     const fs = codeFontSize(code, symbol)
@@ -237,7 +244,7 @@ export async function renderPlan(o: RenderOptions): Promise<{ blob: Blob; width:
     ctx.save()
     ctx.translate(cx, cy)
     ctx.rotate((m.rotation * Math.PI) / 180)
-    drawGlyph(ctx, icon, markerColor(m, icon), size, icon ? o.images.get(icon.id) : undefined)
+    drawGlyph(ctx, icon, markerColor(m, icon), size, icon ? o.images.get(icon.id) : undefined, !!m.mirrored)
     ctx.restore()
     const label = o.labelOf(m)
     if (label) drawLabel(ctx, label, cx, cy + size / 2 + 2, Math.max(11, Math.round(size * 0.38)))
