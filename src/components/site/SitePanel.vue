@@ -47,6 +47,22 @@ const views = [
   { value: 'quantities', label: 'Quantitatifs' },
   { value: 'sheets', label: 'Fiches' },
 ]
+// Synoptique des bâtiments (PDF) : un bâtiment ou tous, avec ou sans les équipements
+const synoptic = ref({ open: false, buildingId: null as number | null, equipment: true, loading: false })
+function openSynoptic(buildingId: number | null = null): void {
+  synoptic.value = { ...synoptic.value, open: true, buildingId }
+}
+async function downloadSynoptic(): Promise<void> {
+  synoptic.value.loading = true
+  try {
+    openFile(await api.synoptic(props.projectId, { buildingId: synoptic.value.buildingId, equipment: synoptic.value.equipment }))
+    synoptic.value.open = false
+  } catch (e) {
+    toast.add({ severity: 'error', summary: 'Synoptique impossible', detail: errorDetail(e), life: 5000 })
+  } finally {
+    synoptic.value.loading = false
+  }
+}
 const doeLoading = ref(false)
 async function openDoe(): Promise<void> {
   doeLoading.value = true
@@ -233,6 +249,7 @@ async function removeCatalog(id: number): Promise<void> {
       <div><span class="muted">Équipements</span><strong>{{ site!.equipment_count }}</strong></div>
       <div><span class="muted">Bâtiments</span><strong>{{ site!.buildings.length }}</strong></div>
       <span class="grow" />
+      <Button v-if="site!.buildings.length" label="Synoptique (PDF)" icon="pi pi-sitemap" text size="small" @click="openSynoptic()" />
       <Button label="DOE (PDF)" icon="pi pi-book" text size="small" :loading="doeLoading" @click="openDoe" />
       <Button v-if="auth.can('sites.create')" label="Catalogue des systèmes" icon="pi pi-list" text size="small" @click="openCatalog" />
     </div>
@@ -255,6 +272,7 @@ async function removeCatalog(id: number): Promise<void> {
                 <template v-if="can.manage">
                   <Button v-if="can.create" icon="pi pi-plus" text rounded size="small" aria-label="Ajouter un niveau" title="Ajouter un niveau" @click="editPlace(`Nouveau niveau — ${b.name}`, '', null, (n, d) => api.sites.addLevel(b.id, { name: n, description: d }))" />
                   <Button v-if="can.create" icon="pi pi-sort-amount-up-alt" text rounded size="small" aria-label="Générer les niveaux" title="Générer les niveaux (sous-sols, RDC, étages…)" @click="generateLevels(b)" />
+                  <Button icon="pi pi-sitemap" text rounded size="small" aria-label="Synoptique du bâtiment" title="Synoptique du bâtiment (PDF)" @click="openSynoptic(b.id)" />
                   <Button icon="pi pi-pencil" text rounded size="small" aria-label="Renommer" @click="editPlace('Bâtiment', b.name, b.description, (n, d) => api.sites.updateBuilding(b.id, { name: n, description: d }))" />
                   <Button v-if="can.delete" icon="pi pi-trash" text rounded size="small" severity="danger" aria-label="Supprimer" @click="confirmDelete(`le bâtiment « ${b.name} »`, () => api.sites.removeBuilding(b.id))" />
                 </template>
@@ -469,6 +487,28 @@ async function removeCatalog(id: number): Promise<void> {
       </form>
     </Dialog>
 
+    <Dialog v-model:visible="synoptic.open" header="Synoptique des bâtiments" modal :style="{ width: '440px' }">
+      <div class="form-grid">
+        <div class="form-field form-field--full">
+          <label for="syn-building">Bâtiment</label>
+          <Select
+            v-model="synoptic.buildingId"
+            input-id="syn-building"
+            :options="[{ id: null, name: 'Tous les bâtiments' }, ...site!.buildings]"
+            option-label="name"
+            option-value="id"
+          />
+        </div>
+        <label class="switch form-field--full"><ToggleSwitch v-model="synoptic.equipment" /> Avec les équipements (par pièce, couleur du système et état)</label>
+        <p class="muted small form-field--full">
+          Niveaux du plus haut au plus bas, ligne du sol avant les sous-sols, pièces de chaque niveau. A4 paysage, sans aucun prix.
+        </p>
+      </div>
+      <template #footer>
+        <Button label="Annuler" text severity="secondary" @click="synoptic.open = false" />
+        <Button label="Ouvrir le PDF" icon="pi pi-file-pdf" :loading="synoptic.loading" @click="downloadSynoptic" />
+      </template>
+    </Dialog>
     <LevelsGenerateDialog v-model:visible="levelsOpen" :building="levelsFor" @saved="levelsGenerated" />
     <EquipmentDialog v-model:visible="equipmentOpen" :site="site!" :system="editing.system" :equipment="editing.equipment" :parent-id="editing.parentId" @saved="set" />
   </div>
