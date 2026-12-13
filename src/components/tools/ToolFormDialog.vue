@@ -47,6 +47,8 @@ watch(visible, async (open) => {
     : blank()
   article.value = t?.article ?? (props.article ? { id: props.article.id, designation: props.article.designation, reference: props.article.reference } : null)
   if (!t && props.article && canCosts.value && props.article.unit_cost !== undefined) form.value.purchase_value = Math.round(props.article.unit_cost)
+  // Depuis la fiche d'un article : rangé au même endroit que l'article
+  if (!t && props.article?.storage_location) form.value.storage_location_id = props.article.storage_location.id
   if (!locations.value.length) locations.value = await api.storageLocations.list().catch(() => [])
 })
 

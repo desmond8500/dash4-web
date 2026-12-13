@@ -20,15 +20,17 @@ import ProgressSpinner from 'primevue/progressspinner'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
 import { ApiError, formatMoney, IMAGE_PADDING_MAX, imagePaddingStyle } from '@dash4/shared'
-import type { Article, Project, StockMovementPayload } from '@dash4/shared'
+import type { Article, Project, StockMovementPayload, Tool, ToolOptions } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
+import { apiErrorMessage } from '@/utils/errors'
 import AttachmentsPanel from '@/components/AttachmentsPanel.vue'
 import CommentsPanel from '@/components/CommentsPanel.vue'
 import ArticleFormDialog from '@/components/stock/ArticleFormDialog.vue'
 import ArticlePicker from '@/components/stock/ArticlePicker.vue'
 import MovementTable from '@/components/stock/MovementTable.vue'
 import ImageEditorDialog from '@/components/ImageEditorDialog.vue'
+import ToolFormDialog from '@/components/tools/ToolFormDialog.vue'
 import { formatQty, stockState } from '@/utils/stock'
 
 const props = defineProps<{ id: string }>()
@@ -63,6 +65,41 @@ async function load(): Promise<void> {
   }
 }
 watch(() => props.id, load, { immediate: true })
+
+// --- Outillage : outils créés à partir de cet article ------------------------------------------
+const canSeeTools = computed(() => auth.canAny(['tools.view', 'tools.view.own']))
+const tools = ref<Tool[]>([])
+const toolOptions = ref<ToolOptions | null>(null)
+const toolOpen = ref(false)
+const TOOL_SEVERITY: Record<string, string> = { available: 'success', lent: 'info', late: 'danger', unavailable: 'secondary' }
+
+async function loadTools(): Promise<void> {
+  if (!canSeeTools.value) return
+  try {
+    tools.value = await api.tools.list({ article_id: Number(props.id) })
+  } catch (e) {
+    toast.add({ severity: 'error', summary: 'Outillage indisponible', detail: apiErrorMessage(e), life: 5000 })
+  }
+}
+watch(() => props.id, loadTools, { immediate: true })
+
+async function openToolForm(): Promise<void> {
+  if (!toolOptions.value) {
+    try {
+      toolOptions.value = await api.tools.options()
+    } catch (e) {
+      toast.add({ severity: 'error', summary: 'Ouverture impossible', detail: apiErrorMessage(e), life: 5000 })
+      return
+    }
+  }
+  toolOpen.value = true
+}
+
+function toolsSaved(list: Tool[]): void {
+  toast.add({ severity: 'success', summary: list.length > 1 ? `${list.length} outils ajoutés à l'outillage` : "Ajouté à l'outillage", life: 3000 })
+  if (list.length === 1) void router.push({ name: 'tool', params: { id: list[0]!.id } })
+  else void loadTools()
+}
 if (auth.canAny(['projects.view', 'projects.view.own'])) {
   api.projects.list({ per_page: 100 }).then((r) => (projects.value = r.data)).catch(() => undefined)
 }
@@ -239,6 +276,7 @@ function remove(): void {
         </div>
         <div class="actions">
           <Button v-if="auth.can('stock.create')" label="Dupliquer" icon="pi pi-copy" severity="secondary" :loading="duplicating" @click="duplicate" />
+          <Button v-if="auth.can('tools.create')" label="Ajouter à l'outillage" icon="pi pi-wrench" severity="secondary" @click="openToolForm" />
           <Button v-if="article.can.update" label="Modifier" icon="pi pi-pencil" severity="secondary" @click="editOpen = true" />
           <Button v-if="article.can.delete" icon="pi pi-trash" severity="danger" outlined aria-label="Supprimer" @click="remove" />
         </div>
@@ -380,10 +418,26 @@ function remove(): void {
               </form>
             </template>
           </Card>
+          <Card v-if="canSeeTools && (tools.length || auth.can('tools.create'))">
+            <template #title>Outillage <span v-if="tools.length" class="count">{{ tools.length }}</span></template>
+            <template #content>
+              <ul v-if="tools.length" class="tools">
+                <li v-for="t in tools" :key="t.id">
+                  <RouterLink :to="{ name: 'tool', params: { id: t.id } }">
+                    {{ t.code ?? t.name }}<span v-if="t.code && t.name !== article.designation" class="muted"> · {{ t.name }}</span>
+                  </RouterLink>
+                  <Tag :value="t.status.label" :severity="TOOL_SEVERITY[t.status.value] ?? 'secondary'" />
+                </li>
+              </ul>
+              <p v-else class="muted small">Aucun outil créé à partir de cet article.</p>
+              <Button v-if="auth.can('tools.create')" label="Ajouter à l'outillage" icon="pi pi-plus" size="small" text @click="openToolForm" />
+            </template>
+          </Card>
         </aside>
       </div>
 
-      <ArticleFormDialog v-model:visible="editOpen" :article="article" @saved="(a) => (article = { ...a })" />
+    <ToolFormDialog v-model:visible="toolOpen" :tool="null" :options="toolOptions" :article="article" @saved="toolsSaved" />
+    <ArticleFormDialog v-model:visible="editOpen" :article="article" @saved="(a) => (article = { ...a })" />
 
       <ImageEditorDialog v-model:visible="editorOpen" :source="editorSource" :saving="busy" title="Image de l'article" @save="saveImage" />
     </template>
@@ -544,5 +598,18 @@ function remove(): void {
 
 :deep(.qty-input) {
   width: 6rem;
+}
+.tools {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.tools li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
 </style>
