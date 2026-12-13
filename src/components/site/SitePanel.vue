@@ -23,6 +23,7 @@ import { useAuthStore } from '@/stores/auth'
 import { formatDate, toApiDate } from '@/utils/projects'
 import { equipmentStatusSeverity, progressColor } from '@/utils/site'
 import EquipmentDialog from './EquipmentDialog.vue'
+import LevelsGenerateDialog from './LevelsGenerateDialog.vue'
 import PlansPanel from './PlansPanel.vue'
 import QuantitiesPanel from './QuantitiesPanel.vue'
 import SheetsPanel from './SheetsPanel.vue'
@@ -117,6 +118,18 @@ function confirmSplit(e: Equipment): void {
 const place = ref<{ open: boolean; title: string; name: string; description: string; save: (name: string, description: string | null) => Promise<Site> }>({
   open: false, title: '', name: '', description: '', save: () => Promise.reject(new Error('')),
 })
+// Niveaux générés d'un coup (SS1, RDC, R+1… Terrasse)
+const levelsFor = ref<Site['buildings'][number] | null>(null)
+const levelsOpen = ref(false)
+function generateLevels(b: Site['buildings'][number]): void {
+  levelsFor.value = b
+  levelsOpen.value = true
+}
+function levelsGenerated(s: Site): void {
+  set(s)
+  toast.add({ severity: 'success', summary: 'Niveaux créés', life: 3000 })
+}
+
 function editPlace(title: string, name: string, description: string | null, save: (name: string, description: string | null) => Promise<Site>): void {
   place.value = { open: true, title, name, description: description ?? '', save }
 }
@@ -230,10 +243,12 @@ async function removeCatalog(id: number): Promise<void> {
                 <i class="pi pi-building muted" /><strong class="grow">{{ b.name }}</strong>
                 <template v-if="can.manage">
                   <Button v-if="can.create" icon="pi pi-plus" text rounded size="small" aria-label="Ajouter un niveau" title="Ajouter un niveau" @click="editPlace(`Nouveau niveau — ${b.name}`, '', null, (n, d) => api.sites.addLevel(b.id, { name: n, description: d }))" />
+                  <Button v-if="can.create" icon="pi pi-sort-amount-up-alt" text rounded size="small" aria-label="Générer les niveaux" title="Générer les niveaux (sous-sols, RDC, étages…)" @click="generateLevels(b)" />
                   <Button icon="pi pi-pencil" text rounded size="small" aria-label="Renommer" @click="editPlace('Bâtiment', b.name, b.description, (n, d) => api.sites.updateBuilding(b.id, { name: n, description: d }))" />
                   <Button v-if="can.delete" icon="pi pi-trash" text rounded size="small" severity="danger" aria-label="Supprimer" @click="confirmDelete(`le bâtiment « ${b.name} »`, () => api.sites.removeBuilding(b.id))" />
                 </template>
               </div>
+              <Button v-if="can.create && !b.levels.length" label="Générer les niveaux" icon="pi pi-sort-amount-up-alt" text size="small" class="gen-levels" @click="generateLevels(b)" />
               <ul>
                 <li v-for="l in b.levels" :key="l.id">
                   <div class="node">
@@ -423,6 +438,7 @@ async function removeCatalog(id: number): Promise<void> {
       </form>
     </Dialog>
 
+    <LevelsGenerateDialog v-model:visible="levelsOpen" :building="levelsFor" @saved="levelsGenerated" />
     <EquipmentDialog v-model:visible="equipmentOpen" :site="site!" :system="editing.system" :equipment="editing.equipment" :parent-id="editing.parentId" @saved="set" />
   </div>
 </template>
@@ -627,5 +643,8 @@ async function removeCatalog(id: number): Promise<void> {
   cursor: pointer;
   font: inherit;
   text-align: left;
+}
+.gen-levels {
+  margin-left: 1.5rem;
 }
 </style>
