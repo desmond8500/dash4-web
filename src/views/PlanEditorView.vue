@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { openFile } from '@/utils/files'
+import { openFile, saveFile } from '@/utils/files'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
@@ -40,6 +40,9 @@ import { api } from '@/services/api'
 import { usePlanIconsStore } from '@/stores/planIcons'
 import { matchesSearch } from '@/utils/listSearch'
 import { legendLayout, legendPanelWidth, legendPlacement, legendScale, renderPlan, renderSize } from '@/utils/planRender'
+import { planToDxf } from '@/utils/planDxf'
+import { tintCanvas } from '@/utils/iconTint'
+import { zipStore, type ZipEntry } from '@/utils/zip'
 import PlanIconGlyph from '@/components/plans/PlanIconGlyph.vue'
 import PlanLegendBox from '@/components/plans/PlanLegendBox.vue'
 
@@ -325,6 +328,77 @@ async function doRender(): Promise<void> {
     renderState.value = 'saved'
   } catch {
     renderState.value = 'error'
+  }
+}
+
+// --- Export DXF (test) : DXF + fond + images des icônes, dans un ZIP -------------------------
+const exportingDxf = ref(false)
+function canvasPng(canvas: HTMLCanvasElement): Promise<Uint8Array> {
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? void b.arrayBuffer().then((buf) => resolve(new Uint8Array(buf))) : reject(new Error('Image impossible à créer.'))), 'image/png'),
+  )
+}
+async function exportDxf(): Promise<void> {
+  const plan = current.value
+  if (!plan || !base.value) return
+  exportingDxf.value = true
+  try {
+    const img = base.value.img
+    const { width, height } = renderSize(img.naturalWidth, img.naturalHeight)
+    const result = planToDxf({
+      title: plan.name,
+      width,
+      height,
+      markers: shownMarkers.value,
+      icons: iconById.value,
+      layerName: (m) => layers.value.find((l) => l.key === layerKey(m))?.name ?? 'Sans système',
+      labelOf,
+      equipmentName,
+      legend: plan.settings.legend ? legend.value : null,
+      background: 'fond.png',
+      imageRatio: (icon) => {
+        const im = iconsStore.images.get(icon.id)
+        return im?.naturalWidth ? im.naturalWidth / im.naturalHeight : 1
+      },
+    })
+    const files: ZipEntry[] = [{ name: 'plan.dxf', data: new TextEncoder().encode(result.dxf) }]
+    const fond = document.createElement('canvas')
+    fond.width = width
+    fond.height = height
+    const fctx = fond.getContext('2d')!
+    fctx.fillStyle = '#ffffff'
+    fctx.fillRect(0, 0, width, height)
+    fctx.drawImage(img, 0, 0, width, height)
+    files.push({ name: 'fond.png', data: await canvasPng(fond) })
+    for (const req of result.images) {
+      const im = iconsStore.images.get(req.icon.id)
+      if (!im?.naturalWidth) continue
+      const c = document.createElement('canvas')
+      c.width = req.width
+      c.height = req.height
+      c.getContext('2d')!.drawImage(req.icon.tintable ? tintCanvas(im, req.color) : im, 0, 0, req.width, req.height)
+      files.push({ name: req.path, data: await canvasPng(c) })
+    }
+    files.push({
+      name: 'LISEZMOI.txt',
+      data: new TextEncoder().encode(
+        [
+          `Plan « ${plan.name} » exporté de Dash4 (DXF AutoCAD 2007).`,
+          '',
+          '- Décompresser le dossier entier : le DXF lie fond.png et le dossier icones (images à côté du fichier).',
+          `- Unité : 1 = 1 pixel de l'image du plan (${width} × ${height}). Mettre à l'échelle avec une cote connue (commande ECHELLE / SCALE, option Référence).`,
+          '- Calques : un par système, FOND (verrouillé), LEGENDE.',
+          '- Chaque repère est un bloc avec les attributs NOM (affiché), EQUIPEMENT, SYSTEME, ICONE (masqués, utilisables par EXTRACTDONNEES).',
+          '- Seuls les calques affichés dans Dash4 sont exportés.',
+        ].join('\r\n'),
+      ),
+    })
+    const safe = plan.name.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim() || 'plan'
+    saveFile(new Blob([zipStore(files) as Uint8Array<ArrayBuffer>], { type: 'application/zip' }), `${safe} - DXF.zip`)
+  } catch (e) {
+    toast.add({ severity: 'error', summary: 'Export DXF impossible', detail: errorDetail(e), life: 5000 })
+  } finally {
+    exportingDxf.value = false
   }
 }
 
@@ -871,6 +945,16 @@ const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre 
         @click="updateSettings({ legend: !current.settings.legend })"
       />
       <Button label="PDF du plan" icon="pi pi-file-pdf" size="small" @click="openPdf" />
+      <Button
+        label="DXF"
+        icon="pi pi-download"
+        size="small"
+        severity="secondary"
+        outlined
+        :loading="exportingDxf"
+        title="Exporter pour AutoCAD (DXF, fond et icônes dans un ZIP) — en test"
+        @click="exportDxf"
+      />
     </div>
 
     <div class="body">
