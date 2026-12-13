@@ -19,8 +19,8 @@ import TabPanel from 'primevue/tabpanel'
 import ProgressSpinner from 'primevue/progressspinner'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
-import { ApiError, formatMoney, IMAGE_PADDING_MAX, imagePaddingStyle } from '@dash4/shared'
-import type { Article, Project, StockMovementPayload, Tool, ToolOptions } from '@dash4/shared'
+import { ApiError, EUR_XOF_RATE, formatMoney, importCostCfa, IMAGE_PADDING_MAX, imagePaddingStyle } from '@dash4/shared'
+import type { Article, ImportCostParameters, Project, StockMovementPayload, Tool, ToolOptions } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { apiErrorMessage } from '@/utils/errors'
@@ -65,6 +65,36 @@ async function load(): Promise<void> {
   }
 }
 watch(() => props.id, load, { immediate: true })
+
+// --- Acheté hors zone CFA : prix en devise et coût réel en F CFA (taux, taxe, port) -----------
+const importParams = ref<ImportCostParameters | null>(null)
+const foreign = computed(() => {
+  const a = article.value
+  if (!a || a.foreign_price == null || !a.foreign_currency) return null
+  const symbol = a.foreign_currency === 'EUR' ? '€' : '$'
+  const price = `${a.foreign_price.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${symbol}`
+  const p = importParams.value
+  if (!p) return { price, detail: null, current: null }
+  const rate = a.foreign_currency === 'EUR' ? EUR_XOF_RATE : p.rates.USD
+  const current = importCostCfa(a.foreign_price, a.foreign_currency, p)
+  return {
+    price,
+    detail: `${price} × ${rate.toLocaleString('fr-FR')} F, + ${p.tax_rate} % de taxe, + ${formatMoney(p.shipping)} de port`,
+    // Taux ou frais changés depuis l'enregistrement : coût au taux du jour
+    current: a.unit_cost !== undefined && Math.round(a.unit_cost) !== current ? current : null,
+  }
+})
+watch(
+  () => article.value?.foreign_price,
+  async (price) => {
+    if (price == null || importParams.value || !auth.can('costs.view')) return
+    try {
+      importParams.value = await api.articles.importCosts()
+    } catch {
+      importParams.value = null // le coût enregistré reste affiché, sans le détail
+    }
+  },
+)
 
 // --- Outillage : outils créés à partir de cet article ------------------------------------------
 const canSeeTools = computed(() => auth.canAny(['tools.view', 'tools.view.own']))
@@ -317,7 +347,16 @@ function remove(): void {
                   <dt>Marque</dt><dd><RouterLink v-if="article.brand" :to="{ name: 'brand', params: { id: article.brand.id } }">{{ article.brand.name }}</RouterLink><template v-else>—</template></dd>
                   <dt>Fournisseur</dt><dd><RouterLink v-if="article.provider" :to="{ name: 'provider', params: { id: article.provider.id } }">{{ article.provider.name }}</RouterLink><template v-else>—</template></dd>
                   <dt>Emplacement</dt><dd><RouterLink v-if="article.storage_location" :to="{ name: 'storage-location', params: { id: article.storage_location.id } }">{{ article.storage_location.name }}</RouterLink><template v-else>—</template></dd>
-                  <template v-if="article.unit_cost !== undefined">
+                  <template v-if="article.unit_cost !== undefined && foreign">
+                    <dt>Prix à l'étranger</dt><dd>{{ foreign.price }}</dd>
+                    <dt>Coût réel</dt>
+                    <dd>
+                      <strong>{{ formatMoney(article.unit_cost) }}</strong> × {{ article.coefficient?.toLocaleString('fr-FR') }}
+                      <small v-if="foreign.detail" class="muted block">{{ foreign.detail }}</small>
+                      <small v-if="foreign.current !== null" class="warn block">Au taux et aux frais du jour : {{ formatMoney(foreign.current) }} (modifier l'article pour mettre à jour)</small>
+                    </dd>
+                  </template>
+                  <template v-else-if="article.unit_cost !== undefined">
                     <dt>Coût d'achat</dt><dd>{{ formatMoney(article.unit_cost) }} × {{ article.coefficient?.toLocaleString('fr-FR') }}</dd>
                   </template>
                   <template v-if="article.unit_price !== undefined">
@@ -538,6 +577,9 @@ function remove(): void {
   grid-template-columns: auto 1fr;
   gap: 0.375rem 1rem;
   margin: 0;
+  /* Reste à côté de la photo même avec le détail du coût réel (le texte passe à la ligne) */
+  flex: 1 1 18rem;
+  min-width: 0;
 }
 
 .facts dt {
@@ -611,5 +653,11 @@ function remove(): void {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+}
+.block {
+  display: block;
+}
+.warn {
+  color: var(--p-orange-600, #c2410c);
 }
 </style>

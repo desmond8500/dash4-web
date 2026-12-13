@@ -269,7 +269,10 @@ onMounted(() => {
         <template #body="{ data }"><Tag :value="stockState(data).label" :severity="stockState(data).severity" /></template>
       </Column>
       <Column v-if="showCosts" header="Coût" class="num" style="width: 8rem">
-        <template #body="{ data }">{{ formatMoney(data.unit_cost ?? 0) }}</template>
+        <template #body="{ data }">
+          {{ formatMoney(data.unit_cost ?? 0) }}
+          <small v-if="data.foreign_price != null" class="muted foreign-price">{{ data.foreign_price.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) }} {{ data.foreign_currency === 'USD' ? '$' : '€' }}</small>
+        </template>
       </Column>
       <Column v-if="showPrices" header="Prix de vente" class="num" style="width: 8rem">
         <template #body="{ data }">{{ formatMoney(data.unit_price ?? 0) }}</template>
@@ -432,5 +435,8 @@ button.kpi {
 :deep(th.num) {
   text-align: right;
   white-space: nowrap;
+}
+.foreign-price {
+  display: block;
 }
 </style>
