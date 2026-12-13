@@ -241,7 +241,7 @@ const fieldError = (f: string) => errors.value[f]?.[0]
         </div>
         <div class="form-field">
           <label for="a-location">Emplacement</label>
-          <Select id="a-location" v-model="form.storage_location_id" :options="[{ id: null, name: 'Non rangé' }, ...locations]" option-label="name" option-value="id" filter />
+          <Select id="a-location" v-model="form.storage_location_id" :options="[{ id: null, path: 'Non rangé' }, ...locations]" option-label="path" option-value="id" filter />
           <small class="muted">Nouvel emplacement : Stock → Emplacements.</small>
         </div>
         <div v-if="planIcons.icons.length" class="form-field">

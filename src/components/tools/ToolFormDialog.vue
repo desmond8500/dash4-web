@@ -112,7 +112,7 @@ async function save(): Promise<void> {
       <div class="form-field"><label for="t-cond">État</label><Select id="t-cond" v-model="form.condition" :options="props.options?.conditions ?? []" option-label="label" option-value="value" /></div>
       <div class="form-field">
         <label for="t-loc">Rangé à</label>
-        <Select id="t-loc" v-model="form.storage_location_id" :options="[{ id: null, name: '—' }, ...locations]" option-label="name" option-value="id" filter />
+        <Select id="t-loc" v-model="form.storage_location_id" :options="[{ id: null, path: '—' }, ...locations]" option-label="path" option-value="id" filter />
       </div>
       <div class="form-field"><label for="t-acq">Acquis le</label><DatePicker v-model="form.acquired" input-id="t-acq" date-format="dd/mm/yy" show-button-bar /></div>
       <div v-if="canCosts" class="form-field"><label for="t-value">Valeur d'achat</label><InputNumber v-model="form.purchase_value" input-id="t-value" :min="0" suffix=" F" /></div>

@@ -16,7 +16,7 @@ import Tabs from 'primevue/tabs'
 import Tag from 'primevue/tag'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
-import { ApiError, formatMoney, loanDueText, qrSvg, toolQrContent, toolSeverity } from '@dash4/shared'
+import { ApiError, formatMoney, loanDueText, qrSvg, toolQrContent, toolSeverity, locationLabel } from '@dash4/shared'
 import type { Tool, ToolLoan, ToolOptions } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useSettingsStore } from '@/stores/settings'
@@ -191,7 +191,7 @@ function removeTool(): void {
                     <span v-if="!tool.article" class="muted">Aucun</span>
                   </dd>
                   <dt>État</dt><dd>{{ tool.condition.label }}</dd>
-                  <template v-if="tool.storage_location"><dt>Rangé à</dt><dd>{{ tool.storage_location.name }}</dd></template>
+                  <template v-if="tool.storage_location"><dt>Rangé à</dt><dd><RouterLink :to="{ name: 'storage-location', params: { id: tool.storage_location.id } }">{{ locationLabel(tool.storage_location) }}</RouterLink></dd></template>
                   <template v-if="tool.acquired_on"><dt>Acquis le</dt><dd>{{ formatDate(tool.acquired_on) }}</dd></template>
                   <template v-if="tool.purchase_value !== undefined && tool.purchase_value !== null">
                     <dt>Valeur d'achat</dt><dd>{{ formatMoney(tool.purchase_value, settings.currency()) }}</dd>

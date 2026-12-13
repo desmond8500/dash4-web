@@ -15,7 +15,7 @@ import InputText from 'primevue/inputtext'
 import SelectButton from 'primevue/selectbutton'
 import Tag from 'primevue/tag'
 import { useToast } from 'primevue/usetoast'
-import { ApiError, loanDueText, toolSeverity } from '@dash4/shared'
+import { ApiError, loanDueText, toolSeverity, locationLabel } from '@dash4/shared'
 import type { Tool, ToolLoan, ToolOptions, ToolStatus } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
@@ -92,7 +92,7 @@ const shownTools = computed(() =>
   searchOnly(
     tools.value.filter((t) => filter.value === 'all' || t.status.value === filter.value || (filter.value === 'lent' && t.status.value === 'late')),
     search.value,
-    (t) => [t.name, t.code, t.serial_number, t.article?.designation, t.article?.reference, t.current_loan?.borrower_label, t.storage_location?.name],
+    (t) => [t.name, t.code, t.serial_number, t.article?.designation, t.article?.reference, t.current_loan?.borrower_label, t.storage_location?.path ?? t.storage_location?.name],
   ),
 )
 const shownLoans = computed(() =>
@@ -178,7 +178,7 @@ function openReturn(loan: ToolLoan): void {
           />
         </div>
         <div class="card-meta">
-          <span><i class="pi pi-map-marker" /> {{ item.storage_location?.name ?? 'Emplacement non indiqué' }}</span>
+          <span><i class="pi pi-map-marker" /> {{ item.storage_location ? locationLabel(item.storage_location) : 'Emplacement non indiqué' }}</span>
           <span><i class="pi pi-cog" /> {{ item.condition.label }}</span>
           <span v-if="item.current_loan" :class="{ late: item.current_loan.state === 'late' }">
             <i class="pi pi-user" /> {{ item.current_loan.borrower_label }} — {{ loanDueText(item.current_loan) }}
@@ -220,7 +220,7 @@ function openReturn(loan: ToolLoan): void {
           <div class="muted small">{{ [data.code, data.article?.reference, data.serial_number ? `S/N ${data.serial_number}` : null].filter(Boolean).join(' · ') }}</div>
         </template>
       </Column>
-      <Column header="Rangé à" style="width: 10rem"><template #body="{ data }">{{ data.storage_location?.name ?? '—' }}</template></Column>
+      <Column header="Rangé à" style="width: 10rem"><template #body="{ data }">{{ data.storage_location ? locationLabel(data.storage_location) : '—' }}</template></Column>
       <Column header="État" style="width: 9rem"><template #body="{ data }"><span :class="{ muted: data.condition.value === 'good' }">{{ data.condition.label }}</span></template></Column>
       <Column header="Disponibilité" style="width: 11rem">
         <template #body="{ data }"><Tag :value="data.status.label" :severity="toolSeverity(data.status.value)" /></template>

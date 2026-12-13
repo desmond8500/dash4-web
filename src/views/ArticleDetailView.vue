@@ -19,7 +19,7 @@ import TabPanel from 'primevue/tabpanel'
 import ProgressSpinner from 'primevue/progressspinner'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
-import { ApiError, EUR_XOF_RATE, formatMoney, importCostCfa, IMAGE_PADDING_MAX, imagePaddingStyle } from '@dash4/shared'
+import { ApiError, EUR_XOF_RATE, formatMoney, importCostCfa, IMAGE_PADDING_MAX, imagePaddingStyle, locationLabel } from '@dash4/shared'
 import type { Article, ImportCostParameters, Project, StockMovementPayload, Tool, ToolOptions } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
@@ -346,7 +346,7 @@ function remove(): void {
                   <dt>Catégorie</dt><dd>{{ article.category.label }}</dd>
                   <dt>Marque</dt><dd><RouterLink v-if="article.brand" :to="{ name: 'brand', params: { id: article.brand.id } }">{{ article.brand.name }}</RouterLink><template v-else>—</template></dd>
                   <dt>Fournisseur</dt><dd><RouterLink v-if="article.provider" :to="{ name: 'provider', params: { id: article.provider.id } }">{{ article.provider.name }}</RouterLink><template v-else>—</template></dd>
-                  <dt>Emplacement</dt><dd><RouterLink v-if="article.storage_location" :to="{ name: 'storage-location', params: { id: article.storage_location.id } }">{{ article.storage_location.name }}</RouterLink><template v-else>—</template></dd>
+                  <dt>Emplacement</dt><dd><RouterLink v-if="article.storage_location" :to="{ name: 'storage-location', params: { id: article.storage_location.id } }">{{ locationLabel(article.storage_location) }}</RouterLink><template v-else>—</template></dd>
                   <template v-if="article.unit_cost !== undefined && foreign">
                     <dt>Prix à l'étranger</dt><dd>{{ foreign.price }}</dd>
                     <dt>Coût réel</dt>
