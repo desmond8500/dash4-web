@@ -338,7 +338,8 @@ async function openPdf(): Promise<void> {
 }
 
 // --- Repères : création, modification ----------------------------------------------------
-async function saveMarker(m: PlanMarker, payload: PlanMarkerPayload): Promise<void> {
+async function saveMarker(m: PlanMarker, payload: PlanMarkerPayload, before?: PlanMarkerPayload): Promise<void> {
+  record({ type: 'update', id: m.id, before: before ?? pick(m, payload), after: { ...payload } })
   Object.assign(m, payload)
   try {
     replacePlan(await api.plans.updateMarker(m.id, payload))
@@ -349,16 +350,21 @@ async function saveMarker(m: PlanMarker, payload: PlanMarkerPayload): Promise<vo
   }
 }
 
-async function createMarker(payload: PlanMarkerPayload & { x: number; y: number }): Promise<void> {
-  if (!current.value) return
+async function createMarker(payload: PlanMarkerPayload & { x: number; y: number }): Promise<number | null> {
+  if (!current.value) return null
   const uuid = crypto.randomUUID()
+  const data = { page: page.value, size: lastSize.value, ...payload }
   try {
-    const plan = await api.plans.addMarker(current.value.id, { page: page.value, size: lastSize.value, ...payload, client_uuid: uuid })
+    const plan = await api.plans.addMarker(current.value.id, { ...data, client_uuid: uuid })
     replacePlan(plan)
-    selectedId.value = plan.markers?.find((m) => m.client_uuid === uuid)?.id ?? null
+    const id = plan.markers?.find((m) => m.client_uuid === uuid)?.id ?? null
+    selectedId.value = id
+    if (id) record({ type: 'create', id, data })
     scheduleRender()
+    return id
   } catch (e) {
     toast.add({ severity: 'error', summary: 'Repère refusé', detail: errorDetail(e), life: 5000 })
+    return null
   }
 }
 
@@ -382,6 +388,7 @@ function duplicate(m: PlanMarker): void {
 }
 
 function removeMarker(m: PlanMarker): void {
+  record({ type: 'delete', id: m.id, data: markerData(m) })
   if (current.value) current.value = { ...current.value, markers: markers.value.filter((x) => x.id !== m.id) }
   selectedId.value = null
   void api.plans.removeMarker(m.id).then((plan) => {
@@ -398,6 +405,7 @@ function relative(e: { clientX: number; clientY: number }): { x: number; y: numb
 
 function onStagePointerDown(e: PointerEvent): void {
   if (e.button !== 0) return
+  if (mode.value === 'pan') return startPan(e)
   if (tool.value && canEdit.value) {
     const { x, y } = relative(e)
     void placeAt(x, y, tool.value)
@@ -411,6 +419,7 @@ let drag: Drag | null = null
 
 function startDrag(e: PointerEvent, m: PlanMarker, kind: Drag['kind']): void {
   if (e.button !== 0) return
+  if (mode.value === 'pan') return startPan(e)
   selectedId.value = m.id
   if (!canEdit.value) return
   drag = { kind, marker: m, startX: e.clientX, startY: e.clientY, origin: { x: m.x, y: m.y, size: m.size, rotation: m.rotation }, moved: false }
@@ -443,11 +452,11 @@ function onDragEnd(): void {
   drag = null
   if (!d || !d.moved) return
   const m = d.marker
-  if (d.kind === 'move') void saveMarker(m, { x: m.x, y: m.y })
+  if (d.kind === 'move') void saveMarker(m, { x: m.x, y: m.y }, { x: d.origin.x, y: d.origin.y })
   else if (d.kind === 'resize') {
     lastSize.value = m.size
-    void saveMarker(m, { size: m.size })
-  } else void saveMarker(m, { rotation: m.rotation })
+    void saveMarker(m, { size: m.size }, { size: d.origin.size })
+  } else void saveMarker(m, { rotation: m.rotation }, { rotation: d.origin.rotation })
 }
 
 // Glisser un équipement ou une icône de la palette sur le plan
@@ -477,6 +486,16 @@ function setZoom(z: number): void {
 function onKeydown(e: KeyboardEvent): void {
   const target = e.target as HTMLElement | null
   if (target && (target.closest('input, textarea, [contenteditable="true"], .p-dialog') || target.isContentEditable)) return
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+    e.preventDefault()
+    void (e.shiftKey ? redo() : undo())
+    return
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+    e.preventDefault()
+    void redo()
+    return
+  }
   if (e.key === 'Escape') {
     tool.value = null
     selectedId.value = null
@@ -627,99 +646,311 @@ const equipmentOptions = computed(() => [
   ...equipment.value.map((e) => ({ id: e.id as number | null, label: `${placedIds.value.has(e.id) && e.id !== selected.value?.equipment_id ? '✓ ' : ''}${e.name} — ${e.system}` })),
 ])
 
+
+// --- Annuler / rétablir -------------------------------------------------------------------
+type MarkerData = PlanMarkerPayload & { x: number; y: number; page: number }
+type Step =
+  | { type: 'update'; id: number; before: PlanMarkerPayload; after: PlanMarkerPayload }
+  | { type: 'create'; id: number; data: MarkerData }
+  | { type: 'delete'; id: number; data: MarkerData }
+const undoStack = ref<Step[]>([])
+const redoStack = ref<Step[]>([])
+let replaying = false
+function record(step: Step): void {
+  if (replaying) return
+  undoStack.value = [...undoStack.value.slice(-49), step]
+  redoStack.value = []
+}
+function pick(m: PlanMarker, payload: PlanMarkerPayload): PlanMarkerPayload {
+  const out: Record<string, unknown> = {}
+  for (const k of Object.keys(payload)) out[k] = (m as unknown as Record<string, unknown>)[k] ?? null
+  return out as PlanMarkerPayload
+}
+function markerData(m: PlanMarker): MarkerData {
+  return {
+    page: m.page, x: m.x, y: m.y, size: m.size, rotation: m.rotation, color: m.color, label: m.label, show_label: m.show_label,
+    plan_icon_id: m.plan_icon_id, equipment_id: m.equipment_id, installed_system_id: m.installed_system_id ?? m.layer_id ?? null,
+  }
+}
+/** Un repère recréé change d'identifiant : on met à jour l'historique. */
+function remap(oldId: number, newId: number): void {
+  for (const st of [...undoStack.value, ...redoStack.value]) if (st.id === oldId) st.id = newId
+}
+async function apply(step: Step, reverse: boolean): Promise<void> {
+  const m = markers.value.find((x) => x.id === step.id)
+  if (step.type === 'update') {
+    if (m) await saveMarker(m, reverse ? step.before : step.after)
+  } else if ((step.type === 'create') === reverse) {
+    if (m) removeMarker(m)
+  } else {
+    if (step.data.page !== page.value && current.value) await open(current.value, step.data.page)
+    const id = await createMarker(step.data)
+    if (id) remap(step.id, id)
+  }
+}
+async function undo(): Promise<void> {
+  const step = undoStack.value.at(-1)
+  if (!step || !canEdit.value) return
+  undoStack.value = undoStack.value.slice(0, -1)
+  replaying = true
+  try {
+    await apply(step, true)
+  } finally {
+    replaying = false
+  }
+  redoStack.value = [...redoStack.value, step]
+}
+async function redo(): Promise<void> {
+  const step = redoStack.value.at(-1)
+  if (!step || !canEdit.value) return
+  redoStack.value = redoStack.value.slice(0, -1)
+  replaying = true
+  try {
+    await apply(step, false)
+  } finally {
+    replaying = false
+  }
+  undoStack.value = [...undoStack.value, step]
+}
+watch(() => current.value?.id, () => {
+  undoStack.value = []
+  redoStack.value = []
+})
+
+// --- Outils d'affichage : main, zoom, plein écran, panneaux ------------------------------
+const mode = ref<'select' | 'pan'>('select')
+let pan: { x: number; y: number; left: number; top: number } | null = null
+function startPan(e: PointerEvent): void {
+  if (!viewport.value) return
+  pan = { x: e.clientX, y: e.clientY, left: viewport.value.scrollLeft, top: viewport.value.scrollTop }
+  window.addEventListener('pointermove', onPan)
+  window.addEventListener('pointerup', () => {
+    pan = null
+    window.removeEventListener('pointermove', onPan)
+  }, { once: true })
+}
+function onPan(e: PointerEvent): void {
+  if (!pan || !viewport.value) return
+  viewport.value.scrollLeft = pan.left - (e.clientX - pan.x)
+  viewport.value.scrollTop = pan.top - (e.clientY - pan.y)
+}
+const ZOOMS = [
+  { label: 'Ajuster', value: 1 },
+  ...[0.5, 0.75, 1.25, 1.5, 2, 3, 4].map((z) => ({ label: `${Math.round(z * 100)} %`, value: z })),
+]
+const editorEl = ref<HTMLElement | null>(null)
+const fullscreen = ref(false)
+function toggleFullscreen(): void {
+  if (document.fullscreenElement) void document.exitFullscreen()
+  else void editorEl.value?.requestFullscreen?.()
+}
+function onFullscreenChange(): void {
+  fullscreen.value = document.fullscreenElement === editorEl.value
+}
+onMounted(() => document.addEventListener('fullscreenchange', onFullscreenChange))
+onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscreenChange))
+const rightTab = ref<'props' | 'layers'>('props')
+const legendBarOpen = ref(true)
+watch(selectedId, (id) => {
+  if (id) rightTab.value = 'props'
+})
+
+// --- Palette : filtre par système, repère d'un équipement déjà placé ----------------------
+const systemFilter = ref<number>(0)
+const systemOptions = computed(() => [{ id: 0, name: 'Tous les systèmes' }, ...systems.value.map((s) => ({ id: s.id, name: s.name }))])
+const filteredEquipment = computed(() =>
+  paletteEquipment.value.filter((e) => systemFilter.value === 0 || e.installed_system_id === systemFilter.value),
+)
+/** Équipement déjà posé : on affiche son repère (page et sélection) plutôt que d'en poser un second. */
+async function pickEquipment(e: Equipment & { system: string }): Promise<void> {
+  if (!placedIds.value.has(e.id)) {
+    if (canEdit.value) tool.value = { kind: 'equipment', equipment: e }
+    return
+  }
+  const plan = plans.value.find((p) => p.markers?.some((m) => m.equipment_id === e.id))
+  const m = plan?.markers?.find((x) => x.equipment_id === e.id)
+  if (!plan || !m) return
+  if (current.value?.id !== plan.id || page.value !== m.page) await open(plan, m.page)
+  selectedId.value = m.id
+}
+
+// --- Propriétés : repère précédent / suivant ----------------------------------------------
+function stepMarker(delta: number): void {
+  const list = shownMarkers.value
+  if (!list.length) return
+  const i = list.findIndex((m) => m.id === selectedId.value)
+  selectedId.value = list[(i + delta + list.length) % list.length]!.id
+}
+const fileLabel = computed(() => (current.value?.kind === 'pdf' ? `PDF · ${base.value?.pages ?? 1} page${(base.value?.pages ?? 1) > 1 ? 's' : ''}` : 'Image'))
+const saveChip = computed(() => ({ idle: 'Sauvegarde automatique', pending: 'Enregistré · aperçu PDF à venir', saving: 'Mise à jour de l’aperçu PDF…', saved: 'Sauvegarde automatique', error: 'Aperçu PDF non envoyé' })[renderState.value])
+
 const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre à jour…', saving: 'Mise à jour de l’aperçu PDF…', saved: 'Aperçu PDF à jour', error: "Aperçu PDF non envoyé" })[renderState.value])
 </script>
 
 <template>
-  <div class="editor">
-    <header class="bar">
-      <Button icon="pi pi-arrow-left" text rounded aria-label="Retour au projet" @click="router.push({ name: 'project', params: { id: props.projectId }, query: { onglet: 'chantier' } })" />
-      <div class="title">
-        <strong>{{ current?.name ?? 'Plans' }}</strong>
-        <span class="muted small">{{ site?.project.name }}</span>
-      </div>
-      <template v-if="current">
-        <Button v-if="canEdit" icon="pi pi-pencil" text rounded size="small" aria-label="Renommer le plan" @click="renamePlan" />
-        <template v-if="base && base.pages > 1">
-          <Button icon="pi pi-chevron-left" text rounded size="small" :disabled="page <= 1" aria-label="Page précédente" @click="open(current!, page - 1)" />
-          <span class="small">Page {{ page }} / {{ base.pages }}</span>
-          <Button icon="pi pi-chevron-right" text rounded size="small" :disabled="page >= base.pages" aria-label="Page suivante" @click="open(current!, page + 1)" />
-        </template>
-        <span class="sep" />
-        <Button icon="pi pi-search-minus" text rounded size="small" aria-label="Dézoomer" @click="setZoom(zoom / 1.25)" />
-        <button type="button" class="zoom" title="Ajuster à la largeur" @click="setZoom(1)">{{ Math.round(zoom * 100) }} %</button>
-        <Button icon="pi pi-search-plus" text rounded size="small" aria-label="Zoomer" @click="setZoom(zoom * 1.25)" />
-        <span class="grow" />
-        <span v-if="canEdit && renderLabel" class="muted small render-state" :class="renderState">{{ renderLabel }}</span>
-        <Button label="PDF du plan" icon="pi pi-file-pdf" severity="secondary" size="small" @click="openPdf" />
-        <Button v-if="site?.can.delete" icon="pi pi-trash" text rounded severity="danger" size="small" aria-label="Supprimer le plan" @click="removePlan" />
-      </template>
-    </header>
-
-    <div class="body">
-      <aside class="side left">
-        <section>
-          <h3>Plans</h3>
-          <button v-for="p in plans" :key="p.id" type="button" class="item" :class="{ active: current?.id === p.id }" @click="open(p)">
-            <i :class="p.kind === 'pdf' ? 'pi pi-file-pdf' : 'pi pi-image'" />
-            <span class="grow">{{ p.name }}</span>
-            <span class="muted small">{{ p.markers?.length ?? 0 }}</span>
-          </button>
-          <p v-if="!plans.length" class="muted small">Aucun plan. Envoyez un PDF ou une image (un DWG est à exporter en PDF).</p>
+  <div ref="editorEl" class="editor" :class="{ fullscreen }">
+    <!-- En-tête du plan : nom, projet, bâtiment, niveau, fichier, sauvegarde -->
+    <header class="plan-head">
+      <Button icon="pi pi-arrow-left" text rounded aria-label="Retour au projet" title="Retour au projet" @click="router.push({ name: 'project', params: { id: props.projectId }, query: { onglet: 'chantier' } })" />
+      <div class="ph-title">
+        <div class="ph-name">
+          <Select
+            v-if="plans.length > 1"
+            :model-value="current?.id"
+            :options="plans"
+            option-label="name"
+            option-value="id"
+            class="plan-select"
+            aria-label="Plan affiché"
+            @update:model-value="(id) => open(plans.find((x) => x.id === id)!)"
+          />
+          <h1 v-else>{{ current?.name ?? 'Plans' }}</h1>
+          <Button v-if="canEdit && current" icon="pi pi-pencil" text rounded size="small" aria-label="Renommer le plan" title="Renommer le plan" @click="renamePlan" />
           <template v-if="site?.can.create">
             <input ref="fileInput" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" hidden @change="onUpload" />
-            <Button label="Envoyer un plan" icon="pi pi-upload" size="small" text :loading="uploading" @click="fileInput?.click()" />
+            <Button icon="pi pi-upload" text rounded size="small" :loading="uploading" aria-label="Envoyer un plan" title="Envoyer un plan (PDF ou image)" @click="fileInput?.click()" />
           </template>
-        </section>
+          <Button v-if="current && site?.can.delete" icon="pi pi-trash" text rounded severity="danger" size="small" aria-label="Supprimer le plan" title="Supprimer le plan" @click="removePlan" />
+        </div>
+        <RouterLink v-if="site" :to="{ name: 'project', params: { id: props.projectId } }" class="ph-project">Projet : {{ site.project.name }}</RouterLink>
+      </div>
+      <div v-if="current" class="ph-facts">
+        <div class="ph-fact"><i class="pi pi-building" aria-hidden="true" /><span><b>{{ site?.project.name }}</b><small>Projet</small></span></div>
+        <div v-if="current.building" class="ph-fact"><i class="pi pi-th-large" aria-hidden="true" /><span><b>{{ current.building.name }}</b><small>Bâtiment</small></span></div>
+        <div v-if="current.level" class="ph-fact"><i class="pi pi-clone" aria-hidden="true" /><span><b>{{ current.level.name }}</b><small>Niveau</small></span></div>
+        <div class="ph-fact"><i :class="current.kind === 'pdf' ? 'pi pi-file-pdf' : 'pi pi-image'" aria-hidden="true" /><span><b>{{ fileLabel }}</b><small>Plan importé</small></span></div>
+      </div>
+      <span class="grow" />
+      <span v-if="canEdit && current" class="save-chip" :class="renderState"><i :class="renderState === 'error' ? 'pi pi-exclamation-triangle' : renderState === 'saving' || renderState === 'pending' ? 'pi pi-spin pi-spinner' : 'pi pi-check-circle'" aria-hidden="true" /> {{ saveChip }}</span>
+    </header>
 
-        <section v-if="current">
-          <h3>Calques</h3>
-          <p v-if="!layers.length" class="muted small">Les repères se rangent par système.</p>
-          <div v-for="l in layers" :key="l.key" class="layer">
-            <Checkbox :model-value="!l.hidden" binary :input-id="`layer-${l.key}`" @update:model-value="toggleLayer(l.key)" />
-            <label :for="`layer-${l.key}`" class="grow" :class="{ muted: l.hidden }">{{ l.name }}</label>
-            <span class="muted small">{{ l.count }}</span>
-            <Button icon="pi pi-eye" text rounded size="small" title="Afficher seulement ce calque" aria-label="Afficher seulement ce calque" @click="onlyLayer(l.key)" />
+    <!-- Barre d'outils -->
+    <div v-if="current" class="toolbar" role="toolbar" aria-label="Outils du plan">
+      <div class="tgroup">
+        <Button icon="pi pi-undo" text rounded size="small" :disabled="!canEdit || !undoStack.length" aria-label="Annuler" title="Annuler (Ctrl+Z)" @click="undo" />
+        <Button icon="pi pi-refresh" text rounded size="small" :disabled="!canEdit || !redoStack.length" aria-label="Rétablir" title="Rétablir (Ctrl+Maj+Z)" @click="redo" />
+      </div>
+      <div class="tgroup">
+        <Button icon="pi pi-arrow-up-left" :text="mode !== 'select'" rounded size="small" aria-label="Sélection" title="Sélectionner et déplacer les repères" :aria-pressed="mode === 'select'" @click="mode = 'select'" />
+        <Button icon="pi pi-arrows-alt" :text="mode !== 'pan'" rounded size="small" aria-label="Main" title="Se déplacer sur le plan" :aria-pressed="mode === 'pan'" @click="mode = 'pan'" />
+      </div>
+      <div class="tgroup">
+        <Button icon="pi pi-search-minus" text rounded size="small" aria-label="Dézoomer" title="Dézoomer (−)" @click="setZoom(zoom / 1.25)" />
+        <Select
+          :model-value="ZOOMS.some((z) => z.value === zoom) ? zoom : null"
+          :options="ZOOMS"
+          option-label="label"
+          option-value="value"
+          :placeholder="`${Math.round(zoom * 100)} %`"
+          class="zoom-select"
+          aria-label="Zoom"
+          @update:model-value="(v) => setZoom(v)"
+        />
+        <Button icon="pi pi-search-plus" text rounded size="small" aria-label="Zoomer" title="Zoomer (+)" @click="setZoom(zoom * 1.25)" />
+      </div>
+      <div v-if="base && base.pages > 1" class="tgroup pages">
+        <Button icon="pi pi-chevron-left" text rounded size="small" :disabled="page <= 1" aria-label="Page précédente" @click="open(current!, page - 1)" />
+        <span class="page-label">Page {{ page }} / {{ base.pages }}</span>
+        <Button icon="pi pi-chevron-right" text rounded size="small" :disabled="page >= base.pages" aria-label="Page suivante" @click="open(current!, page + 1)" />
+      </div>
+      <Button :icon="fullscreen ? 'pi pi-window-minimize' : 'pi pi-window-maximize'" text rounded size="small" :aria-label="fullscreen ? 'Quitter le plein écran' : 'Plein écran'" :title="fullscreen ? 'Quitter le plein écran' : 'Plein écran'" @click="toggleFullscreen" />
+      <span class="grow" />
+      <Button label="Calques" icon="pi pi-clone" severity="secondary" :outlined="rightTab !== 'layers'" size="small" @click="rightTab = 'layers'" />
+      <Button
+        label="Légende"
+        icon="pi pi-list"
+        severity="secondary"
+        :outlined="!current.settings.legend"
+        size="small"
+        :disabled="!canEdit"
+        :aria-pressed="current.settings.legend"
+        title="Afficher la légende sur le plan et dans le PDF"
+        @click="updateSettings({ legend: !current.settings.legend })"
+      />
+      <Button label="PDF du plan" icon="pi pi-file-pdf" size="small" @click="openPdf" />
+    </div>
+
+    <div class="body">
+      <!-- Palette : équipements du chantier et icônes -->
+      <aside class="side left" aria-label="Palette">
+        <p v-if="!plans.length" class="muted small empty-plans">Aucun plan. Envoyez un PDF ou une image (un DWG est à exporter en PDF).</p>
+        <template v-else-if="current">
+          <Tabs v-model:value="paletteTab">
+            <TabList>
+              <Tab value="equipment">Équipements</Tab>
+              <Tab value="icons">Icônes</Tab>
+            </TabList>
+          </Tabs>
+          <IconField class="pal-search">
+            <InputIcon class="pi pi-search" />
+            <InputText v-model="paletteSearch" :placeholder="paletteTab === 'equipment' ? 'Rechercher un équipement…' : 'Rechercher une icône…'" aria-label="Rechercher dans la palette" />
+          </IconField>
+          <div v-if="tool" class="tool-active">
+            <span class="grow">
+              Cliquez sur le plan pour poser
+              <strong>{{ tool.kind === 'equipment' ? tool.equipment.name : tool.kind === 'icon' ? tool.icon.name : 'un repère libre' }}</strong>
+            </span>
+            <Button icon="pi pi-times" text rounded size="small" aria-label="Arrêter la pose" @click="tool = null" />
           </div>
-          <Button v-if="hidden.length" label="Tout afficher" text size="small" @click="updateSettings({ hidden_layers: [] })" />
-        </section>
-
-        <section v-if="current">
-          <h3>Affichage</h3>
-          <label class="toggle"><ToggleSwitch :model-value="current.settings.legend" @update:model-value="(v) => updateSettings({ legend: v })" /> Légende</label>
-          <template v-if="current.settings.legend">
-            <div class="form-field">
-              <label for="legend-pos">Place de la légende</label>
-              <Select
-                input-id="legend-pos"
-                :model-value="current.settings.legend_position"
-                :options="[...LEGEND_POSITIONS]"
-                option-label="label"
-                option-value="value"
-                :disabled="!canEdit"
-                @update:model-value="(v) => updateSettings({ legend_position: v })"
-              />
+          <template v-if="paletteTab === 'equipment'">
+            <Select v-model="systemFilter" :options="systemOptions" option-label="name" option-value="id" class="sys-filter" aria-label="Système" />
+            <p v-if="!equipment.length" class="muted small">Aucun équipement : ajoutez-les dans les systèmes du chantier.</p>
+            <div class="pal-list">
+              <button
+                v-for="e in filteredEquipment"
+                :key="e.id"
+                type="button"
+                class="pal-item"
+                :class="{ active: tool?.kind === 'equipment' && tool.equipment.id === e.id, placed: placedIds.has(e.id) }"
+                :draggable="canEdit && !placedIds.has(e.id)"
+                :title="placedIds.has(e.id) ? 'Déjà placé : cliquer pour voir son repère' : canEdit ? 'Cliquer puis cliquer sur le plan, ou glisser sur le plan' : e.name"
+                @click="pickEquipment(e)"
+                @dragstart="onPaletteDragStart($event, { kind: 'equipment', equipment: e })"
+              >
+                <span class="pal-icon"><PlanIconGlyph :icon="iconsStore.byId(e.article?.plan_icon_id)" :color="iconsStore.byId(e.article?.plan_icon_id)?.color ?? '#e11d48'" /></span>
+                <span class="grow pal-text">
+                  <span class="pal-name">{{ e.name }}</span>
+                  <span class="muted small">{{ [e.model, e.system].filter(Boolean).join(' · ') }}</span>
+                </span>
+                <span v-if="placedIds.has(e.id)" class="placed-chip"><i class="pi pi-check" aria-hidden="true" /> Déjà placé</span>
+              </button>
             </div>
-            <div class="form-field">
-              <label>Taille de la légende : {{ Math.round(current.settings.legend_scale * 100) }} %</label>
-              <Slider
-                :model-value="current.settings.legend_scale * 100"
-                :min="50"
-                :max="250"
-                :step="10"
-                :disabled="!canEdit"
-                @update:model-value="(v) => (current!.settings.legend_scale = (Array.isArray(v) ? v[0]! : v) / 100)"
-                @slideend="updateSettings({ legend_scale: current!.settings.legend_scale })"
-              />
-            </div>
-            <p v-if="current.settings.legend_position === 'overlay'" class="muted small">Glissez la légende sur le plan pour la placer.</p>
           </template>
-          <label class="toggle"><ToggleSwitch :model-value="current.settings.labels" @update:model-value="(v) => updateSettings({ labels: v })" /> Noms des repères</label>
-          <p class="muted small">Ce qui est affiché ici (calques, légende, noms) est repris dans le PDF du plan et le DOE.</p>
-        </section>
+          <template v-else>
+            <div v-if="canEdit" class="form-field">
+              <label for="new-layer">Calque des nouveaux repères</label>
+              <Select input-id="new-layer" v-model="newLayer" :options="layerOptions" option-label="name" option-value="id" />
+            </div>
+            <button v-if="canEdit" type="button" class="pal-item" :class="{ active: tool?.kind === 'free' }" @click="tool = { kind: 'free' }">
+              <span class="pal-icon"><PlanIconGlyph :icon="null" color="#e11d48" /></span>
+              <span class="grow">Repère libre</span>
+            </button>
+            <template v-for="[category, list] in paletteIcons" :key="category">
+              <h4>{{ category }}</h4>
+              <div class="icon-grid">
+                <button
+                  v-for="icon in list"
+                  :key="icon.id"
+                  type="button"
+                  class="icon-cell"
+                  :class="{ active: tool?.kind === 'icon' && tool.icon.id === icon.id }"
+                  :title="icon.name"
+                  :disabled="!canEdit"
+                  draggable="true"
+                  @click="tool = { kind: 'icon', icon }"
+                  @dragstart="onPaletteDragStart($event, { kind: 'icon', icon })"
+                >
+                  <span class="pal-icon big"><PlanIconGlyph :icon="icon" :color="icon.color ?? '#e11d48'" /></span>
+                  <span class="small">{{ icon.name }}</span>
+                </button>
+              </div>
+            </template>
+            <Button label="Gérer la bibliothèque d'icônes" icon="pi pi-cog" text size="small" @click="router.push({ name: 'plan-icons' })" />
+          </template>
+        </template>
       </aside>
 
-      <main ref="viewport" class="canvas" @wheel="onWheel">
+      <main ref="viewport" class="canvas" :class="{ panning: mode === 'pan' }" @wheel="onWheel">
         <div v-if="loadingImage" class="center"><ProgressSpinner /></div>
         <div v-else-if="!current" class="center muted">Choisissez ou envoyez un plan.</div>
         <div
@@ -779,27 +1010,31 @@ const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre 
         </div>
       </main>
 
-      <aside class="side right">
-        <section v-if="selected" class="props">
+      <!-- Propriétés du repère et calques -->
+      <aside class="side right" aria-label="Propriétés et calques">
+        <Tabs v-model:value="rightTab">
+          <TabList>
+            <Tab value="props">Propriétés</Tab>
+            <Tab value="layers">Calques</Tab>
+          </TabList>
+        </Tabs>
+
+        <section v-if="rightTab === 'props' && selected" class="props">
           <div class="props-head">
+            <Button icon="pi pi-chevron-left" text rounded size="small" aria-label="Repère précédent" title="Repère précédent" @click="stepMarker(-1)" />
             <span class="props-icon"><PlanIconGlyph :icon="iconOf(selected)" :color="markerColor(selected, iconOf(selected))" /></span>
-            <div class="grow">
-              <strong>{{ equipmentName(selected.equipment_id) ?? 'Repère libre' }}</strong>
-              <div class="muted small">{{ layers.find((l) => l.key === layerKey(selected!))?.name }}</div>
+            <div class="grow props-title">
+              <strong>{{ iconOf(selected)?.name ?? equipmentName(selected.equipment_id) ?? 'Repère libre' }}</strong>
+              <div class="muted small">{{ selected.label || equipmentName(selected.equipment_id) || layers.find((l) => l.key === layerKey(selected!))?.name }}</div>
             </div>
-            <Button icon="pi pi-times" text rounded size="small" aria-label="Désélectionner" @click="selectedId = null" />
+            <Button icon="pi pi-chevron-right" text rounded size="small" aria-label="Repère suivant" title="Repère suivant" @click="stepMarker(1)" />
           </div>
           <template v-if="canEdit">
-            <div class="form-field">
-              <label for="mk-label">Nom affiché</label>
-              <InputText id="mk-label" v-model="labelDraft" :placeholder="equipmentName(selected.equipment_id) ?? 'Nom du repère'" @blur="saveLabel" @keydown.enter="saveLabel" />
-            </div>
-            <label class="toggle"><ToggleSwitch :model-value="selected.show_label" @update:model-value="(v) => saveMarker(selected!, { show_label: v })" /> Afficher le nom</label>
-            <div class="form-field">
+            <div class="prop-row">
               <label>Icône</label>
-              <Button :label="iconOf(selected)?.name ?? 'Symbole par défaut'" icon="pi pi-th-large" severity="secondary" size="small" @click="openIconPicker(selected!)" />
+              <Button :label="iconOf(selected)?.name ?? 'Symbole par défaut'" icon="pi pi-th-large" severity="secondary" outlined size="small" class="grow" @click="openIconPicker(selected!)" />
             </div>
-            <div class="form-field">
+            <div class="prop-row top">
               <label>Couleur</label>
               <div class="swatches">
                 <button type="button" class="swatch auto" :class="{ active: !selected.color }" title="Couleur de l'icône" @click="saveMarker(selected!, { color: null })">A</button>
@@ -807,31 +1042,21 @@ const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre 
                 <input type="color" class="swatch picker" :value="selected.color ?? '#e11d48'" aria-label="Autre couleur" @change="(e) => saveMarker(selected!, { color: (e.target as HTMLInputElement).value })" />
               </div>
             </div>
-            <div class="form-field">
-              <label>Taille : {{ sizePercent }} % de la largeur</label>
-              <Slider :model-value="sizePercent" :min="0.5" :max="30" :step="0.1" @update:model-value="(v) => (sizePercent = Array.isArray(v) ? v[0]! : v)" @slideend="onSizeEnd" />
+            <div class="prop-row">
+              <label>Taille</label>
+              <Slider :model-value="sizePercent" :min="0.5" :max="30" :step="0.1" class="grow" @update:model-value="(v) => (sizePercent = Array.isArray(v) ? v[0]! : v)" @slideend="onSizeEnd" />
+              <span class="prop-value">{{ sizePercent }} %</span>
             </div>
-            <div class="form-field">
-              <label>Rotation : {{ rotation }}°</label>
-              <div class="rotation">
-                <Button icon="pi pi-undo" text rounded size="small" aria-label="−90°" @click="saveMarker(selected!, { rotation: normalizeAngle(selected!.rotation - 90) })" />
-                <Slider :model-value="rotation" :min="0" :max="359" class="grow" @update:model-value="(v) => (rotation = Array.isArray(v) ? v[0]! : v)" @slideend="saveMarker(selected!, { rotation: selected!.rotation })" />
-                <Button icon="pi pi-refresh" text rounded size="small" aria-label="+90°" @click="saveMarker(selected!, { rotation: normalizeAngle(selected!.rotation + 90) })" />
+            <div class="prop-row">
+              <label>Rotation</label>
+              <div class="rot-buttons">
+                <Button label="−90°" severity="secondary" outlined size="small" @click="saveMarker(selected!, { rotation: normalizeAngle(selected!.rotation - 90) })" />
+                <Button :label="`${rotation}°`" severity="secondary" outlined size="small" title="Remettre droit" @click="saveMarker(selected!, { rotation: 0 })" />
+                <Button label="+90°" severity="secondary" outlined size="small" @click="saveMarker(selected!, { rotation: normalizeAngle(selected!.rotation + 90) })" />
               </div>
             </div>
             <div class="form-field">
-              <label for="mk-layer">Calque</label>
-              <Select
-                input-id="mk-layer"
-                :model-value="selected.installed_system_id ?? selected.layer_id"
-                :options="layerOptions"
-                option-label="name"
-                option-value="id"
-                @update:model-value="(v) => saveMarker(selected!, { installed_system_id: v })"
-              />
-            </div>
-            <div class="form-field">
-              <label for="mk-eq">Équipement</label>
+              <label for="mk-eq">Équipement lié</label>
               <Select
                 input-id="mk-eq"
                 :model-value="selected.equipment_id"
@@ -842,92 +1067,102 @@ const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre 
                 @update:model-value="(v) => saveMarker(selected!, { equipment_id: v })"
               />
             </div>
-            <div class="props-actions">
-              <Button label="Dupliquer" icon="pi pi-copy" text size="small" @click="duplicate(selected!)" />
-              <Button label="Supprimer" icon="pi pi-trash" text severity="danger" size="small" @click="removeMarker(selected!)" />
+            <div class="form-field">
+              <label for="mk-layer">Calque (système)</label>
+              <Select
+                input-id="mk-layer"
+                :model-value="selected.installed_system_id ?? selected.layer_id"
+                :options="layerOptions"
+                option-label="name"
+                option-value="id"
+                @update:model-value="(v) => saveMarker(selected!, { installed_system_id: v })"
+              />
             </div>
-            <p class="muted small">Glisser pour déplacer · poignées pour la taille et la rotation · clic droit pour plus d'options · Suppr, R, + et −.</p>
+            <div class="form-field">
+              <label for="mk-label">Étiquette</label>
+              <InputText id="mk-label" v-model="labelDraft" :placeholder="equipmentName(selected.equipment_id) ?? 'Nom du repère'" @blur="saveLabel" @keydown.enter="saveLabel" />
+            </div>
+            <label class="toggle between">Afficher l'étiquette <ToggleSwitch :model-value="selected.show_label" @update:model-value="(v) => saveMarker(selected!, { show_label: v })" /></label>
+            <div class="props-actions">
+              <Button label="Dupliquer" icon="pi pi-copy" severity="secondary" outlined size="small" @click="duplicate(selected!)" />
+              <Button label="Supprimer" icon="pi pi-trash" severity="danger" outlined size="small" @click="removeMarker(selected!)" />
+            </div>
+            <p class="muted small hint">Glisser pour déplacer · poignées pour la taille et la rotation · clic droit pour plus d'options · Suppr, R, + et −, Ctrl+Z.</p>
           </template>
           <dl v-else class="facts">
             <dt>Taille</dt><dd>{{ sizePercent }} %</dd>
             <dt>Rotation</dt><dd>{{ selected.rotation }}°</dd>
+            <dt>Calque</dt><dd>{{ layers.find((l) => l.key === layerKey(selected!))?.name }}</dd>
           </dl>
         </section>
-
-        <section v-else-if="canEdit && current" class="palette">
-          <IconField>
-            <InputIcon class="pi pi-search" />
-            <InputText v-model="paletteSearch" placeholder="Rechercher…" aria-label="Rechercher dans la palette" />
-          </IconField>
-          <div v-if="tool" class="tool-active">
-            <span class="grow">
-              Cliquez sur le plan pour poser
-              <strong>{{ tool.kind === 'equipment' ? tool.equipment.name : tool.kind === 'icon' ? tool.icon.name : 'un repère libre' }}</strong>
-            </span>
-            <Button icon="pi pi-times" text rounded size="small" aria-label="Arrêter la pose" @click="tool = null" />
-          </div>
-          <Tabs v-model:value="paletteTab">
-            <TabList>
-              <Tab value="equipment">Équipements</Tab>
-              <Tab value="icons">Icônes</Tab>
-            </TabList>
-            <TabPanels>
-              <TabPanel value="equipment">
-                <p v-if="!equipment.length" class="muted small">Aucun équipement : ajoutez-les dans les systèmes du chantier.</p>
-                <button
-                  v-for="e in paletteEquipment"
-                  :key="e.id"
-                  type="button"
-                  class="pal-item"
-                  :class="{ active: tool?.kind === 'equipment' && tool.equipment.id === e.id, placed: placedIds.has(e.id) }"
-                  draggable="true"
-                  @click="tool = { kind: 'equipment', equipment: e }"
-                  @dragstart="onPaletteDragStart($event, { kind: 'equipment', equipment: e })"
-                >
-                  <span class="pal-icon"><PlanIconGlyph :icon="iconsStore.byId(e.article?.plan_icon_id)" :color="iconsStore.byId(e.article?.plan_icon_id)?.color ?? '#e11d48'" /></span>
-                  <span class="grow">
-                    {{ e.name }}
-                    <span class="muted small">{{ e.system }}</span>
-                  </span>
-                  <i v-if="placedIds.has(e.id)" class="pi pi-check muted" title="Déjà placé" />
-                </button>
-              </TabPanel>
-              <TabPanel value="icons">
-                <div class="form-field">
-                  <label for="new-layer">Calque des nouveaux repères</label>
-                  <Select input-id="new-layer" v-model="newLayer" :options="layerOptions" option-label="name" option-value="id" />
-                </div>
-                <button type="button" class="pal-item" :class="{ active: tool?.kind === 'free' }" @click="tool = { kind: 'free' }">
-                  <span class="pal-icon"><PlanIconGlyph :icon="null" color="#e11d48" /></span>
-                  <span class="grow">Repère libre</span>
-                </button>
-                <template v-for="[category, list] in paletteIcons" :key="category">
-                  <h4>{{ category }}</h4>
-                  <div class="icon-grid">
-                    <button
-                      v-for="icon in list"
-                      :key="icon.id"
-                      type="button"
-                      class="icon-cell"
-                      :class="{ active: tool?.kind === 'icon' && tool.icon.id === icon.id }"
-                      :title="icon.name"
-                      draggable="true"
-                      @click="tool = { kind: 'icon', icon }"
-                      @dragstart="onPaletteDragStart($event, { kind: 'icon', icon })"
-                    >
-                      <span class="pal-icon big"><PlanIconGlyph :icon="icon" :color="icon.color ?? '#e11d48'" /></span>
-                      <span class="small">{{ icon.name }}</span>
-                    </button>
-                  </div>
-                </template>
-                <Button label="Gérer la bibliothèque d'icônes" icon="pi pi-cog" text size="small" @click="router.push({ name: 'plan-icons' })" />
-              </TabPanel>
-            </TabPanels>
-          </Tabs>
+        <section v-else-if="rightTab === 'props' && current" class="muted small props-empty">
+          <i class="pi pi-map-marker" aria-hidden="true" />
+          <p>Cliquez sur un repère pour voir et modifier ses propriétés.</p>
+          <p v-if="canEdit">Pour poser un repère : choisissez un équipement ou une icône dans la palette, puis cliquez sur le plan (ou glissez-le).</p>
         </section>
-        <section v-else-if="current" class="muted small">Cliquez sur un repère pour voir ses détails.</section>
+
+        <template v-if="rightTab === 'layers' && current">
+          <section>
+            <h3>Calques (systèmes)</h3>
+            <p v-if="!layers.length" class="muted small">Les repères se rangent par système.</p>
+            <div v-for="l in layers" :key="l.key" class="layer">
+              <Checkbox :model-value="!l.hidden" binary :input-id="`layer-${l.key}`" @update:model-value="toggleLayer(l.key)" />
+              <label :for="`layer-${l.key}`" class="grow" :class="{ muted: l.hidden }">{{ l.name }}</label>
+              <span class="muted small">{{ l.count }}</span>
+              <Button icon="pi pi-eye" text rounded size="small" title="Afficher seulement ce calque" aria-label="Afficher seulement ce calque" @click="onlyLayer(l.key)" />
+            </div>
+            <Button v-if="hidden.length" label="Tout afficher" text size="small" @click="updateSettings({ hidden_layers: [] })" />
+          </section>
+          <section>
+            <h3>Affichage</h3>
+            <label class="toggle between">Légende <ToggleSwitch :model-value="current.settings.legend" :disabled="!canEdit" @update:model-value="(v) => updateSettings({ legend: v })" /></label>
+            <template v-if="current.settings.legend">
+              <div class="form-field">
+                <label for="legend-pos">Place de la légende</label>
+                <Select
+                  input-id="legend-pos"
+                  :model-value="current.settings.legend_position"
+                  :options="[...LEGEND_POSITIONS]"
+                  option-label="label"
+                  option-value="value"
+                  :disabled="!canEdit"
+                  @update:model-value="(v) => updateSettings({ legend_position: v })"
+                />
+              </div>
+              <div class="form-field">
+                <label>Taille de la légende : {{ Math.round(current.settings.legend_scale * 100) }} %</label>
+                <Slider
+                  :model-value="current.settings.legend_scale * 100"
+                  :min="50"
+                  :max="250"
+                  :step="10"
+                  :disabled="!canEdit"
+                  @update:model-value="(v) => (current!.settings.legend_scale = (Array.isArray(v) ? v[0]! : v) / 100)"
+                  @slideend="updateSettings({ legend_scale: current!.settings.legend_scale })"
+                />
+              </div>
+              <p v-if="current.settings.legend_position === 'overlay'" class="muted small">Glissez la légende sur le plan pour la placer.</p>
+            </template>
+            <label class="toggle between">Noms des repères <ToggleSwitch :model-value="current.settings.labels" :disabled="!canEdit" @update:model-value="(v) => updateSettings({ labels: v })" /></label>
+            <p class="muted small">Ce qui est affiché ici (calques, légende, noms) est repris dans le PDF du plan et le DOE.</p>
+          </section>
+        </template>
       </aside>
     </div>
+
+    <!-- Légende des repères visibles -->
+    <footer v-if="current && legend.length" class="legend-bar" :class="{ closed: !legendBarOpen }">
+      <strong>Légende <span class="muted">(repères visibles)</span></strong>
+      <div v-if="legendBarOpen" class="legend-chips">
+        <span v-for="g in legendGroups" :key="g.category" class="legend-chip" :title="g.entries.map((e) => `${e.name} : ${e.count}`).join('\n')">
+          <span class="lc-icon"><PlanIconGlyph :icon="g.entries[0]?.icon ?? null" :color="g.entries[0]?.color ?? '#e11d48'" /></span>
+          {{ g.category }}
+          <b>{{ g.count }}</b>
+        </span>
+      </div>
+      <span v-else class="muted small">{{ legend.reduce((n, e) => n + e.count, 0) }} repère(s)</span>
+      <Button :icon="legendBarOpen ? 'pi pi-chevron-down' : 'pi pi-chevron-up'" text rounded size="small" :aria-label="legendBarOpen ? 'Réduire la légende' : 'Afficher la légende'" @click="legendBarOpen = !legendBarOpen" />
+    </footer>
 
     <ContextMenu ref="menu" :model="menuItems" />
 
@@ -968,53 +1203,131 @@ const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre 
 :root.app-dark .editor {
   box-shadow: none;
 }
-.bar {
+.editor.fullscreen {
+  height: 100vh;
+  border-radius: 0;
+}
+/* En-tête du plan */
+.plan-head {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
-  padding: 0.5rem 0.75rem;
+  gap: 0.75rem;
+  padding: 0.65rem 1rem;
+  min-height: 4.25rem;
   border-bottom: 1px solid var(--p-content-border-color);
   background: linear-gradient(120deg, var(--p-content-background), color-mix(in srgb, var(--p-primary-color) 6%, var(--p-content-background)));
   flex-wrap: wrap;
 }
-.title {
+.ph-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ph-name {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.ph-name h1 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+.plan-select {
+  min-width: 14rem;
+  font-weight: 800;
+}
+.ph-project {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--p-primary-color);
+  text-decoration: none;
+}
+.ph-project:hover {
+  text-decoration: underline;
+}
+.ph-facts {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex-wrap: wrap;
+}
+.ph-fact {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0 1rem;
+  border-left: 1px solid var(--p-content-border-color);
+}
+.ph-fact i {
+  font-size: 1.25rem;
+  color: var(--p-text-muted-color);
+}
+.ph-fact span {
   display: flex;
   flex-direction: column;
   line-height: 1.2;
-  margin-right: 0.25rem;
 }
-.title strong {
-  font-size: 1.05rem;
-  font-weight: 800;
-}
-.sep {
-  width: 1px;
-  height: 1.5rem;
-  background: var(--p-content-border-color);
-  margin: 0 0.25rem;
-}
-.zoom {
-  border: 1px solid var(--p-content-border-color);
-  border-radius: 999px;
-  background: var(--p-content-background);
-  color: inherit;
-  font: inherit;
+.ph-fact b {
   font-size: 0.85rem;
-  font-weight: 700;
-  padding: 0.2rem 0.6rem;
-  cursor: pointer;
-  min-width: 3.75rem;
 }
-.zoom:hover {
-  border-color: var(--p-primary-color);
+.ph-fact small {
+  font-size: 0.75rem;
+  color: var(--p-text-muted-color);
 }
-.render-state.error {
-  color: var(--p-red-500);
+.save-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
+  color: var(--p-primary-color);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.save-chip.error {
+  background: color-mix(in srgb, var(--p-red-500) 14%, transparent);
+  color: var(--p-red-600);
+}
+/* Barre d'outils */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  border-bottom: 1px solid var(--p-content-border-color);
+  flex-wrap: wrap;
+}
+.tgroup {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.1rem 0.25rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 10px;
+}
+.zoom-select {
+  width: 8.75rem;
+}
+.page-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0 0.4rem;
+}
+.canvas.panning,
+.canvas.panning .plan-area,
+.canvas.panning .marker {
+  cursor: grab !important;
+}
+.canvas.panning:active,
+.canvas.panning:active .plan-area {
+  cursor: grabbing !important;
 }
 .body {
   flex: 1;
   display: grid;
-  grid-template-columns: 240px 1fr 300px;
+  grid-template-columns: 290px 1fr 310px;
   min-height: 0;
 }
 .side {
@@ -1295,6 +1608,149 @@ const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre 
 @media (max-width: 1100px) {
   .body {
     grid-template-columns: 200px 1fr 260px;
+  }
+}
+/* Palette */
+.pal-search {
+  margin: 0.6rem 0 0.5rem;
+}
+.pal-search :deep(input) {
+  width: 100%;
+}
+.sys-filter {
+  width: 100%;
+  margin-bottom: 0.5rem;
+}
+.empty-plans {
+  padding: 1rem 0.25rem;
+}
+.pal-list {
+  display: flex;
+  flex-direction: column;
+}
+.pal-list .pal-item {
+  border-bottom: 1px solid var(--p-content-border-color);
+  border-radius: 0;
+  padding: 0.5rem 0.25rem;
+}
+.pal-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+}
+.pal-name {
+  font-weight: 600;
+  font-size: 0.86rem;
+}
+.placed-chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
+  color: var(--p-primary-color);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.pal-item.placed {
+  opacity: 1;
+}
+/* Propriétés */
+.props-title {
+  min-width: 0;
+}
+.prop-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.7rem 0;
+}
+.prop-row.top {
+  align-items: flex-start;
+}
+.prop-row > label {
+  width: 4.5rem;
+  flex-shrink: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.prop-value {
+  width: 3.5rem;
+  text-align: right;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.rot-buttons {
+  display: flex;
+  gap: 0.35rem;
+}
+.toggle.between {
+  justify-content: space-between;
+  font-weight: 600;
+}
+.props-empty {
+  text-align: center;
+  padding: 2rem 0.5rem;
+}
+.props-empty i {
+  font-size: 1.8rem;
+  color: var(--p-primary-color);
+}
+.hint {
+  margin-top: 0.75rem;
+}
+/* Légende en bas */
+.legend-bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.45rem 1rem;
+  border-top: 1px solid var(--p-content-border-color);
+  background: var(--p-content-background);
+}
+.legend-bar > strong {
+  flex-shrink: 0;
+  font-size: 0.9rem;
+}
+.legend-chips {
+  flex: 1;
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+}
+.legend-bar.closed {
+  justify-content: flex-start;
+}
+.legend-bar.closed > .muted {
+  flex: 1;
+}
+.legend-chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 10px;
+  font-size: 0.85rem;
+}
+.legend-chip b {
+  margin-left: 0.4rem;
+}
+.lc-icon {
+  display: inline-block;
+  width: 1.4rem;
+  height: 1.4rem;
+}
+@media (max-width: 1200px) {
+  .body {
+    grid-template-columns: 240px 1fr 270px;
+  }
+  .ph-facts {
+    display: none;
   }
 }
 </style>
