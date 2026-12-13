@@ -1,4 +1,5 @@
-import { codeFontSize, groupLegend, markerColor, planSymbol, type LegendEntry, type PlanIcon, type PlanMarker } from '@dash4/shared'
+import { codeFontSize, groupLegend, isTintableIcon, markerColor, planSymbol, type LegendEntry, type PlanIcon, type PlanMarker } from '@dash4/shared'
+import { tintCanvas } from '@/utils/iconTint'
 
 export interface LegendLayout {
   columns: number
@@ -82,12 +83,14 @@ export function renderSize(width: number, height: number, maxWidth = 3000): { wi
 
 function drawGlyph(ctx: CanvasRenderingContext2D, icon: PlanIcon | null, color: string, size: number, image?: HTMLImageElement, mirrored = false): void {
   if (icon?.file_path && image && image.complete && image.naturalWidth) {
-    const ratio = image.naturalWidth / image.naturalHeight
+    // Image à couleur modifiable : recolorée (nuances gardées)
+    const source: CanvasImageSource = isTintableIcon(icon) ? tintCanvas(image, color) : image
+    const ratio = isTintableIcon(icon) ? (source as HTMLCanvasElement).width / (source as HTMLCanvasElement).height : image.naturalWidth / image.naturalHeight
     const w = ratio >= 1 ? size : size * ratio
     const h = ratio >= 1 ? size / ratio : size
     ctx.save()
     if (mirrored) ctx.scale(-1, 1)
-    ctx.drawImage(image, -w / 2, -h / 2, w, h)
+    ctx.drawImage(source, -w / 2, -h / 2, w, h)
     ctx.restore()
     return
   }

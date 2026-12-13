@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
-import { codeFontSize, planSymbol, type PlanIcon } from '@dash4/shared'
+import { computed, ref, useId, watchEffect } from 'vue'
+import { codeFontSize, isTintableIcon, planSymbol, type PlanIcon } from '@dash4/shared'
+import { tintedImageUrl } from '@/utils/iconTint'
 import { usePlanIconsStore } from '@/stores/planIcons'
 
 /**
@@ -10,7 +11,19 @@ import { usePlanIconsStore } from '@/stores/planIcons'
 const props = defineProps<{ icon: PlanIcon | null; color: string; symbol?: string | null; mirrored?: boolean }>()
 const store = usePlanIconsStore()
 const clip = `glyph-${useId()}`
-const url = computed(() => (props.icon?.file_path ? store.urls[props.icon.id] : undefined))
+const original = computed(() => (props.icon?.file_path ? store.urls[props.icon.id] : undefined))
+// Image à couleur modifiable : recolorée dans la couleur du repère (nuances gardées)
+const tinted = ref<string>()
+watchEffect(() => {
+  const src = original.value
+  const color = props.color
+  tinted.value = undefined
+  if (!src || !isTintableIcon(props.icon)) return
+  void tintedImageUrl(src, color).then((u) => {
+    if (original.value === src && props.color === color) tinted.value = u
+  }).catch(() => undefined)
+})
+const url = computed(() => (isTintableIcon(props.icon) ? (tinted.value ?? original.value) : original.value))
 const symbolKey = computed(() => props.symbol ?? props.icon?.symbol)
 const path = computed(() => planSymbol(symbolKey.value).path)
 const code = computed(() => props.icon?.code?.trim() || null)

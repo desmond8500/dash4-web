@@ -3,6 +3,7 @@ import PageHero from '@/components/PageHero.vue'
 import { computed, onMounted, ref } from 'vue'
 import AutoComplete from 'primevue/autocomplete'
 import Button from 'primevue/button'
+import ToggleSwitch from 'primevue/toggleswitch'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import IconField from 'primevue/iconfield'
@@ -34,7 +35,7 @@ const canManage = computed(() => auth.canAny(['stock.update', 'sites.create']))
 const search = ref('')
 const dialog = ref(false)
 const edited = ref<PlanIcon | null>(null)
-const form = ref({ name: '', category: '', mode: 'symbol' as 'symbol' | 'image', symbol: 'dot', code: '', color: '#e11d48' as string | null, textColor: '#ffffff', secondary: null as string | null })
+const form = ref({ name: '', category: '', mode: 'symbol' as 'symbol' | 'image', symbol: 'dot', code: '', color: '#e11d48' as string | null, textColor: '#ffffff', secondary: null as string | null, tintable: true })
 const file = ref<File | null>(null)
 const preview = ref<string | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -88,7 +89,7 @@ function openDialog(icon: PlanIcon | null): void {
   edited.value = icon
   form.value = {
     name: icon?.name ?? '', category: icon?.category ?? '', mode: icon?.file_path ? 'image' : 'symbol', symbol: icon?.symbol ?? 'dot', code: icon?.code ?? '',
-    color: icon?.color ?? (icon ? null : '#e11d48'), textColor: icon?.text_color ?? '#ffffff', secondary: icon?.secondary_color ?? null,
+    color: icon?.color ?? (icon ? null : '#e11d48'), textColor: icon?.text_color ?? '#ffffff', secondary: icon?.secondary_color ?? null, tintable: icon ? !!icon.tintable : true,
   }
   file.value = null
   if (preview.value) URL.revokeObjectURL(preview.value)
@@ -113,7 +114,7 @@ async function save(): Promise<void> {
   if (f.mode === 'image' && !image && !edited.value?.file_path) return void (error.value = 'Choisissez une image (PNG, SVG, WebP, 1 Mo au plus).')
   const payload = {
     name: f.name.trim(), category: f.category.trim() || null, color: f.color,
-    ...(f.mode === 'symbol' ? { symbol: f.symbol, code: f.code.trim().toUpperCase() || null, text_color: f.code.trim() ? f.textColor : null, secondary_color: f.secondary } : {}),
+    ...(f.mode === 'symbol' ? { symbol: f.symbol, code: f.code.trim().toUpperCase() || null, text_color: f.code.trim() ? f.textColor : null, secondary_color: f.secondary } : { tintable: f.tintable }),
   }
   saving.value = true
   error.value = null
@@ -221,10 +222,17 @@ function completeCategory(e: { query: string }): void {
           <label>Image (PNG, SVG, WebP — 1 Mo au plus, fond transparent conseillé)</label>
           <div class="upload">
             <span v-if="preview" class="glyph"><img :src="preview" alt="" /></span>
-            <span v-else-if="edited?.file_path" class="glyph"><PlanIconGlyph :icon="edited" color="#e11d48" /></span>
+            <span v-else-if="edited?.file_path" class="glyph"><PlanIconGlyph :icon="{ ...edited, tintable: form.tintable }" :color="form.color ?? edited.color ?? '#e11d48'" /></span>
             <input ref="fileInput" type="file" accept="image/png,image/svg+xml,image/webp,image/jpeg" hidden @change="onFile" />
             <Button :label="preview || edited?.file_path ? 'Changer l\'image' : 'Choisir une image'" icon="pi pi-upload" severity="secondary" @click="fileInput?.click()" />
           </div>
+          <label class="tint-toggle">
+            <ToggleSwitch v-model="form.tintable" />
+            <span>
+              Couleur modifiable
+              <small class="muted">L'image prend la couleur choisie (ici ou sur chaque repère) en gardant ses nuances. À désactiver pour une image en couleurs (logo, photo).</small>
+            </span>
+          </label>
         </div>
         <div class="form-field form-field--full">
           <label>Couleur par défaut</label>
@@ -368,5 +376,17 @@ function completeCategory(e: { query: string }): void {
 h3 {
   margin: 1rem 0 0.5rem;
   font-size: 0.95rem;
+}
+.tint-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+  font-weight: 600;
+}
+
+.tint-toggle small {
+  display: block;
+  font-weight: 400;
 }
 </style>
