@@ -11,6 +11,7 @@ import { useAuthStore } from '@/stores/auth'
 import { apiErrorMessage } from '@/utils/errors'
 import { LINK_TYPES, linkRoute } from '@/utils/practicalTools'
 import GalaxyDimensionTool from '@/components/practicalTools/GalaxyDimensionTool.vue'
+import ExtinguishersTool from '@/components/practicalTools/ExtinguishersTool.vue'
 
 /** Un outil pratique : le calcul, puis les marques, fournisseurs et articles auxquels il est lié. */
 const route = useRoute()
@@ -18,7 +19,7 @@ const toast = useToast()
 const auth = useAuthStore()
 const slug = computed(() => String(route.params.slug))
 const tool = computed(() => practicalTool(slug.value))
-const components: Record<string, unknown> = { 'galaxy-dimension-text': GalaxyDimensionTool }
+const components: Record<string, unknown> = { 'galaxy-dimension-text': GalaxyDimensionTool, extincteurs: ExtinguishersTool }
 
 const links = ref<PracticalToolLink[]>([])
 const canLink = computed(() => auth.can('stock.update'))
