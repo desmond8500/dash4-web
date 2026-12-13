@@ -28,6 +28,7 @@ import LevelsGenerateDialog from './LevelsGenerateDialog.vue'
 import PlansPanel from './PlansPanel.vue'
 import QuantitiesPanel from './QuantitiesPanel.vue'
 import SheetsPanel from './SheetsPanel.vue'
+import RacksPanel from './RacksPanel.vue'
 import SelectButton from 'primevue/selectbutton'
 import AttachmentsPanel from '@/components/AttachmentsPanel.vue'
 import QuoteSiteDialog from '@/components/quotes/QuoteSiteDialog.vue'
@@ -40,10 +41,11 @@ const toast = useToast()
 const confirm = useConfirm()
 
 const site = ref<Site | null>(null)
-const view = ref<'installation' | 'plans' | 'quantities' | 'sheets'>('installation')
+const view = ref<'installation' | 'plans' | 'racks' | 'quantities' | 'sheets'>('installation')
 const views = [
   { value: 'installation', label: 'Installation' },
   { value: 'plans', label: 'Plans' },
+  { value: 'racks', label: 'Baies' },
   { value: 'quantities', label: 'Quantitatifs' },
   { value: 'sheets', label: 'Fiches' },
 ]
@@ -213,6 +215,21 @@ function openEquipment(system: InstalledSystem, equipment: Equipment | null = nu
 }
 const detail = ref<Equipment | null>(null)
 
+// --- Documents d'un système : ceux de ce chantier, et ceux de référence du catalogue (fiches, schémas types)
+const docs = ref({ open: false, title: '', installedId: null as number | null, catalogId: null as number | null, catalogName: '' })
+const canCatalogDocs = computed(() => auth.canAny(['sites.update', 'sites.create']))
+function openSystemDocs(s: InstalledSystem): void {
+  docs.value = { open: true, title: s.name, installedId: s.id, catalogId: s.system?.id ?? null, catalogName: s.system?.name ?? '' }
+}
+function openCatalogDocs(c: SiteSystem): void {
+  docs.value = { open: true, title: `${c.name} (catalogue)`, installedId: null, catalogId: c.id, catalogName: c.name }
+}
+function docsClosed(): void {
+  // Nombres de documents à jour
+  void load()
+  if (catalogOpen.value) void api.sites.catalog().then((c) => (catalog.value = c)).catch(() => undefined)
+}
+
 // --- Catalogue des systèmes
 const catalogOpen = ref(false)
 const newCatalog = ref('')
@@ -256,6 +273,7 @@ async function removeCatalog(id: number): Promise<void> {
 
     <SelectButton v-model="view" :options="views" option-label="label" option-value="value" :allow-empty="false" />
     <PlansPanel v-if="view === 'plans'" :site="site!" />
+    <RacksPanel v-else-if="view === 'racks'" :site="site!" :can="can" @updated="set" />
     <QuantitiesPanel v-else-if="view === 'quantities'" :site="site!" />
     <SheetsPanel v-else-if="view === 'sheets'" :site="site!" />
 
@@ -332,6 +350,13 @@ async function removeCatalog(id: number): Promise<void> {
                   title="Calculé depuis l'état des équipements (prévu 0 %, posé 60 %, mis en service 100 %)"
                 />
               </div>
+              <Button
+                :label="`Documents${(s.documents_count ?? 0) + (s.system?.documents_count ?? 0) ? ` (${(s.documents_count ?? 0) + (s.system?.documents_count ?? 0)})` : ''}`"
+                icon="pi pi-paperclip"
+                text
+                size="small"
+                @click="openSystemDocs(s)"
+              />
               <Button v-if="can.manage" label="Avancement" icon="pi pi-chart-line" text size="small" @click="openProgress(s)" />
               <Button v-if="can.manage" icon="pi pi-pencil" text rounded size="small" aria-label="Modifier le système" @click="openSystem(s)" />
               <Button v-if="can.delete" icon="pi pi-trash" text rounded size="small" severity="danger" aria-label="Supprimer le système" @click="confirmDelete(`le système « ${s.name} » et ses équipements`, () => api.sites.removeSystem(s.id))" />
@@ -474,10 +499,36 @@ async function removeCatalog(id: number): Promise<void> {
       </template>
     </Dialog>
 
+    <Dialog v-model:visible="docs.open" :header="`Documents — ${docs.title}`" modal :style="{ width: '720px' }" :breakpoints="{ '760px': '96vw' }" @hide="docsClosed">
+      <template v-if="docs.installedId">
+        <h3 class="docs-title">Sur ce chantier</h3>
+        <p class="muted small">Schémas, synoptiques, mises en service, rapports propres à ce système sur ce projet.</p>
+        <AttachmentsPanel kind="documents" type="installed-systems" :id="docs.installedId" :can-add="can.manage" :can-manage="can.delete" />
+      </template>
+      <template v-if="docs.catalogId">
+        <h3 class="docs-title">Référence — {{ docs.catalogName }}</h3>
+        <p class="muted small">Fiches techniques et documents types du catalogue : visibles sur tous les chantiers qui ont ce système.</p>
+        <AttachmentsPanel kind="documents" type="systems" :id="docs.catalogId" :can-add="canCatalogDocs" :can-manage="auth.can('sites.delete')" />
+      </template>
+      <p v-if="docs.installedId && !docs.catalogId" class="muted small">
+        Ce système n'est pas rattaché au catalogue : rattachez-le (Modifier le système) pour profiter des documents de référence.
+      </p>
+    </Dialog>
+
     <Dialog v-model:visible="catalogOpen" header="Catalogue des systèmes" modal :style="{ width: '440px' }">
       <ul class="catalog">
         <li v-for="c in catalog" :key="c.id">
           <i v-if="c.icon" :class="`pi ${c.icon}`" /> <span class="grow">{{ c.name }}</span>
+          <Button
+            icon="pi pi-paperclip"
+            :label="c.documents_count ? String(c.documents_count) : undefined"
+            text
+            rounded
+            size="small"
+            aria-label="Documents de référence"
+            title="Documents de référence (fiches techniques, schémas types)"
+            @click="openCatalogDocs(c)"
+          />
           <Button v-if="auth.can('sites.delete')" icon="pi pi-trash" text rounded size="small" severity="danger" aria-label="Retirer" @click="removeCatalog(c.id)" />
         </li>
       </ul>
@@ -732,5 +783,9 @@ async function removeCatalog(id: number): Promise<void> {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+.docs-title {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 1rem;
 }
 </style>
