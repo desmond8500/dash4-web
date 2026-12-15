@@ -708,3 +708,14 @@ body.no-scroll {
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
   gap: 0.75rem;
 }
+
+/* Masonry (directive v-masonry) : petites rangées implicites, chaque carte
+   s'étend sur le nombre de rangées que demande sa hauteur */
+.masonry {
+  grid-auto-rows: 4px;
+  align-items: start;
+}
+
+.masonry > * {
+  align-self: start;
+}

@@ -16,3 +16,6 @@
 ## Stock
 - [x] Choix d'affichage des articles en carte ou en liste — bascule liste/carte à droite des filtres (Stock), gardée d'une visite à l'autre
 - [x] Dupliquer un article — bouton « Dupliquer » sur la fiche article (copie tout sauf code-barres, image et quantité, qui repart de 0)
+## Tableau de bord
+
+- [x] Cartes en masonry — les cartes (et les panneaux du style « Cockpit ») se rangent sans trou quelle que soit leur hauteur, dans l'ordre de lecture ; les cartes larges gardent leurs 2 colonnes

@@ -25,6 +25,7 @@ import TaskDialog from '@/components/tasks/TaskDialog.vue'
 import ProjectFormDialog from '@/components/ProjectFormDialog.vue'
 import siteIllustration from '@/assets/illustrations/site.webp'
 import { apiErrorMessage } from '@/utils/errors'
+import { vMasonry } from '@/directives/masonry'
 
 /** Tableau de bord : widgets selon les droits du compte, dans l'ordre choisi par l'utilisateur. */
 const auth = useAuthStore()
@@ -189,7 +190,7 @@ const quickActions = computed(() =>
     </div>
 
     <!-- Graphiques du Cockpit -->
-    <div v-if="style === 'cockpit' && data" class="cockpit">
+    <div v-if="style === 'cockpit' && data" v-masonry class="cockpit">
       <section v-if="w.revenue" class="panel panel--chart">
         <header class="panel-head"><i class="pi pi-chart-bar" aria-hidden="true" /><h2>Encaissements des 6 derniers mois</h2></header>
         <div class="bars tall" role="img" :aria-label="`Encaissements : ${w.revenue.series.map((m) => `${monthLabel(m.month)} ${money(m.amount)}`).join(', ')}`">
@@ -226,7 +227,7 @@ const quickActions = computed(() =>
       </section>
     </div>
 
-    <div class="grid">
+    <div v-masonry class="grid">
       <!-- Alertes et actions prioritaires : tirées des widgets chargés -->
       <section v-if="alerts.length" class="alerts">
         <header class="alerts-head">
@@ -501,7 +502,7 @@ const quickActions = computed(() =>
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: 1rem;
-  align-items: stretch;
+  align-items: start;
 }
 
 .panel {
