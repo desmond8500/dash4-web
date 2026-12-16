@@ -69,3 +69,13 @@ export function mergeableDrafts<P extends Pick<Purchase, 'id' | 'provider_id' | 
     .map(([providerId, list]) => ({ providerId, providerName: list[0]!.provider?.name ?? 'Fournisseur', purchases: [...list].sort((a, b) => b.id - a.id) }))
     .sort((a, b) => a.providerName.localeCompare(b.providerName, 'fr'))
 }
+
+/**
+ * Quantité proposée pour commander un article : de quoi revenir à deux fois son seuil quand il est sous
+ * le seuil (comme le réassort « stock bas » de l'API), sinon 1.
+ */
+export function suggestedOrderQuantity(article: Pick<Article, 'quantity' | 'min_quantity'>): number {
+  const min = article.min_quantity ?? 0
+  if (min <= 0 || article.quantity > min) return 1
+  return Math.max(1, Math.ceil(min * 2 - Math.max(0, article.quantity)))
+}

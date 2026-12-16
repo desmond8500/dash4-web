@@ -31,6 +31,7 @@ import ArticlePicker from '@/components/stock/ArticlePicker.vue'
 import MovementTable from '@/components/stock/MovementTable.vue'
 import ImageEditorDialog from '@/components/ImageEditorDialog.vue'
 import ToolFormDialog from '@/components/tools/ToolFormDialog.vue'
+import ArticlePurchaseDialog from '@/components/stock/ArticlePurchaseDialog.vue'
 import { formatQty, stockState } from '@/utils/stock'
 
 const props = defineProps<{ id: string }>()
@@ -45,6 +46,7 @@ const loading = ref(true)
 const notFound = ref(false)
 const busy = ref(false)
 const editOpen = ref(false)
+const purchaseOpen = ref(false)
 const duplicating = ref(false)
 const tab = ref(useRoute().query.onglet === 'commentaires' ? 'comments' : 'movements')
 const imageInput = ref<HTMLInputElement | null>(null)
@@ -305,6 +307,12 @@ function remove(): void {
           <Tag v-if="!article.is_active" value="Inactif" severity="secondary" />
         </div>
         <div class="actions">
+          <Button
+            v-if="auth.canAny(['purchases.create', 'purchases.update']) && article.is_active"
+            label="Commander"
+            icon="pi pi-shopping-cart"
+            @click="purchaseOpen = true"
+          />
           <Button v-if="auth.can('stock.create')" label="Dupliquer" icon="pi pi-copy" severity="secondary" :loading="duplicating" @click="duplicate" />
           <Button v-if="auth.can('tools.create')" label="Ajouter à l'outillage" icon="pi pi-wrench" severity="secondary" @click="openToolForm" />
           <Button v-if="article.can.update" label="Modifier" icon="pi pi-pencil" severity="secondary" @click="editOpen = true" />
@@ -476,6 +484,7 @@ function remove(): void {
       </div>
 
     <ToolFormDialog v-model:visible="toolOpen" :tool="null" :options="toolOptions" :article="article" @saved="toolsSaved" />
+    <ArticlePurchaseDialog v-model:visible="purchaseOpen" :article="article" @done="(p) => router.push({ name: 'purchase', params: { id: p.id } })" />
     <ArticleFormDialog v-model:visible="editOpen" :article="article" @saved="(a) => (article = { ...a })" />
 
       <ImageEditorDialog v-model:visible="editorOpen" :source="editorSource" :saving="busy" title="Image de l'article" @save="saveImage" />
