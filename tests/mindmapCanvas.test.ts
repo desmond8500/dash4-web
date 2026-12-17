@@ -17,7 +17,7 @@ describe('MindmapCanvas', () => {
   const props = { title: 'Visite', nodes: [branch('a'), branch('b', 'a')], selected: null, collapsed: new Set<string>() }
 
   it('choisit le nœud touché à l’appui, même si le relâchement vise la surface', async () => {
-    const wrapper = mount(MindmapCanvas, { props })
+    const wrapper = mount(MindmapCanvas, { props, attachTo: document.body })
     await tap(wrapper, '[data-node="b"] rect')
     expect(wrapper.emitted('select')?.at(-1)).toEqual(['b'])
     await tap(wrapper, '[data-node="root"] rect')
@@ -25,7 +25,7 @@ describe('MindmapCanvas', () => {
   })
 
   it('replie une branche par sa pastille et désélectionne dans le vide', async () => {
-    const wrapper = mount(MindmapCanvas, { props })
+    const wrapper = mount(MindmapCanvas, { props, attachTo: document.body })
     await tap(wrapper, '[data-toggle="a"] circle')
     expect(wrapper.emitted('toggle')?.at(-1)).toEqual(['a'])
     await tap(wrapper, 'svg.surface')
