@@ -8,6 +8,8 @@ declare module 'vue-router' {
     permissions?: string[]
     /** Titre de l'onglet du navigateur. */
     title?: string
+    /** Réservée aux administrateurs. */
+    adminOnly?: boolean
   }
 }
 
@@ -15,6 +17,7 @@ export interface GuardState {
   isAuthenticated: boolean
   isTechnician: boolean
   canAny: (permissions: string[]) => boolean
+  isAdmin?: boolean
 }
 
 /**
@@ -38,6 +41,10 @@ export function resolveNavigation(to: RouteLocationNormalized, state: GuardState
 
   if (to.name === 'technician') {
     return { name: 'home' }
+  }
+
+  if (to.meta.adminOnly && !state.isAdmin) {
+    return { name: 'forbidden' }
   }
 
   if (to.meta.permissions?.length && !state.canAny(to.meta.permissions)) {

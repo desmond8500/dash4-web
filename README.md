@@ -12,6 +12,7 @@ Production : `https://dash4.yonkou.info` (Netlify). API : [dash4-api](https://gi
 - Comptes technicien redirigés vers une page « utilisez l'application mobile »
 - Gestion des utilisateurs : liste filtrable, création, modification, profils, désactivation
 - Mon profil, thème clair / sombre
+- Documentation intégrée (Administration › Documentation, administrateurs seulement) : guide utilisateur avec recherche, écrit dans `src/docs/*.md`
 
 ## Développement
 

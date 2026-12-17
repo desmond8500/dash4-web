@@ -1,0 +1,51 @@
+# Prise en main
+
+Dash4 est l'ERP de TYTO Services : clients, projets, devis, factures, stock, chantiers et finances au même endroit. Le front web est réservé aux **gestionnaires** ; les techniciens travaillent sur l'application mobile.
+
+<!-- mots-clés : connexion, login, mot de passe, menu, raccourci, clavier, thème, sombre, clair -->
+
+## Se connecter
+
+1. Ouvrez Dash4 et saisissez votre **e-mail** et votre **mot de passe**.
+2. Cliquez sur **Se connecter**.
+
+Mot de passe oublié : sur l'écran de connexion, demandez un lien de réinitialisation. Vous recevez un e-mail ; le lien ouvre une page où choisir un nouveau mot de passe.
+
+Quand la session expire, Dash4 vous ramène à la connexion, puis à la page où vous étiez.
+
+Un compte **technicien** qui se connecte au web est dirigé vers une page qui l'invite à utiliser l'application mobile.
+
+## Le menu
+
+Le menu de gauche regroupe les pages par domaine : **Clients**, **Projets**, **Ventes**, **Stock et achats**, **Matériel**, **Finances**, **Administration**.
+
+- Vous ne voyez que les pages auxquelles votre profil donne accès ; un menu sans page visible disparaît.
+- Un menu qui ne contient qu'une page devient un lien direct.
+- Le bouton en bas du menu le **réduit** aux seules icônes ; ce choix est gardé d'une visite à l'autre.
+- Des compteurs s'affichent à côté de **Demandes** (à traiter) et **Messages** (non lus).
+
+En haut de chaque page, le **fil d'Ariane** (par exemple *Stock et achats › Articles › Article*) permet de revenir à la liste.
+
+## Rechercher partout
+
+La barre de recherche du haut cherche dans les pages du menu, les clients, contacts, projets, devis, factures, tâches et articles (selon vos droits).
+
+- **Ctrl + K** (ou **⌘ K** sur Mac) l'ouvre depuis n'importe quelle page.
+- Flèches pour choisir un résultat, **Entrée** pour l'ouvrir, **Échap** pour fermer.
+
+Les listes ont aussi leur propre champ de recherche, qui ignore les accents et les majuscules.
+
+## Raccourcis clavier
+
+- **Ctrl + K** (ou **⌘ K**) : recherche globale ;
+- **N** : noter une demande client (en dehors d'un champ de saisie).
+
+## Affichage
+
+- **Thème clair ou sombre** : dans *Mon profil*.
+- **Liste ou cartes** : plusieurs listes (articles, outillage…) proposent une bascule ; le choix est gardé.
+- **Haut de page** : un bouton flottant apparaît quand vous faites défiler une longue page.
+
+## Notifications
+
+La cloche en haut à droite affiche les notifications : mentions dans les commentaires, relances de demandes, messages… Cliquer sur une notification ouvre la fiche concernée.

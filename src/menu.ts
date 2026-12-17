@@ -15,6 +15,8 @@ export interface MenuEntry {
   allOf?: string[]
   /** Menu qui le contient ; sans menu : lien direct, en haut. */
   group?: MenuGroupKey
+  /** Réservé aux administrateurs (en plus des permissions). */
+  adminOnly?: boolean
 }
 
 export interface MenuGroup {
@@ -105,14 +107,18 @@ export const MENU: MenuEntry[] = [
   { group: 'admin', label: 'Stagiaires', icon: 'pi pi-graduation-cap', to: '/stagiaires', permissions: ['interns.view'] },
   { group: 'admin', label: 'Imprimantes', icon: 'pi pi-print', to: '/imprimantes', permissions: ['printing.manage'] },
   { group: 'admin', label: 'Sauvegardes', icon: 'pi pi-database', to: '/sauvegardes', permissions: ['backups.manage'] },
+  // Guide d'utilisation : administrateurs seulement pour le moment
+  { group: 'admin', label: 'Documentation', icon: 'pi pi-book', to: '/documentation', permissions: [], adminOnly: true },
 ]
 
 /** Entrées visibles, à plat, dans l'ordre du menu. */
-export function visibleMenu(canAny: (permissions: string[]) => boolean): MenuEntry[] {
+export function visibleMenu(canAny: (permissions: string[]) => boolean, isAdmin = false): MenuEntry[] {
   // Sans permission listée : visible de tous (messagerie)
   return MENU.filter(
     (entry) =>
-      (entry.permissions.length === 0 || canAny(entry.permissions)) && (entry.allOf ?? []).every((p) => canAny([p])),
+      (!entry.adminOnly || isAdmin) &&
+      (entry.permissions.length === 0 || canAny(entry.permissions)) &&
+      (entry.allOf ?? []).every((p) => canAny([p])),
   )
 }
 

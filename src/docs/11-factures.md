@@ -1,0 +1,28 @@
+# Factures et échéancier
+
+Menus **Ventes › Factures** et **Ventes › Échéancier**.
+
+<!-- mots-clés : facture, paiement, encaissement, avoir, relance, impayé, retard, émettre, échéance -->
+
+## Liste des factures
+
+Filtres : **Brouillons**, **À encaisser**, **En retard**. Le total **Encaissé ce mois-ci** s'affiche en haut.
+
+## Créer une facture
+
+- Depuis un devis accepté : **Facturer**.
+- **Facture libre** : sans devis, lignes saisies à la main.
+- Depuis un contrat : **Facturer la période**.
+
+Une facture reste en **brouillon** (modifiable) tant qu'elle n'est pas **émise**. **Émettre la facture** lui donne son numéro définitif.
+
+## Paiements, relances, avoirs
+
+- **Enregistrer le paiement** : montant, date, mode. La facture passe à *Réglée* quand tout est payé.
+- **Relancer** : e-mail de relance au client.
+- **Envoyer** : envoi de la facture par e-mail ; **PDF** pour la télécharger.
+- **Créer un avoir** : annule tout ou partie d'une facture émise.
+
+## Échéancier
+
+L'échéancier montre ce qu'il reste **à encaisser**, par période, **dont en retard**.

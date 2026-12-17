@@ -1,0 +1,35 @@
+# Stock
+
+Menu **Stock et achats**. Articles, quantités, seuils d'alerte et emplacements du magasin.
+
+<!-- mots-clés : article, produit, référence, code-barres, quantité, seuil, rupture, occasion, inventaire, entrée, sortie, emplacement, magasin, marque, fournisseur, icône, dupliquer -->
+
+## Articles
+
+Page **Articles** : filtres **Articles actifs**, **Stock bas**, **En rupture**, **Occasion**, **Sans photo** ; tri ; affichage **liste ou cartes** (gardé d'une visite à l'autre). En haut, la **valeur du stock** au coût.
+
+**Nouvel article** : désignation, référence, marque, catégorie, unité, prix de vente, coût, seuil d'alerte, emplacement, code-barres.
+
+Fiche article :
+
+- **Image** (avec réglage de la marge autour de la photo), documents et liens (fiches techniques).
+- **Dupliquer** : copie tout sauf le code-barres, l'image et la quantité (repart à 0).
+- **Commander** : propose une quantité (retour à deux fois le seuil si le stock est bas) et ajoute la ligne à un achat brouillon du fournisseur, ou crée un nouvel achat.
+- **Ajouter à l'outillage** : l'article devient un outil prêtable.
+- Stock **neuf** et **d'occasion** (matériel déposé d'un chantier, retourné, récupéré) suivis séparément.
+
+## Mouvements
+
+Page **Mouvements** : entrées, sorties et inventaires, du plus récent au plus ancien. Un mouvement se saisit depuis la fiche article (*Entrée*, *Sortie*, *Inventaire*). Les réceptions d'achats créent les entrées automatiquement.
+
+## Emplacements
+
+Page **Emplacements** : arborescence du magasin (pièce › meuble › étagère…). Chaque emplacement peut contenir des sous-emplacements ; sa fiche liste les articles qui y sont rangés.
+
+## Fournisseurs et marques
+
+Page **Fournisseurs et marques** : fournisseurs (contacts, achats, **Nouvel achat**) et marques du catalogue (articles de la marque).
+
+## Icônes des plans
+
+Page **Icônes des plans** : bibliothèque des symboles posés sur les plans de chantier, par catégorie (image, couleurs). **Remettre les icônes standard à neuf** restaure la bibliothèque de base.

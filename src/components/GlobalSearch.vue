@@ -33,7 +33,7 @@ watch(query, (q) => {
   loading.value = true
   timer = setTimeout(async () => {
     const mine = ++ticket
-    const result = await globalSearch(q.trim(), visibleMenu(auth.canAny), auth.canAny)
+    const result = await globalSearch(q.trim(), visibleMenu(auth.canAny, auth.isAdmin), auth.canAny)
     if (mine !== ticket) return // une frappe plus récente a pris le relais
     groups.value = result
     loading.value = false

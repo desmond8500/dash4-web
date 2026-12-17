@@ -1,0 +1,56 @@
+# Devis
+
+Menu **Ventes › Devis**. Du brouillon à l'acceptation, avec PDF et envoi par e-mail.
+
+<!-- mots-clés : proposition, section, ligne, remise, acompte, bordereau, bon de livraison, pdf, signature, envoyer, accepter, refuser, dupliquer, quantitatif, devis groupé -->
+
+## Statuts
+
+*Brouillon* → *Envoyé* → *Accepté* ou *Refusé* ; un devis peut aussi être *Annulé*. Passer un devis en accepté ou refusé demande la permission de validation.
+
+Filtres de la liste : **Brouillons**, **Envoyés**, **Acceptés**, **Refusés et annulés**.
+
+## Créer un devis
+
+**Nouveau devis** (ou depuis une fiche client, un projet, une visite de chantier). Choisissez le client, le projet et éventuellement un modèle.
+
+Le devis est organisé en **sections**, chacune contenant des **lignes** (désignation, référence, quantité, unité, prix).
+
+- **Ajouter la section**, **Insérer un modèle** (section ou système prêt à l'emploi).
+- Lignes liées aux **articles du stock** : photo, prix et coût repris. **Lier aux articles du stock** rattache automatiquement les lignes sans article à l'article de même référence ou désignation.
+- **Tout réduire / Tout agrandir** : chaque section en carte résumé.
+- **Enregistrer la section comme modèle** pour la réutiliser.
+- **Changer le client** (ou seulement son nom sur le devis).
+
+Les totaux (HT, taxes, total) sont recalculés à chaque modification. Les prix d'achat et marges ne sont visibles qu'avec la permission correspondante.
+
+## PDF et envoi
+
+- **PDF** : devis mis en page, avec signature et cachet de l'entreprise. Options : sans le tableau des totaux, devis neutre, feuille de suivi « Déposé / Payé » (jamais jointe aux e-mails).
+- **Quantitatif** : matériel et quantités, sans prix ni forfaits.
+- **Envoyer** : e-mail au client ; l'historique est dans l'onglet **Envois**.
+- **Joindre la copie signée** par le client.
+
+## Après l'acceptation
+
+- **Facturer** : crée une facture depuis le devis (onglet **Factures**).
+- **Acomptes** : demandes et paiements d'acompte.
+- **Bordereaux** : bons de livraison du matériel.
+- **Dépenses** liées au devis.
+- **Commander** : crée un achat avec les articles du devis.
+- **Vers le chantier** : crée les appareils du chantier du projet.
+- **Proposition technique** : texte de présentation joint au devis.
+
+**Dupliquer** crée une copie en brouillon.
+
+## Devis groupés
+
+Depuis une fiche client, **Nouveau devis groupé** réunit plusieurs devis du client dans un seul document récapitulatif.
+
+## Modèles de devis
+
+Menu **Ventes › Modèles de devis** : sections et **systèmes** prêts à insérer dans un devis.
+
+- **Nouveau modèle**, **Nouveau système**.
+- Le tableau d'un modèle est en lecture ; **Ajouter une ligne** ou le crayon ouvrent une fenêtre pour saisir la ligne ou la lier à un article du stock (désignation, catégorie, unité, coût repris).
+- **Trier par catégorie**, **Mettre à jour coûts et coef. depuis le stock**.

@@ -56,7 +56,7 @@ function toggleSidebar(): void {
   localStorage.setItem(SIDEBAR_KEY, sidebarCollapsed.value ? '1' : '0')
 }
 
-const nodes = computed(() => menuTree(visibleMenu(auth.canAny)))
+const nodes = computed(() => menuTree(visibleMenu(auth.canAny, auth.isAdmin)))
 const initials = computed(() =>
   auth.user ? `${auth.user.firstname[0] ?? ''}${auth.user.lastname[0] ?? ''}`.toUpperCase() : '',
 )

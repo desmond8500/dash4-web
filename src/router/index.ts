@@ -400,6 +400,12 @@ export const router = createRouter({
           meta: { title: 'CV' },
         },
         {
+          path: 'documentation',
+          name: 'documentation',
+          component: () => import('@/views/DocumentationView.vue'),
+          meta: { title: 'Documentation', adminOnly: true },
+        },
+        {
           path: 'acces-refuse',
           name: 'forbidden',
           component: () => import('@/views/ForbiddenView.vue'),
@@ -424,6 +430,7 @@ router.beforeEach(async (to) => {
     isAuthenticated: auth.isAuthenticated,
     isTechnician: auth.isTechnician,
     canAny: auth.canAny,
+    isAdmin: auth.isAdmin,
   })
 })
 
