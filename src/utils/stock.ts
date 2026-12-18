@@ -1,4 +1,4 @@
-import type { Article, Purchase, PurchaseLine, PurchaseStatus } from '@dash4/shared'
+import type { Article, Purchase, PurchaseLine, PurchasePaymentStatus, PurchaseStatus } from '@dash4/shared'
 import type { Severity } from './clientRequests'
 
 /** Quantité lisible : 2,5 · 10. */
@@ -20,6 +20,7 @@ export function stockState(article: Pick<Article, 'quantity' | 'min_quantity' | 
 
 export function purchaseStatusSeverity(status: PurchaseStatus): Severity {
   switch (status) {
+    case 'price_request':
     case 'ordered':
       return 'info'
     case 'partially_received':
@@ -78,4 +79,16 @@ export function suggestedOrderQuantity(article: Pick<Article, 'quantity' | 'min_
   const min = article.min_quantity ?? 0
   if (min <= 0 || article.quantity > min) return 1
   return Math.max(1, Math.ceil(min * 2 - Math.max(0, article.quantity)))
+}
+
+/** Couleur du statut de paiement au fournisseur : non payé, payé en partie, payé. */
+export function paymentStatusSeverity(status: PurchasePaymentStatus | undefined): Severity {
+  if (status === 'paid') return 'success'
+  if (status === 'partial') return 'warn'
+  return 'danger'
+}
+
+/** Le paiement compte une fois l'achat commandé (pas en brouillon, demande de prix ni annulé). */
+export function isPayable(status: PurchaseStatus): boolean {
+  return status === 'ordered' || status === 'partially_received' || status === 'received'
 }

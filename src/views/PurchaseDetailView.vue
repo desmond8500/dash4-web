@@ -21,17 +21,18 @@ import Message from 'primevue/message'
 import ProgressSpinner from 'primevue/progressspinner'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
-import { ApiError, formatMoney } from '@dash4/shared'
-import type { Article, Purchase, PurchaseLine, PurchaseLinePayload } from '@dash4/shared'
+import { ApiError, formatMoney, PAYMENT_METHODS } from '@dash4/shared'
+import type { Article, PaymentMethod, Purchase, PurchaseEmailDocument, PurchaseLine, PurchaseLinePayload } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import AttachmentsPanel from '@/components/AttachmentsPanel.vue'
 import CommentsPanel from '@/components/CommentsPanel.vue'
 import ArticlePicker from '@/components/stock/ArticlePicker.vue'
 import PurchaseMergeDialog from '@/components/stock/PurchaseMergeDialog.vue'
+import PurchaseEmailDialog from '@/components/stock/PurchaseEmailDialog.vue'
 import { formatDate, fromApiDate, toApiDate } from '@/utils/projects'
 import { formatDateTime } from '@/utils/clientRequests'
-import { formatQty, purchaseStatusSeverity, receivedProgress, receptionDraft, receptionPayload } from '@/utils/stock'
+import { formatQty, isPayable, paymentStatusSeverity, purchaseStatusSeverity, receivedProgress, receptionDraft, receptionPayload } from '@/utils/stock'
 
 const props = defineProps<{ id: string }>()
 const auth = useAuthStore()
@@ -45,9 +46,10 @@ const loading = ref(true)
 const notFound = ref(false)
 const busy = ref(false)
 const route = useRoute()
-const tab = ref(route.query.onglet === 'commentaires' ? 'comments' : 'receptions')
+const tab = ref(route.query.onglet === 'commentaires' ? 'comments' : route.query.onglet === 'paiements' ? 'payments' : 'receptions')
 const showCosts = computed(() => auth.can('costs.view'))
 const editable = computed(() => !!purchase.value?.can.edit)
+const isPriceRequest = computed(() => purchase.value?.status.value === 'price_request')
 const progress = computed(() => (purchase.value ? receivedProgress(purchase.value) : null))
 const money = (v: number | undefined) => (v === undefined ? '' : formatMoney(v))
 
@@ -175,15 +177,78 @@ function remove(): void {
     },
   })
 }
-async function openPdf(): Promise<void> {
+async function openPdf(document: PurchaseEmailDocument = 'purchase_order'): Promise<void> {
   busy.value = true
   try {
-    openFile(await api.purchases.pdf(id()))
+    openFile(await api.purchases.pdf(id(), document))
   } catch (e) {
     toast.add({ severity: 'error', summary: 'PDF impossible', detail: (e as Error).message, life: 5000 })
   } finally {
     busy.value = false
   }
+}
+
+// Demande de prix : le brouillon reçoit un numéro DP-…, son PDF sans prix part chez le fournisseur
+function requestPrices(): void {
+  confirm.require({
+    header: 'Demander les prix',
+    message: `${purchase.value?.number} devient une demande de prix : vous l'envoyez au fournisseur (PDF sans prix), puis vous saisissez les prix reçus et passez la commande.`,
+    acceptProps: { label: 'Demander les prix', icon: 'pi pi-question-circle' },
+    rejectProps: { label: 'Annuler', severity: 'secondary', text: true },
+    accept: async () => {
+      if (await run(() => api.purchases.priceRequest(id()), 'Demande de prix impossible')) openEmail('price_request')
+    },
+  })
+}
+
+// E-mail au fournisseur
+const emailOpen = ref(false)
+const emailDocument = ref<PurchaseEmailDocument>('purchase_order')
+function openEmail(document: PurchaseEmailDocument): void {
+  emailDocument.value = document
+  emailOpen.value = true
+}
+function onSent(p: Purchase): void {
+  setPurchase(p)
+  emailOpen.value = false
+  tab.value = 'emails'
+  toast.add({ severity: 'success', summary: 'E-mail envoyé', detail: p.provider?.name, life: 3000 })
+}
+
+// Paiements au fournisseur
+const payment = reactive({ amount: 0, date: new Date() as Date | null, method: 'bank_transfer' as PaymentMethod, reference: '' })
+watch(
+  () => purchase.value?.remaining_amount,
+  (remaining) => (payment.amount = remaining ?? 0),
+  { immediate: true },
+)
+const canAddPayment = computed(() => !!purchase.value?.can.pay && (purchase.value.remaining_amount ?? 0) > 0)
+function addPayment(): void {
+  if (!payment.amount) return
+  void run(
+    () =>
+      api.purchases.addPayment(id(), {
+        amount: payment.amount,
+        paid_at: toApiDate(payment.date) ?? undefined,
+        method: payment.method,
+        reference: payment.reference.trim() || null,
+      }),
+    'Paiement refusé',
+  ).then((ok) => {
+    if (ok) {
+      payment.reference = ''
+      toast.add({ severity: 'success', summary: 'Paiement enregistré', detail: purchase.value?.payment_status?.label, life: 3000 })
+    }
+  })
+}
+function removePayment(paymentId: number): void {
+  confirm.require({
+    header: 'Retirer le paiement',
+    message: 'Retirer ce paiement ? Le reste à payer et le bilan seront recalculés.',
+    acceptProps: { label: 'Retirer', severity: 'danger' },
+    rejectProps: { label: 'Annuler', severity: 'secondary', text: true },
+    accept: () => run(() => api.purchases.removePayment(paymentId), 'Suppression impossible'),
+  })
 }
 
 // Réception
@@ -226,6 +291,8 @@ async function receive(): Promise<void> {
         <div class="title">
           <h1>{{ purchase.number }}</h1>
           <Tag :value="purchase.status.label" :severity="purchaseStatusSeverity(purchase.status.value)" />
+          <Tag v-if="purchase.price_request_number" :value="purchase.price_request_number" severity="secondary" icon="pi pi-question-circle" title="Demande de prix" />
+          <Tag v-if="purchase.payment_status && isPayable(purchase.status.value)" :value="purchase.payment_status.label" :severity="paymentStatusSeverity(purchase.payment_status.value)" icon="pi pi-wallet" />
           <Tag v-if="purchase.is_late" value="En retard" severity="danger" icon="pi pi-clock" />
           <span class="muted">
             <RouterLink v-if="purchase.provider" :to="{ name: 'provider', params: { id: purchase.provider.id } }">{{ purchase.provider.name }}</RouterLink>
@@ -243,11 +310,23 @@ async function receive(): Promise<void> {
             :title="`${siblings} autre${siblings > 1 ? 's' : ''} brouillon${siblings > 1 ? 's' : ''} chez ${purchase.provider?.name ?? 'ce fournisseur'}`"
             @click="mergeOpen = true"
           />
+          <Button v-if="purchase.can.price_request" label="Demander les prix" icon="pi pi-question-circle" severity="secondary" :disabled="busy || !purchase.lines?.length" @click="requestPrices" />
           <Button v-if="editable && purchase.can.order" label="Commander" icon="pi pi-send" :disabled="busy || !purchase.lines?.length" @click="openOrder" />
           <Button v-if="purchase.can.receive" label="Réceptionner" icon="pi pi-download" severity="success" @click="openReceive" />
-          <Button v-if="showCosts" label="Bon de commande" icon="pi pi-file-pdf" severity="secondary" :loading="busy" @click="openPdf" />
+          <Button v-if="purchase.price_request_number" label="Demande de prix" icon="pi pi-file-pdf" severity="secondary" :loading="busy" @click="openPdf('price_request')" />
+          <Button v-if="isPriceRequest && purchase.can.order" label="Envoyer" icon="pi pi-envelope" severity="secondary" outlined title="Envoyer la demande de prix au fournisseur" @click="openEmail('price_request')" />
+          <Button v-if="showCosts" label="Bon de commande" icon="pi pi-file-pdf" severity="secondary" :loading="busy" @click="openPdf()" />
           <Button
-            v-if="purchase.can.order && ['draft', 'ordered'].includes(purchase.status.value)"
+            v-if="showCosts && purchase.can.order && isPayable(purchase.status.value)"
+            label="Envoyer"
+            icon="pi pi-envelope"
+            severity="secondary"
+            outlined
+            title="Envoyer le bon de commande au fournisseur"
+            @click="openEmail('purchase_order')"
+          />
+          <Button
+            v-if="purchase.can.order && ['draft', 'price_request', 'ordered'].includes(purchase.status.value)"
             label="Annuler"
             icon="pi pi-ban"
             severity="secondary"
@@ -262,6 +341,9 @@ async function receive(): Promise<void> {
       <Message v-if="editable && !purchase.can.order" severity="info" :closable="false">
         Brouillon : ajoutez les lignes et les quantités ; le comptable complète les prix et passe la commande.
       </Message>
+      <Message v-if="isPriceRequest && purchase.can.order" severity="info" :closable="false">
+        Demande de prix {{ purchase.price_request_number }} : envoyez-la au fournisseur, saisissez les prix reçus dans les lignes, puis passez la commande.
+      </Message>
 
       <div class="layout">
         <div class="main">
@@ -274,6 +356,7 @@ async function receive(): Promise<void> {
                 </div>
               </div>
 
+              <div class="lines-scroll">
               <table class="list lines">
                 <thead>
                   <tr>
@@ -312,6 +395,7 @@ async function receive(): Promise<void> {
                   <tr v-if="!purchase.lines?.length"><td colspan="6" class="muted">Aucune ligne.</td></tr>
                 </tbody>
               </table>
+              </div>
 
               <div v-if="editable" class="new-lines">
                 <div class="row">
@@ -331,6 +415,8 @@ async function receive(): Promise<void> {
           <Tabs v-model:value="tab">
             <TabList>
               <Tab value="receptions">Réceptions <span v-if="purchase.receptions?.length" class="count">{{ purchase.receptions.length }}</span></Tab>
+              <Tab v-if="showCosts" value="payments">Paiements <span v-if="purchase.payments?.length" class="count">{{ purchase.payments.length }}</span></Tab>
+              <Tab value="emails">Envois <span v-if="purchase.emails?.length" class="count">{{ purchase.emails.length }}</span></Tab>
               <Tab value="documents">Documents (facture fournisseur)</Tab>
               <Tab value="comments">Commentaires <span v-if="commentsCount" class="count">{{ commentsCount }}</span></Tab>
               <Tab value="notes">Notes</Tab>
@@ -349,6 +435,46 @@ async function receive(): Promise<void> {
                 </div>
                 <p v-else class="muted">Rien de reçu pour le moment.</p>
               </TabPanel>
+              <TabPanel v-if="showCosts" value="payments">
+                <div class="panel">
+                  <table v-if="purchase.payments?.length" class="list">
+                    <thead><tr><th>Date</th><th>Mode</th><th>Référence</th><th class="num">Montant</th><th>Par</th><th v-if="purchase.can.pay" /></tr></thead>
+                    <tbody>
+                      <tr v-for="p in purchase.payments" :key="p.id">
+                        <td>{{ formatDate(p.paid_at) }}</td>
+                        <td>{{ p.method.label }}</td>
+                        <td>{{ p.reference ?? '' }}<div v-if="p.note" class="muted small">{{ p.note }}</div></td>
+                        <td class="num">{{ money(p.amount) }}</td>
+                        <td>{{ p.creator?.full_name ?? '—' }}</td>
+                        <td v-if="purchase.can.pay">
+                          <Button icon="pi pi-trash" size="small" text rounded severity="danger" aria-label="Retirer" @click="removePayment(p.id)" />
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <p v-else-if="!isPayable(purchase.status.value)" class="muted">Les paiements s'enregistrent une fois l'achat commandé.</p>
+                  <p v-else class="muted">Aucun paiement au fournisseur.</p>
+
+                  <form v-if="canAddPayment" class="pay-form" @submit.prevent="addPayment">
+                    <InputNumber v-model="payment.amount" :min="1" :max="purchase.remaining_amount" suffix=" F CFA" />
+                    <DatePicker v-model="payment.date" date-format="dd/mm/yy" :max-date="new Date()" />
+                    <Select v-model="payment.method" :options="PAYMENT_METHODS" option-label="label" option-value="value" />
+                    <InputText v-model="payment.reference" placeholder="Référence (n° de chèque, de transaction…)" />
+                    <Button type="submit" label="Enregistrer le paiement" icon="pi pi-plus" size="small" :disabled="busy || !payment.amount" />
+                  </form>
+                </div>
+              </TabPanel>
+              <TabPanel value="emails">
+                <div v-if="purchase.emails?.length" class="receptions">
+                  <div v-for="m in purchase.emails" :key="m.id" class="reception">
+                    <strong>{{ m.subject }}</strong>
+                    <span class="muted"> · {{ formatDateTime(m.sent_at) }} · {{ m.sender?.full_name ?? '—' }}</span>
+                    <div class="muted small">À : {{ m.to.join(', ') }}<template v-if="m.cc.length"> · Cc : {{ m.cc.join(', ') }}</template></div>
+                    <div v-if="m.attachments.length" class="muted small"><i class="pi pi-paperclip" /> {{ m.attachments.join(', ') }}</div>
+                  </div>
+                </div>
+                <p v-else class="muted">Aucun e-mail envoyé au fournisseur.</p>
+              </TabPanel>
               <TabPanel value="comments"><CommentsPanel type="purchases" :id="purchase.id" @changed="commentsCount = $event" /></TabPanel>
               <TabPanel v-for="kind in (['documents', 'notes'] as const)" :key="kind" :value="kind">
                 <AttachmentsPanel :kind="kind" type="purchases" :id="purchase.id" :can-add="purchase.can.update || purchase.can.receive" :can-manage="purchase.can.order" />
@@ -365,6 +491,10 @@ async function receive(): Promise<void> {
                 <tr><td>Total hors taxes</td><td>{{ money(purchase.subtotal) }}</td></tr>
                 <tr v-if="purchase.tax_mode.value === 'vat'"><td>TVA ({{ purchase.vat_rate }} %)</td><td>{{ money(purchase.tax_amount) }}</td></tr>
                 <tr class="grand"><td>{{ purchase.tax_mode.value === 'vat' ? 'Total TTC' : 'Total' }}</td><td>{{ money(purchase.total) }}</td></tr>
+                <template v-if="isPayable(purchase.status.value)">
+                  <tr><td>Payé</td><td>{{ money(purchase.paid_amount) }}</td></tr>
+                  <tr class="remaining"><td>Reste à payer</td><td>{{ money(purchase.remaining_amount) }}</td></tr>
+                </template>
               </table>
             </template>
           </Card>
@@ -372,7 +502,8 @@ async function receive(): Promise<void> {
             <template #title>Suivi</template>
             <template #content>
               <div class="settings">
-                <p v-if="progress && purchase.status.value !== 'draft'" class="small">Reçu : {{ formatQty(progress.received) }} sur {{ formatQty(progress.ordered) }}</p>
+                <p v-if="purchase.price_requested_at" class="muted small">Prix demandés le {{ formatDate(purchase.price_requested_at) }}</p>
+                <p v-if="progress && !['draft', 'price_request'].includes(purchase.status.value)" class="small">Reçu : {{ formatQty(progress.received) }} sur {{ formatQty(progress.ordered) }}</p>
                 <p v-if="purchase.ordered_at" class="muted small">Commandé le {{ formatDate(purchase.ordered_at) }}</p>
                 <div class="form-field">
                   <label for="pu-expected">Livraison prévue le</label>
@@ -396,7 +527,7 @@ async function receive(): Promise<void> {
         <div class="form-grid">
           <div class="form-field form-field--full"><label for="o-date">Commandé le</label><DatePicker id="o-date" v-model="orderForm.ordered" date-format="dd/mm/yy" /></div>
           <div class="form-field form-field--full"><label for="o-exp">Livraison prévue le</label><DatePicker id="o-exp" v-model="orderForm.expected" date-format="dd/mm/yy" show-button-bar /></div>
-          <p class="form-field--full muted small">Les lignes ne se modifient plus ensuite. Envoyez le bon de commande (PDF) au fournisseur.</p>
+          <p class="form-field--full muted small">Les lignes ne se modifient plus ensuite. Envoyez ensuite le bon de commande au fournisseur (bouton « Envoyer »).</p>
         </div>
         <template #footer>
           <Button label="Annuler" severity="secondary" text @click="orderOpen = false" />
@@ -430,6 +561,7 @@ async function receive(): Promise<void> {
         </template>
       </Dialog>
       <PurchaseMergeDialog v-model:visible="mergeOpen" :purchase="purchase" @merged="onMerged" />
+      <PurchaseEmailDialog v-model:visible="emailOpen" :purchase="purchase" :document="emailDocument" @sent="onSent" />
     </template>
   </div>
 </template>
@@ -482,8 +614,32 @@ async function receive(): Promise<void> {
   min-width: 0;
 }
 
-.lines {
+/* Petite fenêtre : le tableau des lignes défile dans la carte au lieu d'en déborder */
+.lines-scroll {
   margin-top: 1rem;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.lines {
+  min-width: 34rem;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.pay-form {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.totals .remaining td {
+  font-weight: 600;
 }
 
 .lines .qty {

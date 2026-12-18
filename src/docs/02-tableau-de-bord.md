@@ -11,7 +11,7 @@ Selon votre profil :
 - **Demandes clients** : nombre à traiter et rappels du jour, bouton *Nouvelle demande*.
 - **Mes tâches** : tâches ouvertes, en retard.
 - **Devis**, **Factures impayées**, **Encaissements (ce mois)**.
-- **Achats** à réceptionner, **Stock bas** (articles sous le seuil).
+- **Achats** à réceptionner (avec les brouillons, les demandes de prix et le reste à payer aux fournisseurs), **Stock bas** (articles sous le seuil).
 - **Dépenses** à valider, **Contrats**, **Chantiers** en cours.
 - **Espace technicien** : demandes d'accès à décider.
 - **Activité de l'équipe**.

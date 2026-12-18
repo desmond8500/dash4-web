@@ -430,7 +430,11 @@ const quickActions = computed(() =>
           :value="w.purchases.awaiting"
           label="à réceptionner"
           :to="{ name: 'purchases' }"
-          :details="[{ value: w.purchases.drafts, label: 'brouillons', tone: 'muted' }]"
+          :details="[
+            { value: w.purchases.drafts, label: 'brouillons', tone: 'muted' },
+            ...(w.purchases.price_requests ? [{ value: w.purchases.price_requests, label: 'demandes de prix', tone: 'muted' as const }] : []),
+            ...(w.purchases.to_pay ? [{ value: money(w.purchases.to_pay), label: 'à payer', tone: 'warn' as const }] : []),
+          ]"
         />
 
         <KpiCard

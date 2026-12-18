@@ -18,8 +18,8 @@ Les techniciens saisissent leurs dépenses depuis le mobile.
 
 ## Comptabilité
 
-Bilan par période et par projet : **Entrées**, **Sorties**, **Solde de la période**. Les factures encaissées, dépenses et achats reçus y figurent automatiquement ; **Nouvelle transaction** ajoute une opération manuelle.
+Bilan par période et par projet : **Entrées**, **Sorties**, **Solde de la période**. Les factures encaissées, dépenses et paiements aux fournisseurs (achats) y figurent automatiquement ; **Nouvelle transaction** ajoute une opération manuelle.
 
 ## Exports
 
-Factures, paiements, dépenses et écritures au format **CSV** ou **FEC**, par période. Réservé aux comptes qui exportent et voient les prix.
+Factures, paiements reçus, paiements fournisseurs, dépenses, achats et écritures au format **CSV** ou **FEC**, par période. Réservé aux comptes qui exportent et voient les prix.

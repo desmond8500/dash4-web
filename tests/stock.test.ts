@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { visibleMenu } from '../src/menu'
-import { formatQty, purchaseStatusSeverity, receivedProgress, receptionDraft, receptionPayload, signedQty, stockState } from '../src/utils/stock'
+import { formatQty, isPayable, paymentStatusSeverity, purchaseStatusSeverity, receivedProgress, receptionDraft, receptionPayload, signedQty, stockState } from '../src/utils/stock'
 
 describe('stock et achats', () => {
   it('affiche les quantités et les mouvements signés', () => {
@@ -14,6 +14,7 @@ describe('stock et achats', () => {
     expect(stockState({ quantity: 2, min_quantity: 3, is_low: true }).severity).toBe('warn')
     expect(stockState({ quantity: 9, min_quantity: null, is_low: false }).label).toBe('En stock')
     expect(purchaseStatusSeverity('partially_received')).toBe('warn')
+    expect(purchaseStatusSeverity('price_request')).toBe('info')
   })
 
   it('propose le reste à recevoir et n\'envoie que les quantités positives', () => {
@@ -32,6 +33,18 @@ describe('stock et achats', () => {
     expect(labels(['stock.view'])).toContain('Articles')
     expect(labels(['stock.view'])).not.toContain('Achats')
     expect(labels(['purchases.view.own'])).toContain('Achats')
+  })
+})
+
+describe('paiements fournisseurs', () => {
+  it('colore le statut de paiement et ne compte qu\'un achat commandé', () => {
+    expect(paymentStatusSeverity('unpaid')).toBe('danger')
+    expect(paymentStatusSeverity('partial')).toBe('warn')
+    expect(paymentStatusSeverity('paid')).toBe('success')
+    expect(isPayable('draft')).toBe(false)
+    expect(isPayable('price_request')).toBe(false)
+    expect(isPayable('received')).toBe(true)
+    expect(isPayable('cancelled')).toBe(false)
   })
 })
 

@@ -18,20 +18,35 @@ import { useAuthStore } from '@/stores/auth'
 import PurchaseCreateDialog from '@/components/stock/PurchaseCreateDialog.vue'
 import { formatDate } from '@/utils/projects'
 import Message from 'primevue/message'
-import { mergeableDrafts, purchaseStatusSeverity } from '@/utils/stock'
+import { isPayable, mergeableDrafts, paymentStatusSeverity, purchaseStatusSeverity } from '@/utils/stock'
 
 const auth = useAuthStore()
 const toast = useToast()
 const router = useRouter()
 
-type Scope = 'open' | 'draft' | 'received' | 'all'
-const FILTER: Record<Scope, PurchaseFilters> = { open: { open: true }, draft: { status: 'draft' }, received: { status: 'received' }, all: {} }
+type Scope = 'open' | 'draft' | 'price_request' | 'unpaid' | 'received' | 'all'
+const FILTER: Record<Scope, PurchaseFilters> = {
+  open: { open: true },
+  draft: { status: 'draft' },
+  price_request: { status: 'price_request' },
+  unpaid: { unpaid: true },
+  received: { status: 'received' },
+  all: {},
+}
 const purchases = ref<Purchase[]>([])
 const total = ref(0)
 const loading = ref(false)
 const createOpen = ref(false)
 const filters = reactive({ scope: 'open' as Scope, search: '', page: 1, per_page: 25 })
 const showCosts = auth.can('costs.view')
+const scopes = [
+  { v: 'open', l: 'À recevoir' },
+  { v: 'draft', l: 'Brouillons' },
+  { v: 'price_request', l: 'Demandes de prix' },
+  ...(showCosts ? [{ v: 'unpaid', l: 'À payer' }] : []),
+  { v: 'received', l: 'Reçus' },
+  { v: 'all', l: 'Tous' },
+]
 
 async function load(): Promise<void> {
   loading.value = true
@@ -78,7 +93,7 @@ onMounted(load)
 
 <template>
   <div class="page">
-    <PageHero title="Achats" subtitle="Bons de commande, réceptions et factures des fournisseurs." icon="pi pi-shopping-cart">
+    <PageHero title="Achats" subtitle="Demandes de prix, bons de commande, réceptions et paiements des fournisseurs." icon="pi pi-shopping-cart">
       <template #actions>
         <Button v-if="auth.can('purchases.create')" label="Nouvel achat" icon="pi pi-plus" @click="createOpen = true" />
       </template>
@@ -86,7 +101,7 @@ onMounted(load)
     <div class="filters">
       <SelectButton
         v-model="filters.scope"
-        :options="[{ v: 'open', l: 'À recevoir' }, { v: 'draft', l: 'Brouillons' }, { v: 'received', l: 'Reçus' }, { v: 'all', l: 'Tous' }]"
+        :options="scopes"
         option-label="l"
         option-value="v"
         :allow-empty="false"
@@ -119,7 +134,12 @@ onMounted(load)
       @page="onPage"
     >
       <template #empty>Aucun achat.</template>
-      <Column header="Numéro" style="width: 10rem"><template #body="{ data }"><strong>{{ data.number }}</strong></template></Column>
+      <Column header="Numéro" style="width: 10rem">
+        <template #body="{ data }">
+          <strong>{{ data.number }}</strong>
+          <div v-if="data.price_request_number" class="muted small">{{ data.price_request_number }}</div>
+        </template>
+      </Column>
       <Column header="Fournisseur">
         <template #body="{ data }">
           <div class="title">
@@ -139,6 +159,14 @@ onMounted(load)
       </Column>
       <Column v-if="showCosts" header="Total" class="num" style="width: 9rem">
         <template #body="{ data }">{{ data.total !== undefined ? formatMoney(data.total) : '' }}</template>
+      </Column>
+      <Column v-if="showCosts" header="Paiement" style="width: 10rem">
+        <template #body="{ data }">
+          <template v-if="data.payment_status && isPayable(data.status.value)">
+            <Tag :value="data.payment_status.label" :severity="paymentStatusSeverity(data.payment_status.value)" />
+            <div v-if="data.payment_status.value === 'partial'" class="muted small">Reste {{ formatMoney(data.remaining_amount ?? 0) }}</div>
+          </template>
+        </template>
       </Column>
     </DataTable>
 
@@ -173,6 +201,10 @@ onMounted(load)
 .title {
   display: flex;
   flex-direction: column;
+}
+
+.small {
+  font-size: 0.8rem;
 }
 
 .late {
