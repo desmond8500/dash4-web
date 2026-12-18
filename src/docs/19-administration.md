@@ -23,7 +23,7 @@ Onglets (chacun selon sa permission) :
 - **Identité** : nom, adresse, logo, identifiants légaux ;
 - **Banque** : comptes bancaires affichés sur les devis et factures ;
 - **Signature et cachet** : images apposées sur les PDF ;
-- **TVA, devise et numérotation** des documents.
+- **TVA, devise et numérotation** des documents (devis, factures, avoirs, bons de livraison, bons de commande, demandes de prix).
 
 ## Stagiaires
 
