@@ -5,10 +5,13 @@ import Button from 'primevue/button'
 import Slider from 'primevue/slider'
 import ToggleSwitch from 'primevue/toggleswitch'
 import {
+  BORDER_COLORS,
   FULL_CROP,
   adjustmentFilter,
+  clampBorder,
   clampCrop,
   cropPixels,
+  drawBorder,
   fitSize,
   rectFromPoints,
   rotatedSize,
@@ -19,7 +22,8 @@ import {
 
 /**
  * Éditeur d'image : recadrer (à la souris, carré, ou automatiquement autour du produit), pivoter,
- * retourner, régler luminosité et contraste, mettre un fond blanc. Une autre image peut être choisie,
+ * retourner, régler luminosité et contraste, mettre un fond blanc, ajouter un contour (épaisseur en px de
+ * l'image finale, tracé à l'intérieur des bords). Une autre image peut être choisie,
  * collée (Ctrl+V) ou déposée. « Enregistrer » renvoie le résultat en WebP (JPEG si le navigateur ne
  * sait pas écrire le WebP), 1600 px au plus et moins de 4 Mo.
  */
@@ -43,6 +47,9 @@ const brightness = ref(100)
 const contrast = ref(100)
 const whiteBackground = ref(false)
 const crop = ref<CropRect>({ ...FULL_CROP })
+const borderWidth = ref(0)
+const borderColor = ref<string>(BORDER_COLORS[0])
+const stageWidth = ref(0)
 const canvas = ref<HTMLCanvasElement | null>(null)
 const stage = ref<HTMLDivElement | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -51,14 +58,22 @@ let objectUrl = ''
 
 const size = computed(() => (image.value ? rotatedSize(image.value.naturalWidth, image.value.naturalHeight, turns.value) : { width: 0, height: 0 }))
 const isCropped = computed(() => crop.value.x > 0.001 || crop.value.y > 0.001 || crop.value.w < 0.999 || crop.value.h < 0.999)
-const outputLabel = computed(() => {
-  if (!image.value) return ''
+const outputSize = computed(() => {
+  if (!image.value) return { width: 0, height: 0 }
   const px = cropPixels(crop.value, size.value.width, size.value.height)
-  const out = fitSize(px.sw, px.sh, MAX_SIDE)
-  return `${out.width} × ${out.height} px`
+  return fitSize(px.sw, px.sh, MAX_SIDE)
+})
+const outputLabel = computed(() => (image.value ? `${outputSize.value.width} × ${outputSize.value.height} px` : ''))
+/** Aperçu du contour : même place que le cadre, épaisseur ramenée à l'échelle de l'affichage. */
+const borderStyle = computed(() => {
+  const out = outputSize.value
+  const t = clampBorder(borderWidth.value, out.width, out.height)
+  if (!t || !out.width) return null
+  const ratio = (crop.value.w * stageWidth.value) / out.width
+  return { ...cropStyle.value, borderWidth: `${Math.max(1, t * ratio)}px`, borderColor: borderColor.value }
 })
 const changed = computed(
-  () => turns.value % 4 !== 0 || flipX.value || flipY.value || brightness.value !== 100 || contrast.value !== 100 || whiteBackground.value || isCropped.value,
+  () => turns.value % 4 !== 0 || flipX.value || flipY.value || brightness.value !== 100 || contrast.value !== 100 || whiteBackground.value || isCropped.value || borderWidth.value > 0,
 )
 
 // --- Chargement --------------------------------------------------------------------------------
@@ -70,6 +85,7 @@ function resetAdjustments(): void {
   contrast.value = 100
   whiteBackground.value = false
   crop.value = { ...FULL_CROP }
+  borderWidth.value = 0
 }
 
 function load(blob: Blob | null): void {
@@ -106,7 +122,19 @@ watch(visible, (open) => {
   if (open) window.addEventListener('paste', onPaste)
   else window.removeEventListener('paste', onPaste)
 }, { immediate: true })
+// Largeur affichée de l'image, pour mettre l'aperçu du contour à l'échelle
+const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver((entries) => {
+  stageWidth.value = entries[0]?.contentRect.width ?? 0
+})
+watch(stage, (el, old) => {
+  if (old) resizeObserver?.unobserve(old)
+  if (el) {
+    stageWidth.value = el.getBoundingClientRect().width
+    resizeObserver?.observe(el)
+  }
+})
 onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
   window.removeEventListener('paste', onPaste)
   if (objectUrl) URL.revokeObjectURL(objectUrl)
 })
@@ -228,6 +256,12 @@ const cropStyle = computed(() => ({
   height: `${crop.value.h * 100}%`,
 }))
 
+/** Choisir une couleur met un contour fin s'il n'y en avait pas encore. */
+function pickBorderColor(color: string): void {
+  borderColor.value = color
+  if (!borderWidth.value) borderWidth.value = 4
+}
+
 // --- Enregistrement ----------------------------------------------------------------------------
 function toBlob(c: HTMLCanvasElement, type: string, quality: number): Promise<Blob | null> {
   return new Promise((resolve) => c.toBlob((b) => resolve(b), type, quality))
@@ -251,6 +285,7 @@ async function save(): Promise<void> {
     if (!ctx) return
     ctx.imageSmoothingQuality = 'high'
     ctx.drawImage(full, px.sx, px.sy, px.sw, px.sh, 0, 0, out.width, out.height)
+    drawBorder(ctx, out.width, out.height, borderWidth.value, borderColor.value)
 
     let blob: Blob | null = null
     for (const quality of [0.9, 0.8, 0.65]) {
@@ -287,6 +322,7 @@ async function save(): Promise<void> {
       <div class="workspace">
         <div v-if="image" ref="stage" class="stage" :class="{ cropping: !!drag }" @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp">
           <canvas ref="canvas" class="checker" />
+          <div v-if="borderStyle" class="border-preview" :style="borderStyle" />
           <div v-if="isCropped" class="crop" :style="cropStyle"><span class="crop-size">{{ outputLabel }}</span></div>
         </div>
         <div v-else class="empty">
@@ -327,6 +363,33 @@ async function save(): Promise<void> {
             <Slider :model-value="contrast" :min="50" :max="150" :disabled="!image" @update:model-value="(v) => (contrast = Array.isArray(v) ? v[0]! : v)" />
           </label>
           <label class="switch"><ToggleSwitch v-model="whiteBackground" :disabled="!image" /> Fond blanc (images transparentes)</label>
+        </section>
+        <section>
+          <h4>Contour</h4>
+          <label class="slider">
+            <span>Épaisseur <b>{{ borderWidth ? `${borderWidth} px` : 'aucun' }}</b></span>
+            <Slider :model-value="borderWidth" :min="0" :max="40" :disabled="!image" @update:model-value="(v) => (borderWidth = Array.isArray(v) ? v[0]! : v)" />
+          </label>
+          <div class="colors" role="radiogroup" aria-label="Couleur du contour">
+            <button
+              v-for="c in BORDER_COLORS"
+              :key="c"
+              type="button"
+              role="radio"
+              class="swatch"
+              :class="{ active: borderColor === c }"
+              :style="{ background: c }"
+              :aria-checked="borderColor === c"
+              :aria-label="`Couleur ${c}`"
+              :title="c"
+              :disabled="!image"
+              @click="pickBorderColor(c)"
+            />
+            <label class="swatch custom" :class="{ active: !(BORDER_COLORS as readonly string[]).includes(borderColor) }" title="Autre couleur">
+              <i class="pi pi-palette" />
+              <input type="color" :value="borderColor" :disabled="!image" aria-label="Autre couleur de contour" @input="pickBorderColor(($event.target as HTMLInputElement).value)" />
+            </label>
+          </div>
         </section>
         <section class="other">
           <Button label="Autre image…" icon="pi pi-upload" size="small" text @click="fileInput?.click()" />
@@ -398,6 +461,60 @@ async function save(): Promise<void> {
     linear-gradient(-45deg, transparent 75%, #e5e5e5 75%);
   background-size: 16px 16px;
   background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+/* Aperçu du contour, tracé à l'intérieur de la zone gardée */
+.border-preview {
+  position: absolute;
+  box-sizing: border-box;
+  border-style: solid;
+  pointer-events: none;
+}
+
+.colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.swatch {
+  position: relative;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.swatch.active {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 2px;
+}
+
+.swatch:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 2px;
+}
+
+.swatch:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.swatch.custom {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--p-content-background);
+  color: var(--p-text-muted-color);
+}
+
+.swatch.custom input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
 }
 
 /* Cadre de recadrage : l'extérieur est assombri */

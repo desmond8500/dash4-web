@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adjustmentFilter, clampCrop, cropPixels, fitSize, rectFromPoints, rotatedSize, squareCrop, trimBounds } from '../src/utils/imageEdit'
+import { adjustmentFilter, clampBorder, clampCrop, cropPixels, drawBorder, fitSize, rectFromPoints, rotatedSize, squareCrop, trimBounds } from '../src/utils/imageEdit'
 
 describe("éditeur d'image", () => {
   it('inverse largeur et hauteur sur un quart de tour', () => {
@@ -53,5 +53,30 @@ describe("éditeur d'image", () => {
   it('compose le filtre de luminosité et de contraste', () => {
     expect(adjustmentFilter(100, 100)).toBe('none')
     expect(adjustmentFilter(110, 95)).toBe('brightness(110%) contrast(95%)')
+  })
+})
+
+describe("contour de l'image", () => {
+  it("borne l'épaisseur du contour", () => {
+    expect(clampBorder(0, 800, 600)).toBe(0)
+    expect(clampBorder(-3, 800, 600)).toBe(0)
+    expect(clampBorder(Number.NaN, 800, 600)).toBe(0)
+    expect(clampBorder(12.4, 800, 600)).toBe(12)
+    expect(clampBorder(40, 100, 60)).toBe(15)
+  })
+
+  it('dessine les quatre bandes à l’intérieur des bords', () => {
+    const rects: number[][] = []
+    const ctx = { save() {}, restore() {}, fillStyle: '', fillRect: (...a: number[]) => rects.push(a) } as unknown as CanvasRenderingContext2D
+    drawBorder(ctx, 200, 100, 10, '#000000')
+    expect(rects).toEqual([
+      [0, 0, 200, 10],
+      [0, 90, 200, 10],
+      [0, 10, 10, 80],
+      [190, 10, 10, 80],
+    ])
+    rects.length = 0
+    drawBorder(ctx, 200, 100, 0, '#000000')
+    expect(rects).toEqual([])
   })
 })

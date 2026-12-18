@@ -108,3 +108,25 @@ export function trimBounds(data: Uint8ClampedArray, width: number, height: numbe
 export function adjustmentFilter(brightness: number, contrast: number): string {
   return brightness === 100 && contrast === 100 ? 'none' : `brightness(${brightness}%) contrast(${contrast}%)`
 }
+
+/** Couleurs proposées pour le contour (noir, blanc, gris, vert et or TYTO). */
+export const BORDER_COLORS = ['#000000', '#ffffff', '#9ca3af', '#146a3f', '#c9a227'] as const
+
+/** Épaisseur de contour réellement dessinée : entière, ≥ 0, au plus le quart du plus petit côté. */
+export function clampBorder(thickness: number, width: number, height: number): number {
+  if (!Number.isFinite(thickness) || thickness <= 0) return 0
+  return Math.min(Math.round(thickness), Math.floor(Math.min(width, height) / 4))
+}
+
+/** Trace un contour plein de `thickness` px à l'intérieur des bords de l'image (sa taille ne change pas). */
+export function drawBorder(ctx: CanvasRenderingContext2D, width: number, height: number, thickness: number, color: string): void {
+  const t = clampBorder(thickness, width, height)
+  if (!t) return
+  ctx.save()
+  ctx.fillStyle = color
+  ctx.fillRect(0, 0, width, t)
+  ctx.fillRect(0, height - t, width, t)
+  ctx.fillRect(0, t, t, height - 2 * t)
+  ctx.fillRect(width - t, t, t, height - 2 * t)
+  ctx.restore()
+}

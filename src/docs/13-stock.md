@@ -2,7 +2,7 @@
 
 Menu **Stock et achats**. Articles, quantités, seuils d'alerte et emplacements du magasin.
 
-<!-- mots-clés : article, produit, référence, code-barres, quantité, seuil, rupture, occasion, inventaire, entrée, sortie, emplacement, magasin, marque, fournisseur, icône, dupliquer -->
+<!-- mots-clés : article, produit, référence, code-barres, quantité, seuil, rupture, occasion, inventaire, entrée, sortie, emplacement, magasin, marque, fournisseur, icône, dupliquer, image, photo, recadrer, contour, bordure, cadre -->
 
 ## Articles
 
@@ -13,6 +13,7 @@ Page **Articles** : filtres **Articles actifs**, **Stock bas**, **En rupture**, 
 Fiche article :
 
 - **Image** (avec réglage de la marge autour de la photo), documents et liens (fiches techniques).
+- **Modifier l'image** : recadrer, pivoter, retourner, régler luminosité et contraste, fond blanc, et **contour** : épaisseur (en pixels de l'image enregistrée, de 0 à 40) et couleur (noir, blanc, gris, vert, or ou couleur au choix). Le contour est tracé à l'intérieur des bords de l'image gardée, sans changer sa taille ; l'aperçu le montre à l'échelle.
 - **Dupliquer** : copie tout sauf le code-barres, l'image et la quantité (repart à 0).
 - **Commander** : propose une quantité (retour à deux fois le seuil si le stock est bas) et ajoute la ligne à un achat brouillon du fournisseur, ou crée un nouvel achat.
 - **Ajouter à l'outillage** : l'article devient un outil prêtable.
