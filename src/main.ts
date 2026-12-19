@@ -12,6 +12,7 @@ import { router } from './router'
 import { primeVueFr } from './locale-fr'
 import { applyLightStyle, applyTheme, storedLightStyle, storedTheme } from '@/utils/theme'
 import { Dash4Preset } from '@/theme/preset'
+import { watchResponsiveTables } from '@/utils/responsiveTables'
 
 // Thème mémorisé, avant même la connexion (évite un éclair blanc)
 applyTheme(storedTheme())
@@ -33,3 +34,6 @@ app.use(ToastService)
 app.use(ConfirmationService)
 
 app.mount('#app')
+
+// Tableaux en cartes sur téléphone : intitulé de colonne sur chaque cellule
+watchResponsiveTables()

@@ -314,7 +314,7 @@ watch(uuid, () => {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
 
@@ -357,7 +357,7 @@ watch(uuid, () => {
 
   .workspace,
   .workspace.with-panel {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 60dvh auto;
   }
 }

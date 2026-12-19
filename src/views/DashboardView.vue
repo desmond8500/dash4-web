@@ -612,7 +612,7 @@ const quickActions = computed(() =>
 
 @media (max-width: 720px) {
   .cockpit {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -767,7 +767,7 @@ const quickActions = computed(() =>
 
 @media (max-width: 760px) {
   .hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     padding: 1.25rem;
   }
 

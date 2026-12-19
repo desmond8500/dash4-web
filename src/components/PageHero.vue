@@ -140,7 +140,21 @@ h1 {
   }
 
   h1 {
-    font-size: 1.4rem;
+    font-size: 1.3rem;
+  }
+
+  .hero-title {
+    gap: 0.7rem;
+  }
+
+  .hero-icon {
+    width: 2.2rem;
+    height: 2.2rem;
+  }
+
+  .hero-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
   }
 }
 </style>

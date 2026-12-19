@@ -349,7 +349,7 @@ const canDelete = (s: Scan) => s.status.value !== 'attached' && (auth.can('print
 
 @media (max-width: 900px) {
   .scanbox {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

@@ -720,4 +720,19 @@ dd {
     margin-left: 0;
   }
 }
+
+@media (max-width: 640px) {
+  .ph-media,
+  .ph-main {
+    flex: 1 1 100%;
+  }
+
+  .ph-placeholder {
+    height: 150px;
+  }
+
+  .ph-main h1 {
+    font-size: 1.3rem;
+  }
+}
 </style>

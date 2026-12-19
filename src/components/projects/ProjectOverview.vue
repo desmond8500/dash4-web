@@ -410,7 +410,17 @@ const view = (doc: Document) => openDocuments(photos.value, doc)
 
 @media (max-width: 760px) {
   .overview {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .box {
+    padding: 0.85rem;
+  }
+
+  .indicators {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>

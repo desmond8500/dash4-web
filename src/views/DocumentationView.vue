@@ -110,7 +110,7 @@ watch(() => [route.query.page, route.hash], scrollToHash, { immediate: true })
 }
 @media (max-width: 900px) {
   .docs {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .docs-nav {

@@ -142,7 +142,7 @@ a {
 
 @media (max-width: 640px) {
   .form-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -718,4 +718,271 @@ body.no-scroll {
 
 .masonry > * {
   align-self: start;
+}
+
+/* ===== Téléphone (≤ 640 px) ===== */
+@media (max-width: 640px) {
+  /* Rien ne doit élargir la page : on défile dans les éléments, pas la page */
+  html,
+  body {
+    overflow-x: hidden;
+  }
+
+  /* Filtres en boutons groupés (statuts…) : défilent sur eux-mêmes */
+  .p-selectbutton {
+    display: flex;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .p-selectbutton::-webkit-scrollbar {
+    display: none;
+  }
+
+  .p-selectbutton .p-togglebutton {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  /* Onglets : défilent horizontalement */
+  .p-tablist-content {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .p-tab {
+    white-space: nowrap;
+  }
+
+  /* Fenêtres : pleine largeur, hauteur de l'écran au plus */
+  .p-dialog {
+    width: calc(100vw - 1rem) !important;
+    max-width: calc(100vw - 1rem) !important;
+    max-height: calc(100dvh - 1rem);
+    margin: 0.5rem;
+  }
+
+  .p-dialog-content {
+    padding-inline: 1rem;
+  }
+
+  .p-dialog-footer {
+    flex-wrap: wrap;
+  }
+
+  .p-dialog .p-autocomplete,
+  .p-dialog .p-autocomplete-input {
+    width: 100%;
+  }
+
+  .p-drawer {
+    max-width: 100vw;
+  }
+
+  /* Chiffres clés : deux par ligne */
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  /* Paginateur compact */
+  .p-paginator {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem;
+    padding-inline: 0.25rem;
+  }
+
+  .p-paginator .p-paginator-rpp-dropdown,
+  .p-paginator .p-paginator-current {
+    display: none;
+  }
+
+  /* Tableaux en cartes (classe stack-table posée par utils/responsiveTables.ts) :
+     une ligne = une carte, « intitulé … valeur » ; classe keep-table pour garder les colonnes */
+  .p-datatable-table-container:has(> table.stack-table) {
+    overflow: visible !important;
+  }
+
+  table.stack-table {
+    display: block;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  table.stack-table > thead {
+    display: none;
+  }
+
+  table.stack-table > tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 0.6rem 0;
+  }
+
+  table.stack-table > tbody > tr {
+    display: flex;
+    flex-direction: column;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid var(--p-content-border-color);
+    border-radius: 12px;
+    background: var(--p-content-background);
+  }
+
+  table.stack-table > tbody > tr > td {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    min-width: 0;
+    width: auto !important;
+    padding: 0.3rem 0 !important;
+    border: none !important;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  table.stack-table > tbody > tr > td[data-label]::before {
+    content: attr(data-label);
+    margin-right: auto;
+    padding-right: 0.5rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    text-align: left;
+    color: var(--p-text-muted-color);
+  }
+
+  table.stack-table > tbody > tr > td[data-long] {
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  table.stack-table > tbody > tr > td[data-long]::before {
+    margin-right: 0;
+  }
+
+  /* Cellule de saisie : intitulé au-dessus, champ sur toute la largeur */
+  table.stack-table > tbody > tr > td:has(> .p-inputtext, > .p-inputnumber, > .p-select, > .p-textarea, > .p-datepicker, > .p-multiselect, > textarea, > input:not([type='checkbox'])) {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: left;
+  }
+
+  table.stack-table > tbody > tr > td:has(> .p-inputtext, > .p-inputnumber, > .p-select, > .p-textarea, > .p-datepicker, > .p-multiselect, > textarea, > input:not([type='checkbox']))::before {
+    margin-right: 0;
+  }
+
+  /* Première colonne = titre de la carte (sans intitulé, en entier à gauche) */
+  table.stack-table > tbody > tr > td:first-child {
+    justify-content: flex-start;
+    text-align: left;
+    font-weight: 600;
+    padding-bottom: 0.45rem !important;
+    border-bottom: 1px solid var(--p-content-border-color) !important;
+    margin-bottom: 0.2rem;
+  }
+
+  table.stack-table > tbody > tr > td:first-child::before {
+    display: none;
+  }
+
+  table.stack-table > tbody > tr > td:only-child {
+    border-bottom: none !important;
+    margin-bottom: 0;
+  }
+
+  table.stack-table > tbody > tr > td:empty {
+    display: none;
+  }
+
+  /* Ligne « aucun résultat » : sans cadre de carte */
+  table.stack-table > tbody > tr.p-datatable-empty-message {
+    border: none;
+    background: none;
+  }
+
+  table.stack-table > tbody > tr.p-datatable-empty-message > td {
+    justify-content: center;
+    font-weight: 400;
+  }
+
+  /* Pied (totaux) : lignes « libellé … montant » sous les cartes */
+  table.stack-table > tfoot {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  table.stack-table > tfoot > tr {
+    display: flex;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+
+  table.stack-table > tfoot > tr > td {
+    border: none !important;
+    padding: 0.2rem 0 !important;
+  }
+
+  table.stack-table > tfoot > tr > td:empty {
+    display: none;
+  }
+
+  /* En-têtes de fiche : titre à côté de la photo, boutons et pastilles à la ligne */
+  .page-header {
+    gap: 0.6rem;
+  }
+
+  .page-header h1 {
+    font-size: 1.3rem;
+    overflow-wrap: anywhere;
+  }
+
+  .page .page-header > .grow,
+  .page .page-header > div:has(> h1) {
+    flex: 1 1 12rem !important;
+    min-width: 0;
+  }
+
+  .page-header .actions,
+  .page-header .header-actions,
+  .page-header .buttons,
+  .record-hero .actions,
+  .record-hero .header-actions {
+    flex-wrap: wrap;
+  }
+
+  /* Barres d'outils des listes : recherche pleine largeur, listes déroulantes deux par ligne */
+  .toolbar > .p-inputtext,
+  .toolbar > .p-iconfield,
+  .filters > .p-inputtext,
+  .filters > .p-iconfield {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .toolbar > .p-iconfield .p-inputtext,
+  .filters > .p-iconfield .p-inputtext {
+    width: 100%;
+  }
+
+  .toolbar > .p-select,
+  .toolbar > .p-multiselect,
+  .toolbar > .p-datepicker,
+  .filters > .p-select,
+  .filters > .p-multiselect,
+  .filters > .p-datepicker {
+    flex: 1 1 calc(50% - 0.75rem);
+    width: auto;
+    min-width: 0;
+  }
 }

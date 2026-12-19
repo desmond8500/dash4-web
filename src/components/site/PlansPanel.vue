@@ -241,7 +241,7 @@ function remove(plan: Plan): void {
 
 @media (max-width: 900px) {
   .plans {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

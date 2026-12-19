@@ -248,7 +248,7 @@ async function save(): Promise<void> {
 
 @media (max-width: 720px) {
   .numbering {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .numbering .full {

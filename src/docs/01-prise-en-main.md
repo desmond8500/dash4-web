@@ -2,7 +2,7 @@
 
 Dash4 est l'ERP de TYTO Services : clients, projets, devis, factures, stock, chantiers et finances au même endroit. Le front web est réservé aux **gestionnaires** ; les techniciens travaillent sur l'application mobile.
 
-<!-- mots-clés : connexion, login, mot de passe, menu, raccourci, clavier, thème, sombre, clair -->
+<!-- mots-clés : connexion, login, mot de passe, menu, raccourci, clavier, thème, sombre, clair, téléphone, mobile, smartphone, cartes -->
 
 ## Se connecter
 
@@ -45,6 +45,16 @@ Les listes ont aussi leur propre champ de recherche, qui ignore les accents et l
 - **Thème clair ou sombre** : dans *Mon profil*.
 - **Liste ou cartes** : plusieurs listes (articles, outillage…) proposent une bascule ; le choix est gardé.
 - **Haut de page** : un bouton flottant apparaît quand vous faites défiler une longue page.
+
+## Sur un téléphone
+
+Le web s'utilise aussi depuis le navigateur d'un téléphone :
+
+- le menu s'ouvre avec le bouton ☰ en haut à gauche, et le bouton « Demande » reste en haut ;
+- les tableaux (clients, devis, factures, lignes d'un devis, paiements…) deviennent des **cartes** : une carte par ligne, avec le nom de chaque colonne devant sa valeur ;
+- les filtres par statut et les onglets se font **défiler du doigt** quand ils ne tiennent pas sur la largeur ;
+- les fenêtres (nouveau client, nouvelle demande…) prennent toute la largeur de l'écran ;
+- le planning de la semaine garde sa grille : faites-la défiler sur le côté.
 
 ## Notifications
 

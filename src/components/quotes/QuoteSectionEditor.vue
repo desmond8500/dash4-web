@@ -411,7 +411,7 @@ const money = (v: number) => formatMoney(v, props.currency)
     <template v-else>
 
     <div ref="tableWrap" class="table-wrap" :class="{ fits: tableFits }" :style="{ '--sticky-top': stickyTop }">
-    <table class="lines">
+    <table class="lines stack-mobile">
       <thead>
         <tr>
           <th class="thumb-col" aria-label="Article" />
@@ -756,6 +756,71 @@ const money = (v: number) => formatMoney(v, props.currency)
 .table-wrap.fits {
   overflow: visible;
   max-height: none;
+}
+
+/* Téléphone : chaque ligne en carte (voir style.css), vignette à côté de la désignation */
+@media (max-width: 640px) {
+  .table-wrap {
+    overflow: visible;
+    max-height: none;
+  }
+
+  .lines.stack-table > tbody > tr:not(:has(> td.empty)) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.6rem;
+  }
+
+  .lines.stack-table > tbody > tr > td {
+    grid-column: 1 / -1;
+  }
+
+  .lines.stack-table > tbody > tr > td.thumb-col {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+    padding-bottom: 0.45rem !important;
+    border-bottom: 1px solid var(--p-content-border-color) !important;
+    margin-bottom: 0.2rem;
+  }
+
+  .lines.stack-table > tbody > tr > td.thumb-col:empty {
+    display: none;
+  }
+
+  .lines.stack-table > tbody > tr > td:nth-child(2) {
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: column;
+    align-items: stretch;
+    text-align: left;
+    font-weight: 600;
+    padding-bottom: 0.45rem !important;
+    border-bottom: 1px solid var(--p-content-border-color) !important;
+    margin-bottom: 0.2rem;
+  }
+
+  .lines.stack-table > tbody > tr > td.thumb-col:empty + td {
+    grid-column: 1 / -1;
+  }
+
+  .lines.stack-table > tbody > tr > td:nth-child(2)::before {
+    display: none;
+  }
+
+  /* Saisie d'une nouvelle ligne : champs les uns sous les autres */
+  .lines.stack-table > tfoot > tr.new-line {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.4rem;
+    padding: 0.6rem 0.85rem;
+    border: 1px dashed var(--p-content-border-color);
+    border-radius: 12px;
+  }
+
+  .lines.stack-table > tfoot > tr.new-line > td {
+    display: block;
+  }
 }
 
 .lines thead th {

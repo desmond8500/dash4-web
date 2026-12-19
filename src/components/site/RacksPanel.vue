@@ -396,7 +396,7 @@ const occupied = computed(() => {
 
 @media (max-width: 900px) {
   .racks {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

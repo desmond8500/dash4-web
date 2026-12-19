@@ -231,7 +231,7 @@ const statusOptions = computed(() => [
 
 @media (max-width: 900px) {
   .mailbox {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

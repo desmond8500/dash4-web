@@ -278,7 +278,7 @@ const canEdit = computed(() => (props.holderId ? auth.can('badges.update') : aut
 
 @media (max-width: 600px) {
   .holder-form {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

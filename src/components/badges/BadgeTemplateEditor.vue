@@ -571,7 +571,7 @@ const fieldError = (k: string) => errors.value[k]?.[0] ?? Object.entries(errors.
 
 @media (max-width: 800px) {
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
