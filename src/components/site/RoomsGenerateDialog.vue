@@ -7,12 +7,14 @@ import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import SelectButton from 'primevue/selectbutton'
-import { MAX_ROOMS_PER_LEVEL, roomNames, type RoomGeneration, type Site } from '@dash4/shared'
+import ToggleSwitch from 'primevue/toggleswitch'
+import { MAX_ROOM_NAMES, MAX_ROOMS_PER_LEVEL, ROOM_PRESETS, cleanRoomNames, roomNames, type RoomGeneration, type Site } from '@dash4/shared'
 import { api } from '@/services/api'
 import { apiErrorMessage } from '@/utils/errors'
 
 /**
- * Génère d'un coup des locaux sur un ou plusieurs niveaux d'un bâtiment (Bureau 1, 2… ou 101, 102 au R+1).
+ * Génère d'un coup des locaux sur un ou plusieurs niveaux d'un bâtiment : locaux non numérotés choisis dans une liste
+ * (Hall, Local technique…) ou saisis, et/ou locaux numérotés (Bureau 1, 2… ou 101, 102 au R+1).
  * `levelId` : ouvre la fenêtre sur ce seul niveau (les autres restent cochables).
  */
 type Building = Site['buildings'][number]
@@ -21,6 +23,23 @@ const visible = defineModel<boolean>('visible', { required: true })
 const emit = defineEmits<{ saved: [site: Site] }>()
 
 const form = ref<RoomGeneration>({ prefix: 'Bureau', count: 5, start: 1, numbering: 'level' })
+/** Locaux non numérotés choisis (liste prédéfinie ou saisis). */
+const names = ref<string[]>([])
+const customName = ref('')
+const numbered = ref(true)
+const selected = computed(() => new Set(names.value.map((n) => n.toLowerCase())))
+/** Prédéfinis d'abord, puis les noms saisis à la main. */
+const nameChoices = computed(() => [...ROOM_PRESETS, ...names.value.filter((n) => !ROOM_PRESETS.some((p) => p.toLowerCase() === n.toLowerCase()))])
+
+function toggleName(name: string): void {
+  names.value = selected.value.has(name.toLowerCase()) ? names.value.filter((n) => n.toLowerCase() !== name.toLowerCase()) : cleanRoomNames([...names.value, name])
+}
+function addCustomName(): void {
+  if (customName.value.trim()) names.value = cleanRoomNames([...names.value, customName.value])
+  customName.value = ''
+}
+/** Ce qui part à l'API et sert à l'aperçu. */
+const generation = computed<RoomGeneration>(() => ({ ...form.value, prefix: form.value.prefix.trim(), names: names.value, count: numbered.value ? form.value.count : 0 }))
 const levelIds = ref<number[]>([])
 const saving = ref(false)
 const error = ref<string | null>(null)
@@ -41,7 +60,7 @@ const preview = computed(() =>
     .filter((l) => levelIds.value.includes(l.id))
     .map((l) => {
       const existing = new Set(l.rooms.map((r) => r.name.trim().toLowerCase()))
-      return { id: l.id, name: l.name, rooms: roomNames(l.name, form.value).map((name) => ({ name, exists: existing.has(name.toLowerCase()) })) }
+      return { id: l.id, name: l.name, rooms: roomNames(l.name, generation.value).map((name) => ({ name, exists: existing.has(name.toLowerCase()) })) }
     })
     .reverse(),
 )
@@ -57,7 +76,7 @@ async function save(): Promise<void> {
   saving.value = true
   error.value = null
   try {
-    emit('saved', await api.sites.generateRooms(props.building.id, { ...form.value, prefix: form.value.prefix.trim(), level_ids: levelIds.value }))
+    emit('saved', await api.sites.generateRooms(props.building.id, { ...generation.value, level_ids: levelIds.value }))
     visible.value = false
   } catch (e) {
     error.value = apiErrorMessage(e)
@@ -68,10 +87,33 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" :header="`Générer des locaux — ${building?.name ?? ''}`" modal :style="{ width: '680px' }" :breakpoints="{ '720px': '96vw' }">
+  <Dialog v-model:visible="visible" :header="`Ajouter des locaux — ${building?.name ?? ''}`" modal :style="{ width: '680px' }" :breakpoints="{ '720px': '96vw' }">
     <form id="rooms-form" class="rooms" @submit.prevent="save">
       <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
-      <div class="form-grid">
+      <fieldset class="names">
+        <legend>Locaux non numérotés <span class="muted small">({{ names.length }} choisi(s), {{ MAX_ROOM_NAMES }} au plus)</span></legend>
+        <div class="chips" role="group" aria-label="Locaux prédéfinis">
+          <button
+            v-for="n in nameChoices"
+            :key="n"
+            type="button"
+            class="name-chip"
+            :class="{ on: selected.has(n.toLowerCase()) }"
+            :aria-pressed="selected.has(n.toLowerCase())"
+            @click="toggleName(n)"
+          >
+            <i :class="selected.has(n.toLowerCase()) ? 'pi pi-check' : 'pi pi-plus'" />{{ n }}
+          </button>
+        </div>
+        <div class="custom">
+          <InputText v-model="customName" placeholder="Autre local (ex. Salle de prière)" maxlength="100" aria-label="Autre local" @keydown.enter.prevent="addCustomName" />
+          <Button label="Ajouter" icon="pi pi-plus" size="small" outlined :disabled="!customName.trim()" @click="addCustomName" />
+          <Button v-if="names.length" label="Vider" text size="small" severity="secondary" @click="names = []" />
+        </div>
+      </fieldset>
+
+      <label class="switch"><ToggleSwitch v-model="numbered" /> Locaux numérotés</label>
+      <div v-if="numbered" class="form-grid">
         <div class="form-field">
           <label for="rm-prefix">Nom des locaux</label>
           <InputText id="rm-prefix" v-model="form.prefix" placeholder="Bureau, Chambre… (vide : numéro seul)" maxlength="100" />
@@ -88,6 +130,8 @@ async function save(): Promise<void> {
           <label>Numérotation</label>
           <SelectButton v-model="form.numbering" :options="numberings" option-label="label" option-value="value" :allow-empty="false" />
         </div>
+      </div>
+      <div class="form-grid">
         <fieldset class="form-field form-field--full levels">
           <legend>
             Niveaux
@@ -108,7 +152,7 @@ async function save(): Promise<void> {
         </div>
         <span v-if="!preview.length" class="muted">Cochez au moins un niveau.</span>
       </div>
-      <p class="muted small">{{ toCreate }} local(aux) à créer. Les locaux du même nom déjà présents sur un niveau sont gardés ; on peut ensuite renommer chaque pièce.</p>
+      <p class="muted small">{{ toCreate }} local(aux) à créer. Les locaux non numérotés sont créés sur chaque niveau coché. Les locaux du même nom déjà présents sur un niveau sont gardés ; on peut ensuite renommer chaque pièce.</p>
     </form>
     <template #footer>
       <Button label="Annuler" text severity="secondary" @click="visible = false" />
@@ -122,6 +166,64 @@ async function save(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+}
+
+.names {
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem 0.75rem;
+}
+
+.names .chips {
+  max-height: 9rem;
+  overflow: auto;
+}
+
+.name-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--p-content-border-color);
+  background: var(--p-content-background);
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.name-chip .pi {
+  font-size: 0.7rem;
+}
+
+.name-chip.on {
+  border-color: var(--p-primary-color);
+  background: var(--p-primary-color);
+  color: var(--p-primary-contrast-color);
+}
+
+.name-chip:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 2px;
+}
+
+.custom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.custom :deep(input) {
+  flex: 1;
+  min-width: 12rem;
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .levels {

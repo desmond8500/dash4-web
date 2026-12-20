@@ -305,7 +305,7 @@ async function removeCatalog(id: number): Promise<void> {
                 <template v-if="can.manage">
                   <Button v-if="can.create" icon="pi pi-plus" text rounded size="small" aria-label="Ajouter un niveau" title="Ajouter un niveau" @click="editPlace(`Nouveau niveau — ${b.name}`, '', null, (n, d) => api.sites.addLevel(b.id, { name: n, description: d }))" />
                   <Button v-if="can.create" icon="pi pi-sort-amount-up-alt" text rounded size="small" aria-label="Générer les niveaux" title="Générer les niveaux (sous-sols, RDC, étages…)" @click="generateLevels(b)" />
-                  <Button v-if="can.create && b.levels.length" icon="pi pi-th-large" text rounded size="small" aria-label="Générer des locaux" title="Générer des locaux sur les niveaux (Bureau 101, 102…)" @click="generateRooms(b)" />
+                  <Button v-if="can.create && b.levels.length" icon="pi pi-th-large" text rounded size="small" aria-label="Ajouter des locaux" title="Ajouter des locaux sur les niveaux (Hall, Local technique… ou numérotés : Bureau 101, 102…)" @click="generateRooms(b)" />
                   <Button icon="pi pi-sitemap" text rounded size="small" aria-label="Synoptique du bâtiment" title="Synoptique du bâtiment (PDF)" @click="openSynoptic(b.id)" />
                   <Button icon="pi pi-pencil" text rounded size="small" aria-label="Renommer" @click="editPlace('Bâtiment', b.name, b.description, (n, d) => api.sites.updateBuilding(b.id, { name: n, description: d }))" />
                   <Button v-if="can.delete" icon="pi pi-trash" text rounded size="small" severity="danger" aria-label="Supprimer" @click="confirmDelete(`le bâtiment « ${b.name} »`, () => api.sites.removeBuilding(b.id))" />
@@ -318,7 +318,7 @@ async function removeCatalog(id: number): Promise<void> {
                     <i class="pi pi-bars muted" /><span class="grow">{{ l.name }}</span>
                     <template v-if="can.manage">
                       <Button v-if="can.create" icon="pi pi-plus" text rounded size="small" aria-label="Ajouter une pièce" title="Ajouter une pièce" @click="editPlace(`Nouvelle pièce — ${l.name}`, '', null, (n, d) => api.sites.addRoom(l.id, { name: n, description: d }))" />
-                      <Button v-if="can.create" icon="pi pi-th-large" text rounded size="small" aria-label="Générer des locaux" :title="`Générer des locaux au niveau ${l.name}`" @click="generateRooms(b, l.id)" />
+                      <Button v-if="can.create" icon="pi pi-th-large" text rounded size="small" aria-label="Ajouter des locaux" :title="`Ajouter des locaux au niveau ${l.name} (liste ou numérotés)`" @click="generateRooms(b, l.id)" />
                       <Button icon="pi pi-pencil" text rounded size="small" aria-label="Renommer" @click="editPlace('Niveau', l.name, l.description, (n, d) => api.sites.updateLevel(l.id, { name: n, description: d }))" />
                       <Button v-if="can.delete" icon="pi pi-trash" text rounded size="small" severity="danger" aria-label="Supprimer" @click="confirmDelete(`le niveau « ${l.name} » et ses pièces`, () => api.sites.removeLevel(l.id))" />
                     </template>
