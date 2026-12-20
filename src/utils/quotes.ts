@@ -187,3 +187,12 @@ export function saveCollapsedSections(quoteId: number, ids: number[], storage: P
     // Stockage indisponible (navigation privée…) : l'état reste en mémoire pour la page
   }
 }
+
+/** Section qui a des articles à commander (tout sauf les forfaits, quantité positive). */
+export const hasPurchasableLines = (section: { lines: Pick<QuoteLine, 'category' | 'quantity'>[] }): boolean =>
+  section.lines.some((l) => l.category.value !== 'service' && l.quantity > 0)
+
+/** Sections proposées à la commande : une seule (`sectionId`) ou toutes (0, null). */
+export function purchaseSections<S extends { id: number }>(sections: S[] | undefined, sectionId: number | null | undefined): S[] {
+  return (sections ?? []).filter((s) => !sectionId || s.id === sectionId)
+}

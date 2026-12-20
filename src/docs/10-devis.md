@@ -2,7 +2,7 @@
 
 Menu **Ventes › Devis**. Du brouillon à l'acceptation, avec PDF et envoi par e-mail.
 
-<!-- mots-clés : proposition, section, ligne, remise, acompte, bordereau, bon de livraison, pdf, signature, envoyer, accepter, refuser, dupliquer, quantitatif, devis groupé -->
+<!-- mots-clés : proposition, section, ligne, remise, acompte, bordereau, bon de livraison, pdf, signature, envoyer, accepter, refuser, dupliquer, quantitatif, commander, achat, commander une section, devis groupé -->
 
 ## Statuts
 
@@ -37,7 +37,7 @@ Les totaux (HT, taxes, total) sont recalculés à chaque modification. Les prix 
 - **Acomptes** : demandes et paiements d'acompte.
 - **Bordereaux** : bons de livraison du matériel.
 - **Dépenses** liées au devis.
-- **Commander** : crée un achat avec les articles du devis.
+- **Commander** : crée un achat avec les articles du devis (un brouillon par fournisseur). Pour une seule section : bouton **chariot** dans l'en-tête de la section, ou choix de la section en haut de la fenêtre ; cochez les articles voulus (**Tout cocher**, **Tout décocher**) et ajustez les quantités.
 - **Vers le chantier** : crée les appareils du chantier du projet.
 - **Proposition technique** : texte de présentation joint au devis.
 

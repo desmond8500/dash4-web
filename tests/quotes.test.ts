@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Quote } from '@dash4/shared'
 import { visibleMenu } from '../src/menu'
-import { coefficientLabel, hasQuantities, linePrice, quantitiesSections, parseEmails, quantitiesFilename, quoteStatusSeverity, sortedByCategory, statusActions, sectionSummary, loadCollapsedSections, saveCollapsedSections } from '../src/utils/quotes'
+import { coefficientLabel, hasQuantities, linePrice, quantitiesSections, parseEmails, quantitiesFilename, quoteStatusSeverity, sortedByCategory, statusActions, sectionSummary, loadCollapsedSections, saveCollapsedSections, hasPurchasableLines, purchaseSections } from '../src/utils/quotes'
 
 const quote = (status: Quote['status']['value'], can: Partial<Quote['can']> = {}) =>
   ({
@@ -118,5 +118,17 @@ describe('section réduite', () => {
     expect(data.size).toBe(0)
     data.set('dash4.quote.6.collapsed', 'pas du json')
     expect(loadCollapsedSections(6, storage)).toEqual([])
+  })
+
+  it('commande une seule section ou tout le devis, sans les sections de forfaits', () => {
+    const sections = [{ id: 1 }, { id: 2 }, { id: 3 }]
+    expect(purchaseSections(sections, 2)).toEqual([{ id: 2 }])
+    expect(purchaseSections(sections, 0)).toHaveLength(3)
+    expect(purchaseSections(sections, null)).toHaveLength(3)
+    expect(purchaseSections(undefined, 2)).toEqual([])
+    const line = (value: string, quantity: number) => ({ category: { value, label: value }, quantity }) as Parameters<typeof hasPurchasableLines>[0]['lines'][number]
+    expect(hasPurchasableLines({ lines: [line('service', 3)] })).toBe(false)
+    expect(hasPurchasableLines({ lines: [line('service', 3), line('device', 0)] })).toBe(false)
+    expect(hasPurchasableLines({ lines: [line('service', 3), line('device', 2)] })).toBe(true)
   })
 })

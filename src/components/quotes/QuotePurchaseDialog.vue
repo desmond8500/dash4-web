@@ -6,6 +6,7 @@ import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
 import InputNumber from 'primevue/inputnumber'
 import Tag from 'primevue/tag'
+import Select from 'primevue/select'
 import Message from 'primevue/message'
 import ProgressSpinner from 'primevue/progressspinner'
 import { useToast } from 'primevue/usetoast'
@@ -21,14 +22,16 @@ import {
 import { api } from '@/services/api'
 import { apiErrorMessage } from '@/utils/errors'
 import { useAuthStore } from '@/stores/auth'
+import { hasPurchasableLines, purchaseSections } from '@/utils/quotes'
 
 /**
  * Commander les articles d'un devis, répartis par fournisseur de l'article du stock :
  * un achat en brouillon par fournisseur (celui qui reprend déjà ce devis est complété).
  * Les forfaits ne sont pas proposés ; les lignes sans fournisseur sont signalées et laissées de côté.
+ * `sectionId` : ouvre la fenêtre sur une seule section (on peut repasser à tout le devis).
  */
 const visible = defineModel<boolean>('visible', { required: true })
-const props = defineProps<{ quote: Quote }>()
+const props = defineProps<{ quote: Quote; sectionId?: number | null }>()
 const emit = defineEmits<{ done: [purchases: Purchase[]] }>()
 const toast = useToast()
 const router = useRouter()
@@ -41,14 +44,30 @@ const summary = ref<QuotePurchases | null>(null)
 const groups = ref<QuotePurchaseProviderGroup[]>([])
 const missing = ref<QuotePurchaseMissing[]>([])
 
+/** Section commandée (0 : tout le devis ; une valeur nulle ne s'affiche pas dans la liste). */
+const sectionFilter = ref(0)
+const sectionOptions = computed(() => [
+  { label: 'Toutes les sections', value: 0 },
+  ...(props.quote.sections ?? [])
+    .filter(hasPurchasableLines)
+    .map((s) => ({ label: s.title, value: s.id })),
+])
+const currentSection = computed(() => (props.quote.sections ?? []).find((s) => s.id === sectionFilter.value) ?? null)
+
+function plan(): void {
+  if (!summary.value) return
+  const result = quotePurchaseByProvider({ sections: purchaseSections(props.quote.sections, sectionFilter.value) }, summary.value)
+  groups.value = result.groups
+  missing.value = result.missing
+}
+watch(sectionFilter, plan)
+
 async function load(): Promise<void> {
   loading.value = true
   error.value = null
   try {
     summary.value = await api.quotes.purchases(props.quote.id)
-    const plan = quotePurchaseByProvider(props.quote, summary.value)
-    groups.value = plan.groups
-    missing.value = plan.missing
+    plan()
   } catch (e) {
     error.value = apiErrorMessage(e)
   } finally {
@@ -56,7 +75,9 @@ async function load(): Promise<void> {
   }
 }
 watch(visible, (open) => {
-  if (open) void load()
+  if (!open) return
+  sectionFilter.value = props.sectionId ?? 0
+  void load()
 })
 
 /** Brouillon de ce fournisseur qui reprend déjà ce devis : les lignes y seront ajoutées. */
@@ -66,6 +87,13 @@ function draftFor(providerId: number) {
 
 const lines = computed(() => quotePurchaseProviderLines(groups.value))
 const providerCount = computed(() => groups.value.filter((g) => g.rows.some((r) => r.selected && r.quantity > 0)).length)
+
+const rowCount = computed(() => groups.value.reduce((n, g) => n + g.rows.length, 0))
+
+/** Tout cocher (y compris les lignes déjà commandées) ou tout décocher. */
+function selectAll(on: boolean): void {
+  groups.value.forEach((g) => g.rows.forEach((r) => (r.selected = on)))
+}
 
 function toggleGroup(group: QuotePurchaseProviderGroup, on: boolean): void {
   group.rows.forEach((r) => (r.selected = on && (r.remaining > 0 || r.selected)))
@@ -101,7 +129,10 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" header="Commander les articles du devis" modal :style="{ width: '820px', maxWidth: '96vw' }">
+  <Dialog
+    v-model:visible="visible"
+    :header="currentSection ? `Commander les articles de « ${currentSection.title} »` : 'Commander les articles du devis'"
+    modal :style="{ width: '820px', maxWidth: '96vw' }">
     <div v-if="loading" class="center"><ProgressSpinner style="width: 2.5rem; height: 2.5rem" /></div>
     <Message v-else-if="error" severity="warn" :closable="false">{{ error }}</Message>
     <template v-else>
@@ -114,6 +145,23 @@ async function submit(): Promise<void> {
       </div>
 
       <p class="muted intro">Un achat en brouillon par fournisseur de l'article du stock. Les forfaits ne sont pas commandés.</p>
+
+      <div class="toolbar">
+        <Select
+          v-if="sectionOptions.length > 2 || sectionFilter"
+          v-model="sectionFilter"
+          :options="sectionOptions"
+          option-label="label"
+          option-value="value"
+          aria-label="Section à commander"
+          class="section-select"
+        />
+        <span class="spacer" />
+        <template v-if="rowCount">
+          <Button label="Tout cocher" icon="pi pi-check-square" text size="small" @click="selectAll(true)" />
+          <Button label="Tout décocher" icon="pi pi-stop" text size="small" severity="secondary" @click="selectAll(false)" />
+        </template>
+      </div>
 
       <Message v-if="missing.length" severity="warn" :closable="false" class="missing">
         <strong>{{ missing.length }} article{{ missing.length > 1 ? 's' : '' }} sans fournisseur, non commandé{{ missing.length > 1 ? 's' : '' }} :</strong>
@@ -128,7 +176,7 @@ async function submit(): Promise<void> {
         <small>Liez la ligne à un article du stock, ou donnez un fournisseur à l'article, puis rouvrez cette fenêtre.</small>
       </Message>
 
-      <Message v-if="!groups.length && !missing.length" severity="info" :closable="false">Ce devis n'a pas d'articles à commander.</Message>
+      <Message v-if="!groups.length && !missing.length" severity="info" :closable="false">{{ currentSection ? "Cette section n'a pas d'articles à commander." : "Ce devis n'a pas d'articles à commander." }}</Message>
 
       <section v-for="group in groups" :key="group.provider.id" class="section">
         <header>
@@ -204,6 +252,23 @@ async function submit(): Promise<void> {
 
 .intro {
   margin-top: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.toolbar .spacer {
+  flex: 1;
+}
+
+.section-select {
+  min-width: 16rem;
+  max-width: 100%;
 }
 
 .missing ul {

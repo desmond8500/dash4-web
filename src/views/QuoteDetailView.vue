@@ -332,6 +332,12 @@ const invoiceOpen = ref(false)
 const siteOpen = ref(false)
 // Commander les articles du devis dans un achat (nouveau ou en brouillon)
 const purchaseOpen = ref(false)
+/** Section à commander (null : tout le devis). */
+const purchaseSection = ref<number | null>(null)
+function openPurchase(sectionId: number | null = null): void {
+  purchaseSection.value = sectionId
+  purchaseOpen.value = true
+}
 const canOrderArticles = computed(() => auth.canAny(['purchases.create', 'purchases.update']) && (quote.value?.sections ?? []).some((s) => s.lines.length > 0))
 const clientOpen = ref(false)
 const canToSite = computed(() => !!quote.value?.project_id && auth.canAny(['sites.update', 'sites.update.own']))
@@ -493,7 +499,7 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
             @click="quantitiesMenu?.toggle($event)"
           />
           <Menu ref="quantitiesMenu" :model="quantitiesItems" popup />
-          <Button v-if="canOrderArticles" label="Commander" icon="pi pi-shopping-cart" severity="secondary" outlined title="Commander les articles du devis dans un achat" @click="purchaseOpen = true" />
+          <Button v-if="canOrderArticles" label="Commander" icon="pi pi-shopping-cart" severity="secondary" outlined title="Commander les articles du devis dans un achat" @click="openPurchase()" />
           <Button v-if="canToSite" label="Vers le chantier" icon="pi pi-sitemap" severity="secondary" outlined title="Créer les appareils du chantier depuis le devis" @click="siteOpen = true" />
           <Button v-if="auth.can('quotes.create')" label="Dupliquer" icon="pi pi-copy" severity="secondary" outlined @click="duplicate" />
           <Button v-if="quote.can.delete" icon="pi pi-trash" severity="danger" outlined aria-label="Supprimer" @click="remove" />
@@ -602,6 +608,8 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
             :forms="linesForms"
             :can-link="canLinkArticles"
             :can-order="quote.can.update"
+            :can-purchase="canOrderArticles"
+            @purchase="openPurchase(section.id)"
             @link-article="(lineId, articleId) => run(() => api.quotes.linkArticle(lineId, articleId), 'Liaison impossible')"
             @save-proposal="(text) => run(() => api.quotes.setSectionProposal(section.id, text))"
             @save-as-template="openSaveTemplate(section)"
@@ -791,7 +799,7 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
 
       <QuoteClientDialog v-model:visible="clientOpen" :quote="quote" @saved="setQuote" />
       <QuoteSiteDialog v-if="quote.project_id" v-model:visible="siteOpen" :quote-id="quote.id" />
-      <QuotePurchaseDialog v-if="canOrderArticles" v-model:visible="purchaseOpen" :quote="quote" />
+      <QuotePurchaseDialog v-if="canOrderArticles" v-model:visible="purchaseOpen" :quote="quote" :section-id="purchaseSection" />
       <QuoteEmailDialog v-model:visible="emailOpen" :quote="quote" @sent="onSent" />
       <QuoteQuantitiesLinesDialog v-model:visible="quantitiesLinesOpen" :quote="quote" @saved="setQuote" />
       <QuoteSectionCopyDialog v-model:visible="copyOpen" :section="copySection" :quote-id="quote.id" @copied="onSectionCopied" />
