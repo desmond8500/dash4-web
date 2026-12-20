@@ -33,4 +33,4 @@ Page **Fournisseurs et marques** : fournisseurs (contacts, achats, **Nouvel acha
 
 ## Icônes des plans
 
-Page **Icônes des plans** : bibliothèque des symboles posés sur les plans de chantier, par catégorie (image, couleurs). **Remettre les icônes standard à neuf** restaure la bibliothèque de base.
+Page **Icônes des plans** : bibliothèque des symboles posés sur les plans de chantier, par catégorie (image, couleurs). **Remettre les icônes standard à neuf** restaure la bibliothèque de base. La bibliothèque standard comprend aussi des **pictogrammes en couleurs** (déclencheur manuel, extincteur, RIA, tuyau incendie, caméras dômes) : ce sont des images, qui gardent leurs couleurs sur le plan.
