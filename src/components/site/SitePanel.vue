@@ -32,6 +32,7 @@ import RacksPanel from './RacksPanel.vue'
 import SelectButton from 'primevue/selectbutton'
 import AttachmentsPanel from '@/components/AttachmentsPanel.vue'
 import QuoteSiteDialog from '@/components/quotes/QuoteSiteDialog.vue'
+import ArticleThumb from '@/components/stock/ArticleThumb.vue'
 
 /** Chantier d'un projet : bâtiments, niveaux et pièces ; systèmes installés, avancement et équipements. */
 const props = defineProps<{ projectId: number }>()
@@ -373,8 +374,14 @@ async function removeCatalog(id: number): Promise<void> {
                   <template v-for="node in equipmentTree(s.equipment ?? [])" :key="node.item.id">
                     <tr v-for="e in [node.item, ...node.children]" :key="e.id" :class="{ child: e.parent_id }">
                       <td>
-                        <button type="button" class="link" @click="detail = e"><i v-if="e.parent_id" class="pi pi-angle-right muted" /> {{ e.name }}</button>
-                        <div class="muted small">{{ [e.type, e.model, e.serial_number ? `N° ${e.serial_number}` : null].filter(Boolean).join(' · ') }}</div>
+                        <div class="equipment-name">
+                          <i v-if="e.parent_id" class="pi pi-angle-right muted" />
+                          <ArticleThumb v-if="e.article?.image_url" :url="e.article.image_url" :padding="e.article.image_padding" :alt="e.article.designation" />
+                          <div>
+                            <button type="button" class="link" @click="detail = e">{{ e.name }}</button>
+                            <div class="muted small">{{ [e.type, e.model, e.serial_number ? `N° ${e.serial_number}` : null].filter(Boolean).join(' · ') }}</div>
+                          </div>
+                        </div>
                       </td>
                       <td>{{ e.quantity }}</td>
                       <td class="small">{{ placeLabel(site!, e.level_id, e.room_id) ?? '—' }}</td>
@@ -480,7 +487,13 @@ async function removeCatalog(id: number): Promise<void> {
           <dt>Quantité</dt><dd>{{ detail.quantity }}</dd>
           <dt>État</dt><dd><Tag :value="detail.status.label" :severity="equipmentStatusSeverity(detail.status.value)" /></dd>
           <dt>Emplacement</dt><dd>{{ placeLabel(site!, detail.level_id, detail.room_id) ?? '—' }}</dd>
-          <template v-if="detail.article"><dt>Article</dt><dd>{{ detail.article.designation }}<span v-if="detail.article.reference" class="muted"> · {{ detail.article.reference }}</span></dd></template>
+          <template v-if="detail.article">
+            <dt>Article</dt>
+            <dd class="detail-article">
+              <ArticleThumb v-if="detail.article.image_url" :url="detail.article.image_url" :padding="detail.article.image_padding" :size="6" :alt="detail.article.designation" />
+              <span>{{ detail.article.designation }}<span v-if="detail.article.reference" class="muted"> · {{ detail.article.reference }}</span></span>
+            </dd>
+          </template>
           <template v-for="c in detail.characteristics" :key="c.label"><dt>{{ c.label }}</dt><dd class="mono">{{ c.value }}</dd></template>
         </dl>
         <MarkdownView :text="detail.description" />
@@ -694,6 +707,18 @@ async function removeCatalog(id: number): Promise<void> {
   font-size: 0.875rem;
   text-decoration: none;
 }
+.equipment-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.detail-article {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 .equipment {
   margin-top: 0.5rem;
 }

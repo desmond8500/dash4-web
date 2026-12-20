@@ -14,6 +14,7 @@ import { ApiError, quantityTotals } from '@dash4/shared'
 import type { Article, Quantity, QuantityRow, Site } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
+import ArticleThumb from '@/components/stock/ArticleThumb.vue'
 
 /** Quantitatifs du chantier : lignes par pièce, totaux par article, transformation en devis brouillon. */
 const props = defineProps<{ site: Site }>()
@@ -22,7 +23,7 @@ const router = useRouter()
 const toast = useToast()
 const confirm = useConfirm()
 
-type Row = Omit<QuantityRow, 'id' | 'position'> & { articleRef: Article | { id: number; designation: string; reference: string | null } | null }
+type Row = Omit<QuantityRow, 'id' | 'position'> & { articleRef: Article | NonNullable<QuantityRow['article']> | null }
 const list = ref<Quantity[]>([])
 const open = ref(false)
 const current = ref<Quantity | null>(null)
@@ -145,7 +146,10 @@ function remove(q: Quantity): void {
             <tbody>
               <tr v-for="(r, i) in form.rows" :key="i">
                 <td>
+                  <div class="article-cell">
+                  <ArticleThumb v-if="r.articleRef?.image_url" :url="r.articleRef.image_url" :padding="r.articleRef.image_padding" />
                   <AutoComplete v-if="auth.can('stock.view')" v-model="r.articleRef" :suggestions="suggestions" option-label="designation" placeholder="Article du stock" fluid @complete="search" @option-select="(e) => pickArticle(r, e.value)" @clear="pickArticle(r, null)" />
+                  </div>
                   <InputText v-model="r.designation" placeholder="Désignation" fluid class="designation" />
                 </td>
                 <td><InputNumber v-model="r.quantity" :min="0" :max-fraction-digits="2" fluid /></td>
@@ -170,6 +174,17 @@ function remove(q: Quantity): void {
 </template>
 
 <style scoped>
+.article-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.article-cell > :last-child {
+  flex: 1;
+  min-width: 0;
+}
+
 .quantities {
   display: flex;
   flex-direction: column;
