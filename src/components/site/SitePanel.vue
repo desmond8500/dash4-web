@@ -25,6 +25,7 @@ import { formatDate, toApiDate } from '@/utils/projects'
 import { equipmentStatusSeverity, progressColor } from '@/utils/site'
 import EquipmentDialog from './EquipmentDialog.vue'
 import LevelsGenerateDialog from './LevelsGenerateDialog.vue'
+import RoomsGenerateDialog from './RoomsGenerateDialog.vue'
 import PlansPanel from './PlansPanel.vue'
 import QuantitiesPanel from './QuantitiesPanel.vue'
 import SheetsPanel from './SheetsPanel.vue'
@@ -138,6 +139,19 @@ function confirmSplit(e: Equipment): void {
 const place = ref<{ open: boolean; title: string; name: string; description: string; save: (name: string, description: string | null) => Promise<Site> }>({
   open: false, title: '', name: '', description: '', save: () => Promise.reject(new Error('')),
 })
+// Locaux générés d'un coup sur les niveaux (Bureau 001, 101, S101…)
+const roomsFor = ref<Site['buildings'][number] | null>(null)
+const roomsLevel = ref<number | null>(null)
+const roomsOpen = ref(false)
+function generateRooms(b: Site['buildings'][number], levelId: number | null = null): void {
+  roomsFor.value = b
+  roomsLevel.value = levelId
+  roomsOpen.value = true
+}
+function roomsGenerated(s: Site): void {
+  set(s)
+  toast.add({ severity: 'success', summary: 'Locaux créés', life: 3000 })
+}
 // Niveaux générés d'un coup (SS1, RDC, R+1… Terrasse)
 const levelsFor = ref<Site['buildings'][number] | null>(null)
 const levelsOpen = ref(false)
@@ -291,6 +305,7 @@ async function removeCatalog(id: number): Promise<void> {
                 <template v-if="can.manage">
                   <Button v-if="can.create" icon="pi pi-plus" text rounded size="small" aria-label="Ajouter un niveau" title="Ajouter un niveau" @click="editPlace(`Nouveau niveau — ${b.name}`, '', null, (n, d) => api.sites.addLevel(b.id, { name: n, description: d }))" />
                   <Button v-if="can.create" icon="pi pi-sort-amount-up-alt" text rounded size="small" aria-label="Générer les niveaux" title="Générer les niveaux (sous-sols, RDC, étages…)" @click="generateLevels(b)" />
+                  <Button v-if="can.create && b.levels.length" icon="pi pi-th-large" text rounded size="small" aria-label="Générer des locaux" title="Générer des locaux sur les niveaux (Bureau 101, 102…)" @click="generateRooms(b)" />
                   <Button icon="pi pi-sitemap" text rounded size="small" aria-label="Synoptique du bâtiment" title="Synoptique du bâtiment (PDF)" @click="openSynoptic(b.id)" />
                   <Button icon="pi pi-pencil" text rounded size="small" aria-label="Renommer" @click="editPlace('Bâtiment', b.name, b.description, (n, d) => api.sites.updateBuilding(b.id, { name: n, description: d }))" />
                   <Button v-if="can.delete" icon="pi pi-trash" text rounded size="small" severity="danger" aria-label="Supprimer" @click="confirmDelete(`le bâtiment « ${b.name} »`, () => api.sites.removeBuilding(b.id))" />
@@ -303,6 +318,7 @@ async function removeCatalog(id: number): Promise<void> {
                     <i class="pi pi-bars muted" /><span class="grow">{{ l.name }}</span>
                     <template v-if="can.manage">
                       <Button v-if="can.create" icon="pi pi-plus" text rounded size="small" aria-label="Ajouter une pièce" title="Ajouter une pièce" @click="editPlace(`Nouvelle pièce — ${l.name}`, '', null, (n, d) => api.sites.addRoom(l.id, { name: n, description: d }))" />
+                      <Button v-if="can.create" icon="pi pi-th-large" text rounded size="small" aria-label="Générer des locaux" :title="`Générer des locaux au niveau ${l.name}`" @click="generateRooms(b, l.id)" />
                       <Button icon="pi pi-pencil" text rounded size="small" aria-label="Renommer" @click="editPlace('Niveau', l.name, l.description, (n, d) => api.sites.updateLevel(l.id, { name: n, description: d }))" />
                       <Button v-if="can.delete" icon="pi pi-trash" text rounded size="small" severity="danger" aria-label="Supprimer" @click="confirmDelete(`le niveau « ${l.name} » et ses pièces`, () => api.sites.removeLevel(l.id))" />
                     </template>
@@ -574,6 +590,7 @@ async function removeCatalog(id: number): Promise<void> {
       </template>
     </Dialog>
     <LevelsGenerateDialog v-model:visible="levelsOpen" :building="levelsFor" @saved="levelsGenerated" />
+    <RoomsGenerateDialog v-model:visible="roomsOpen" :building="roomsFor" :level-id="roomsLevel" @saved="roomsGenerated" />
     <EquipmentDialog v-model:visible="equipmentOpen" :site="site!" :system="editing.system" :equipment="editing.equipment" :parent-id="editing.parentId" @saved="set" />
   </div>
 </template>

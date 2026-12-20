@@ -2,7 +2,7 @@
 
 Menu **Projets › Projets**. Un projet suit une affaire de la demande à la réception : devis, tâches, rapports, chantier technique, PV et badges.
 
-<!-- mots-clés : affaire, chantier, bâtiment, niveau, pièce, équipement, baie, rack, quantitatif, pv de réception, photo article, avancement, résumé pdf -->
+<!-- mots-clés : affaire, chantier, bâtiment, niveau, pièce, local, locaux, générer des locaux, numérotation, équipement, baie, rack, quantitatif, pv de réception, photo article, avancement, résumé pdf -->
 
 ## Liste des projets
 
@@ -32,6 +32,7 @@ Le bouton **Nouveau** crée un devis, une tâche, un rapport d'intervention, une
 L'onglet **Chantier** décrit l'installation : bâtiments, niveaux, pièces, fiches, quantitatifs, baies (racks), plans et équipements installés.
 
 - Les niveaux peuvent être générés d'un coup.
+- **Générer des locaux** (icône de grille sur le bâtiment, ou sur un niveau) : crée d'un coup les pièces des niveaux cochés. Choisissez le nom (Bureau, Chambre… ou vide pour le numéro seul), le nombre par niveau, le premier numéro et la numérotation : **par niveau** (001, 002 au RDC ; 101, 102 au R+1 ; S101 au SS1 ; M01 en mezzanine ; T01 en terrasse) ou **simple** (1, 2, 3). L'aperçu montre les locaux de chaque niveau ; ceux qui existent déjà sont gardés.
 - Les équipements se rattachent à un emplacement et, s'il existe, à l'article du stock (documentation de l'article accessible). La **photo de l'article** s'affiche dans la liste des équipements, en grand sur la fiche de l'équipement, et à côté des articles choisis dans un quantitatif.
 - Depuis un devis accepté, **Vers le chantier** crée les appareils du chantier à partir des lignes du devis.
 - Les plans s'ouvrent dans l'éditeur de plans (voir la page *Plans*).
