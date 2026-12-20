@@ -105,7 +105,7 @@ export function toolLabelsHtml(
     @media screen { body { background: #eee; } .sheet { background: #fff; margin: 1rem auto; } .label { outline: 1px dashed #ccc; } }
     ${PAGE_CSS[options.format]}
   </style></head><body><div class="sheet">${blanks}${labels}</div>
-  <script>window.addEventListener('load', function () { setTimeout(function () { window.print() }, 200) })</script></body></html>`
+</body></html>`
 }
 
 /** Ouvre les étiquettes dans un nouvel onglet et lance l'impression (« Enregistrer en PDF » pour imprimer plus tard). */
@@ -115,5 +115,7 @@ export function printToolLabels(html: string): boolean {
   win.document.open()
   win.document.write(html)
   win.document.close()
+  // Impression lancée d'ici : la politique de sécurité (CSP) interdit les scripts écrits dans la page
+  win.setTimeout(() => win.print(), 300)
   return true
 }
