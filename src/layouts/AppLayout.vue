@@ -76,6 +76,7 @@ const userMenuItems = computed(() => [
     })),
   },
   { separator: true },
+  { label: 'Crédits', icon: 'pi pi-heart', command: () => router.push({ name: 'credits' }) },
   { label: 'Se déconnecter', icon: 'pi pi-sign-out', command: () => logout() },
 ])
 

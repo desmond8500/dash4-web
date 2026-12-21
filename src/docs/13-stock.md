@@ -2,7 +2,7 @@
 
 Menu **Stock et achats**. Articles, quantités, seuils d'alerte et emplacements du magasin.
 
-<!-- mots-clés : article, produit, référence, code-barres, quantité, seuil, rupture, occasion, inventaire, entrée, sortie, emplacement, magasin, marque, fournisseur, icône, dupliquer, image, photo, recadrer, contour, bordure, cadre -->
+<!-- mots-clés : crédit, flaticon, licence, auteur, article, produit, référence, code-barres, quantité, seuil, rupture, occasion, inventaire, entrée, sortie, emplacement, magasin, marque, fournisseur, icône, dupliquer, image, photo, recadrer, contour, bordure, cadre -->
 
 ## Articles
 
@@ -34,3 +34,5 @@ Page **Fournisseurs et marques** : fournisseurs (contacts, achats, **Nouvel acha
 ## Icônes des plans
 
 Page **Icônes des plans** : bibliothèque des symboles posés sur les plans de chantier, par catégorie (image, couleurs). **Remettre les icônes standard à neuf** restaure la bibliothèque de base. La bibliothèque standard comprend aussi des **pictogrammes en couleurs** (déclencheur manuel, extincteur, RIA, tuyau incendie, caméras dômes) : ce sont des images, qui gardent leurs couleurs sur le plan.
+
+Pour une image sous licence (icône **Flaticon** gratuite notamment), remplissez le champ **Crédit** avec l'auteur et la source (ex. « Freepik — Flaticon ») : l'auteur est alors cité sur la page **Crédits** (menu du compte, en haut à droite), comme la licence l'exige.

@@ -35,7 +35,7 @@ const canManage = computed(() => auth.canAny(['stock.update', 'sites.create']))
 const search = ref('')
 const dialog = ref(false)
 const edited = ref<PlanIcon | null>(null)
-const form = ref({ name: '', category: '', mode: 'symbol' as 'symbol' | 'image', symbol: 'dot', code: '', color: '#e11d48' as string | null, textColor: '#ffffff', secondary: null as string | null, tintable: true })
+const form = ref({ name: '', category: '', mode: 'symbol' as 'symbol' | 'image', symbol: 'dot', code: '', color: '#e11d48' as string | null, textColor: '#ffffff', secondary: null as string | null, tintable: true, credit: '' })
 const file = ref<File | null>(null)
 const preview = ref<string | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -89,7 +89,7 @@ function openDialog(icon: PlanIcon | null): void {
   edited.value = icon
   form.value = {
     name: icon?.name ?? '', category: icon?.category ?? '', mode: icon?.file_path ? 'image' : 'symbol', symbol: icon?.symbol ?? 'dot', code: icon?.code ?? '',
-    color: icon?.color ?? (icon ? null : '#e11d48'), textColor: icon?.text_color ?? '#ffffff', secondary: icon?.secondary_color ?? null, tintable: icon ? !!icon.tintable : true,
+    color: icon?.color ?? (icon ? null : '#e11d48'), textColor: icon?.text_color ?? '#ffffff', secondary: icon?.secondary_color ?? null, tintable: icon ? !!icon.tintable : true, credit: icon?.credit ?? '',
   }
   file.value = null
   if (preview.value) URL.revokeObjectURL(preview.value)
@@ -113,7 +113,7 @@ async function save(): Promise<void> {
   const image = f.mode === 'image' ? file.value : null
   if (f.mode === 'image' && !image && !edited.value?.file_path) return void (error.value = 'Choisissez une image (PNG, SVG, WebP, 1 Mo au plus).')
   const payload = {
-    name: f.name.trim(), category: f.category.trim() || null, color: f.color,
+    name: f.name.trim(), category: f.category.trim() || null, color: f.color, credit: f.credit.trim() || null,
     ...(f.mode === 'symbol' ? { symbol: f.symbol, code: f.code.trim().toUpperCase() || null, text_color: f.code.trim() ? f.textColor : null, secondary_color: f.secondary } : { tintable: f.tintable }),
   }
   saving.value = true
@@ -233,6 +233,11 @@ function completeCategory(e: { query: string }): void {
               <small class="muted">L'image prend la couleur choisie (ici ou sur chaque repère) en gardant ses nuances. À désactiver pour une image en couleurs (logo, photo).</small>
             </span>
           </label>
+        </div>
+        <div v-if="form.mode === 'image'" class="form-field form-field--full">
+          <label for="pi-credit">Crédit (image sous licence)</label>
+          <InputText id="pi-credit" v-model="form.credit" maxlength="200" placeholder="Auteur et source, ex. Freepik — Flaticon" />
+          <small class="muted">Obligatoire pour une icône Flaticon gratuite : l'auteur est cité sur la page <RouterLink :to="{ name: 'credits' }">Crédits</RouterLink>.</small>
         </div>
         <div class="form-field form-field--full">
           <label>Couleur par défaut</label>

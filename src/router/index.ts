@@ -382,6 +382,12 @@ export const router = createRouter({
           meta: { title: 'Entreprise et paramètres', permissions: ['company.view', 'bank.view', 'signature.manage', 'settings.view'] },
         },
         {
+          path: 'credits',
+          name: 'credits',
+          component: () => import('@/views/CreditsView.vue'),
+          meta: { title: 'Crédits' },
+        },
+        {
           path: 'profil',
           name: 'profile',
           component: () => import('@/views/ProfileView.vue'),
