@@ -2,7 +2,7 @@
 
 Menu **Projets › Projets**. Un projet suit une affaire de la demande à la réception : devis, tâches, rapports, chantier technique, PV et badges.
 
-<!-- mots-clés : affaire, chantier, bâtiment, niveau, pièce, local, locaux, générer des locaux, ajouter des locaux, local technique, numérotation, équipement, baie, rack, quantitatif, plusieurs emplacements, plusieurs niveaux, plusieurs locaux, pv de réception, synoptique, synoptique anonyme, photo article, avancement, résumé pdf, sous-projet, projet parent, basculer, rattacher, documents au nom du client, marque blanche -->
+<!-- mots-clés : affaire, chantier, bâtiment, niveau, pièce, local, locaux, générer des locaux, ajouter des locaux, local technique, numérotation, équipement, baie, rack, quantitatif, quantitatif pdf, fusionné, par niveau, plusieurs emplacements, plusieurs niveaux, plusieurs locaux, pv de réception, synoptique, synoptique anonyme, photo article, avancement, résumé pdf, sous-projet, projet parent, basculer, rattacher, documents au nom du client, marque blanche -->
 
 ## Liste des projets
 
@@ -50,6 +50,7 @@ L'onglet **Chantier** décrit l'installation : bâtiments, niveaux, pièces, fic
   - L'aperçu montre les locaux de chaque niveau ; ceux qui existent déjà sont gardés.
 - Les équipements se rattachent à un emplacement et, s'il existe, à l'article du stock (documentation de l'article accessible). La **photo de l'article** s'affiche dans la liste des équipements, en grand sur la fiche de l'équipement, et à côté des articles choisis dans un quantitatif.
 - **Plusieurs emplacements d'un coup** : dans **Nouvel équipement**, le champ **Emplacements** accepte plusieurs niveaux ou pièces ; un équipement est créé par emplacement, avec la même fiche (sans n° de série, propre à un seul appareil). Dans un **quantitatif**, la colonne **Emplacement(s)** d'une ligne accepte aussi plusieurs niveaux ou pièces : à l'enregistrement, la ligne devient une ligne par emplacement, avec la même quantité ; le total en tient compte.
+- **Quantitatif en PDF** : bouton **PDF** d'un quantitatif, au choix **Fusionné (total par article)** (une ligne par article, quantités de tous les emplacements additionnées), **Détaillé par niveau** (bâtiment › niveau, chaque ligne avec sa pièce ou « Sur le niveau », puis le total du niveau ; les lignes sans emplacement à la fin) ou **les deux**. Aucun prix.
 - Depuis un devis accepté, **Vers le chantier** crée les appareils du chantier à partir des lignes du devis.
 - **Synoptique (PDF)** (en haut de l'onglet, ou icône sur un bâtiment) : niveaux du plus haut au plus bas, pièces de chaque niveau, avec ou sans les équipements, sans aucun prix. L'option **Anonyme** enlève toutes les informations de l'entreprise (en-tête avec logo, nom et coordonnées, pied de page avec les mentions légales) ; le projet, le client, l'adresse, les bâtiments et les équipements restent.
 - Les plans s'ouvrent dans l'éditeur de plans (voir la page *Plans*).

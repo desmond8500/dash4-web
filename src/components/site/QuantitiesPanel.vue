@@ -9,12 +9,16 @@ import Select from 'primevue/select'
 import MultiSelect from 'primevue/multiselect'
 import AutoComplete from 'primevue/autocomplete'
 import Message from 'primevue/message'
+import Menu from 'primevue/menu'
+import type { MenuItem } from 'primevue/menuitem'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
-import { ApiError, quantityTotals } from '@dash4/shared'
+import { ApiError, QUANTITY_PDF_MODES, quantityTotals, type QuantityPdfMode } from '@dash4/shared'
 import type { Article, Quantity, QuantityRow, Site } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
+import { openFile } from '@/utils/files'
+import { apiErrorMessage } from '@/utils/errors'
 import ArticleThumb from '@/components/stock/ArticleThumb.vue'
 import { expandPlaces, placeKeyOf, placeOptions } from '@/utils/quantityPlaces'
 
@@ -90,6 +94,28 @@ async function save(): Promise<void> {
   }
 }
 
+// PDF sans prix : fusionné, détaillé par niveau, ou les deux
+const pdfMenu = ref<InstanceType<typeof Menu> | null>(null)
+const pdfFor = ref<Quantity | null>(null)
+const exporting = ref<number | null>(null)
+const pdfItems: MenuItem[] = QUANTITY_PDF_MODES.map((m) => ({ label: m.label, icon: 'pi pi-file-pdf', command: () => void exportPdf(m.value) }))
+function openPdfMenu(event: Event, q: Quantity): void {
+  pdfFor.value = q
+  pdfMenu.value?.toggle(event)
+}
+async function exportPdf(mode: QuantityPdfMode): Promise<void> {
+  const q = pdfFor.value
+  if (!q) return
+  exporting.value = q.id
+  try {
+    openFile(await api.quantities.pdf(q.id, mode))
+  } catch (e) {
+    toast.add({ severity: 'error', summary: 'PDF impossible', detail: apiErrorMessage(e), life: 5000 })
+  } finally {
+    exporting.value = null
+  }
+}
+
 async function toQuote(q: Quantity): Promise<void> {
   converting.value = q.id
   try {
@@ -127,6 +153,17 @@ function remove(q: Quantity): void {
       <div class="row">
         <button type="button" class="link grow" @click="edit(q)"><strong>{{ q.name }}</strong></button>
         <router-link v-if="q.quote" :to="{ name: 'quote', params: { id: q.quote.id } }" class="small">Devis {{ q.quote.number ?? q.quote.title }}</router-link>
+        <Button
+          label="PDF"
+          icon="pi pi-file-pdf"
+          size="small"
+          text
+          aria-haspopup="true"
+          aria-controls="qty-pdf-menu"
+          :loading="exporting === q.id"
+          :disabled="!q.rows?.length"
+          @click="(e) => openPdfMenu(e, q)"
+        />
         <Button v-if="auth.can('quotes.create')" label="Créer le devis" icon="pi pi-file" size="small" text :loading="converting === q.id" @click="toQuote(q)" />
         <Button v-if="props.site.can.delete" icon="pi pi-trash" text rounded size="small" severity="danger" aria-label="Supprimer" @click="remove(q)" />
       </div>
@@ -134,6 +171,8 @@ function remove(q: Quantity): void {
         <template v-for="(t, i) in quantityTotals(q.rows ?? [])" :key="i">{{ i ? ' · ' : '' }}{{ t.quantity }}{{ t.unit ? ` ${t.unit}` : ' ×' }} {{ t.designation }}</template>
       </p>
     </div>
+
+    <Menu id="qty-pdf-menu" ref="pdfMenu" :model="pdfItems" popup />
 
     <Dialog v-model:visible="open" :header="current ? current.name : 'Nouveau quantitatif'" modal :style="{ width: '900px' }" :breakpoints="{ '940px': '96vw' }">
       <form id="qty-form" class="form-grid" @submit.prevent="save">
