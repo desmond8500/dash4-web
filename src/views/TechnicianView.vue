@@ -15,7 +15,7 @@ async function logout(): Promise<void> {
 <template>
   <div class="technician">
     <div class="card">
-      <i class="pi pi-mobile" />
+      <i class="pi pi-mobile" aria-hidden="true" />
       <h1>Utilisez l'application mobile</h1>
       <p class="muted">
         Bonjour {{ auth.user?.firstname }}, votre compte technicien donne accès à l'application mobile Dash4 :

@@ -203,7 +203,7 @@ watch(uuid, () => {
 <template>
   <div class="survey-page">
     <div class="bar">
-      <RouterLink :to="{ name: 'site-surveys' }" class="back" title="Visites de chantier"><i class="pi pi-arrow-left" /></RouterLink>
+      <RouterLink :to="{ name: 'site-surveys' }" class="back" title="Visites de chantier"><i class="pi pi-arrow-left" aria-hidden="true" /></RouterLink>
       <template v-if="survey">
         <InputText :model-value="survey.title" class="title" :disabled="!canEdit" aria-label="Titre de la visite" @update:model-value="(v) => setTitle(v ?? '')" />
         <div class="meta">

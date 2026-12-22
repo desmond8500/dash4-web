@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { onUnauthorized } from '@/services/api'
 import { resolveNavigation } from './guard'
+import { clearUnsaved, confirmLeave, hasUnsaved } from '@/utils/unsaved'
 import AppLayout from '@/layouts/AppLayout.vue'
 
 export const router = createRouter({
@@ -428,9 +429,15 @@ export const router = createRouter({
   ],
 })
 
-router.beforeEach(async (to) => {
+router.beforeEach(async (to, from) => {
   const auth = useAuthStore()
   await auth.init()
+  // Serveur injoignable au démarrage : l'adresse reste, App.vue affiche « Réessayer »
+  if (auth.unreachable && !to.meta.public) return false
+  if (to.name !== 'login' && hasUnsaved() && (to.path !== from.path || to.name !== from.name)) {
+    if (!(await confirmLeave())) return false
+    clearUnsaved()
+  }
 
   return resolveNavigation(to, {
     isAuthenticated: auth.isAuthenticated,
@@ -447,6 +454,7 @@ router.afterEach((to) => {
 // Jeton expiré ou compte désactivé : retour à la connexion
 onUnauthorized(() => {
   useAuthStore().clear()
+  clearUnsaved()
   const current = router.currentRoute.value
   if (!current.meta.public) {
     void router.push({ name: 'login', query: { redirect: current.fullPath } })

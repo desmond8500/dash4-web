@@ -87,7 +87,7 @@ async function submit(): Promise<void> {
           </label>
           <span v-if="showCosts && p.total !== undefined" class="amount">{{ formatMoney(p.total) }}</span>
           <RouterLink :to="{ name: 'purchase', params: { id: p.id } }" target="_blank" class="open" title="Ouvrir dans un nouvel onglet" aria-label="Ouvrir">
-            <i class="pi pi-external-link" />
+            <i class="pi pi-external-link" aria-hidden="true" />
           </RouterLink>
         </li>
       </ul>

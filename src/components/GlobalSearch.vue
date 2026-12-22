@@ -120,7 +120,7 @@ function onBlur(): void {
           @mousedown.prevent="go(h)"
           @mousemove="active = indexOf(h)"
         >
-          <span class="hit-icon" aria-hidden="true"><i :class="h.icon" /></span>
+          <span class="hit-icon" aria-hidden="true"><i :class="h.icon" aria-hidden="true" /></span>
           <span class="hit-text">
             <span class="hit-title">{{ h.title }}</span>
             <span v-if="h.subtitle" class="hit-sub">{{ h.subtitle }}</span>
@@ -192,7 +192,7 @@ function onBlur(): void {
   background: var(--p-content-background);
   color: var(--p-text-muted-color);
   font: inherit;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   pointer-events: none;
 }
@@ -214,7 +214,7 @@ function onBlur(): void {
 
 .gsearch-group h3 {
   margin: 0.6rem 0.5rem 0.25rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;

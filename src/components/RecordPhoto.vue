@@ -68,7 +68,7 @@ defineExpose({ pick, clear })
       :aria-label="props.canEdit ? (props.url ? 'Changer la photo' : 'Ajouter une photo') : props.alt"
       @click="input?.click()"
     >
-      <img v-if="props.url && !broken" :src="props.url" :alt="props.alt" @error="broken = true" />
+      <img v-if="props.url && !broken" :src="props.url" :alt="props.alt" @error="broken = true" loading="lazy" />
       <span v-else class="empty"><i :class="props.icon" aria-hidden="true" /><small v-if="props.canEdit">Ajouter une photo</small></span>
       <span v-if="props.canEdit && props.url" class="overlay"><i :class="busy ? 'pi pi-spin pi-spinner' : 'pi pi-camera'" aria-hidden="true" /></span>
     </button>

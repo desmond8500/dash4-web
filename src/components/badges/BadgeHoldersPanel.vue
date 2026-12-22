@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RowLink from '@/components/RowLink.vue'
 import { onMounted, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
@@ -146,11 +147,11 @@ async function onPhotos(event: Event): Promise<void> {
     >
       <Column header="" style="width: 3rem">
         <template #body="{ data }">
-          <span class="avatar"><img v-if="data.photo_url" :src="data.photo_url" alt="" /><i v-else class="pi pi-user" /></span>
+          <span class="avatar"><img v-if="data.photo_url" :src="data.photo_url" alt="" /><i v-else class="pi pi-user" aria-hidden="true" /></span>
         </template>
       </Column>
       <Column header="Nom">
-        <template #body="{ data }"><strong>{{ data.full_name }}</strong><br /><small class="muted">{{ data.job_title }}</small></template>
+        <template #body="{ data }"><strong><RowLink @open="open(data.id)">{{ data.full_name }}</RowLink></strong><br /><small class="muted">{{ data.job_title }}</small></template>
       </Column>
       <Column header="Société"><template #body="{ data }">{{ data.company ?? '—' }}</template></Column>
       <Column field="employee_number" header="Matricule" />

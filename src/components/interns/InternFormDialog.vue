@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
@@ -102,7 +102,7 @@ const fieldError = (k: string) => errors.value[k]?.[0]
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" :header="intern ? 'Modifier le stagiaire' : 'Nouveau stagiaire'" modal :style="{ width: '620px' }" :breakpoints="{ '660px': '96vw' }">
+  <FormDialog v-model:visible="visible" :header="intern ? 'Modifier le stagiaire' : 'Nouveau stagiaire'" modal :style="{ width: '620px' }" :breakpoints="{ '660px': '96vw' }">
     <div class="form-grid">
       <div class="form-field">
         <label for="in-first">Prénom</label>
@@ -163,5 +163,5 @@ const fieldError = (k: string) => errors.value[k]?.[0]
       <Button label="Annuler" severity="secondary" text @click="visible = false" />
       <Button label="Enregistrer" icon="pi pi-check" :loading="saving" :disabled="!firstname.trim() || !lastname.trim() || !start || !end" @click="save" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>

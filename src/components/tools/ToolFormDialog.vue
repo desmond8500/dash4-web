@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import DatePicker from 'primevue/datepicker'
-import Dialog from 'primevue/dialog'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
@@ -86,7 +86,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" :header="props.tool ? 'Modifier l’outil' : 'Nouvel outil'" modal :style="{ width: '640px' }" :breakpoints="{ '680px': '96vw' }">
+  <FormDialog v-model:visible="visible" :header="props.tool ? 'Modifier l’outil' : 'Nouvel outil'" modal :style="{ width: '640px' }" :breakpoints="{ '680px': '96vw' }">
     <form id="tool-form" class="form-grid" @submit.prevent="save">
       <Message v-if="error" class="form-field--full" severity="error" :closable="false">{{ error }}</Message>
       <div class="form-field form-field--full">
@@ -122,7 +122,7 @@ async function save(): Promise<void> {
       <Button label="Annuler" text severity="secondary" @click="visible = false" />
       <Button label="Enregistrer" icon="pi pi-check" type="submit" form="tool-form" :loading="saving" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>
 
 <style scoped>

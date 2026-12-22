@@ -16,7 +16,7 @@ const style = computed(() => ({ width: `${props.size}px`, height: `${props.size}
 
 <template>
   <span class="client-logo" :style="style">
-    <img v-if="props.url && !broken" :src="props.url" :alt="`Logo de ${props.name}`" @error="broken = true" />
+    <img v-if="props.url && !broken" :src="props.url" :alt="`Logo de ${props.name}`" @error="broken = true" loading="lazy" />
     <span v-else aria-hidden="true">{{ initials(props.name) }}</span>
   </span>
 </template>

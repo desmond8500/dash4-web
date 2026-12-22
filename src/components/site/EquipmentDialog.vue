@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
@@ -114,7 +114,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" :header="props.equipment ? 'Modifier l\'équipement' : 'Nouvel équipement'" modal :style="{ width: '640px' }" :breakpoints="{ '680px': '95vw' }">
+  <FormDialog v-model:visible="visible" :header="props.equipment ? 'Modifier l\'équipement' : 'Nouvel équipement'" modal :style="{ width: '640px' }" :breakpoints="{ '680px': '95vw' }">
     <form id="equipment-form" class="form-grid" @submit.prevent="save">
       <Message v-if="error" class="form-field--full" severity="error" :closable="false">{{ error }}</Message>
       <div v-if="auth.can('stock.view')" class="form-field form-field--full">
@@ -157,7 +157,7 @@ async function save(): Promise<void> {
       <Button label="Annuler" severity="secondary" text @click="visible = false" />
       <Button :label="!props.equipment && placeKeys.length > 1 ? `Créer ${placeKeys.length} équipements` : 'Enregistrer'" icon="pi pi-check" type="submit" form="equipment-form" :loading="saving" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>
 
 <style scoped>

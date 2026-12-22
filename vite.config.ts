@@ -10,5 +10,7 @@ export default defineConfig({
   server: { port: 5173 },
   test: {
     environment: 'jsdom',
+    // Les parcours dans un navigateur se lancent avec `npm run test:e2e`
+    exclude: ['tests/e2e/**', 'node_modules/**'],
   },
 })

@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import Textarea from 'primevue/textarea'
@@ -94,7 +94,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" :header="props.provider ? 'Modifier le fournisseur' : 'Nouveau fournisseur'" modal :style="{ width: '580px' }" :breakpoints="{ '620px': '95vw' }">
+  <FormDialog v-model:visible="visible" :header="props.provider ? 'Modifier le fournisseur' : 'Nouveau fournisseur'" modal :style="{ width: '580px' }" :breakpoints="{ '620px': '95vw' }">
     <form id="provider-form" class="form-grid" @submit.prevent="save">
       <Message v-if="error" class="form-field--full" severity="error" :closable="false">{{ error }}</Message>
       <div class="form-field form-field--full"><label for="p-name">Nom</label><InputText id="p-name" v-model="form.name" autofocus /></div>
@@ -115,5 +115,5 @@ async function save(): Promise<void> {
       <Button label="Annuler" severity="secondary" text @click="visible = false" />
       <Button label="Enregistrer" icon="pi pi-check" type="submit" form="provider-form" :disabled="!form.name.trim()" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>

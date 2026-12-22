@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { latest, useListQuery } from '@/composables/useListQuery'
+import RowLink from '@/components/RowLink.vue'
 import PageHero from '@/components/PageHero.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -38,6 +40,8 @@ const total = ref(0)
 const loading = ref(false)
 const createOpen = ref(false)
 const filters = reactive({ scope: 'open' as Scope, search: '', page: 1, per_page: 25 })
+useListQuery(filters, () => load())
+const last = latest()
 const showCosts = auth.can('costs.view')
 const scopes = [
   { v: 'open', l: 'À recevoir' },
@@ -50,14 +54,17 @@ const scopes = [
 
 async function load(): Promise<void> {
   loading.value = true
+  const current = last()
   try {
     const result = await api.purchases.list({ ...FILTER[filters.scope], search: filters.search || undefined, page: filters.page, per_page: filters.per_page })
+    if (!current()) return
     purchases.value = result.data
     total.value = result.meta.total
   } catch (e) {
+    if (!current()) return
     toast.add({ severity: 'error', summary: 'Chargement impossible', detail: e instanceof ApiError ? e.message : undefined, life: 5000 })
   } finally {
-    loading.value = false
+    if (current()) loading.value = false
   }
 }
 
@@ -124,7 +131,7 @@ onMounted(load)
       :loading="loading"
       lazy
       paginator
-      :rows="filters.per_page"
+      :rows="filters.per_page" :first="(filters.page - 1) * filters.per_page"
       :total-records="total"
       :rows-per-page-options="[25, 50, 100]"
       data-key="id"
@@ -136,7 +143,7 @@ onMounted(load)
       <template #empty>Aucun achat.</template>
       <Column header="Numéro" style="width: 10rem">
         <template #body="{ data }">
-          <strong>{{ data.number }}</strong>
+          <strong><RowLink :to="{ name: 'purchase', params: { id: data.id } }">{{ data.number }}</RowLink></strong>
           <div v-if="data.price_request_number" class="muted small">{{ data.price_request_number }}</div>
         </template>
       </Column>
@@ -208,7 +215,7 @@ onMounted(load)
 }
 
 .late {
-  color: var(--p-red-500);
+  color: var(--danger-text);
   font-weight: 600;
 }
 

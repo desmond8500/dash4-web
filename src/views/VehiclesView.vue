@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RowLink from '@/components/RowLink.vue'
 import PageHero from '@/components/PageHero.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -91,7 +92,7 @@ const alertsCount = computed(() => vehicles.value.filter((v) => alertLevel(v) > 
               <i v-else :class="vehicleIcon(data.kind.value)" aria-hidden="true" />
             </span>
             <div>
-              <strong>{{ data.name }}</strong>
+              <strong><RowLink :to="{ name: 'vehicle', params: { id: data.id } }">{{ data.name }}</RowLink></strong>
               <div class="muted small">{{ vehicleSubtitle(data) || data.kind.label }}</div>
             </div>
           </div>

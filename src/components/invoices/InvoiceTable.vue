@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RowLink from '@/components/RowLink.vue'
 import { useRouter } from 'vue-router'
 import DataTable, { type DataTablePageEvent, type DataTableRowClickEvent } from 'primevue/datatable'
 import Column from 'primevue/column'
@@ -15,6 +16,8 @@ const props = defineProps<{
   currency: Currency
   loading?: boolean
   lazy?: boolean
+  /** Première ligne affichée (page courante). */
+  first?: number
   total?: number
   rows?: number
   hideClient?: boolean
@@ -39,7 +42,7 @@ function openInvoice(invoice: Invoice): void {
     :loading="props.loading"
     :lazy="props.lazy"
     :total="props.total"
-    :rows="props.rows ?? 25"
+    :rows="props.rows ?? 25" :first="props.first ?? 0"
     empty-text="Aucune facture."
     @open="openInvoice"
     @page="emit('page', $event)"
@@ -53,15 +56,15 @@ function openInvoice(invoice: Invoice): void {
       </div>
       <div class="card-text">{{ item.title }}</div>
       <div v-if="item.project || item.quote" class="card-meta card-refs">
-        <span v-if="item.project" :title="`Projet : ${item.project.name}`"><i class="pi pi-folder" /><span class="ref">{{ item.project.name }}</span></span>
+        <span v-if="item.project" :title="`Projet : ${item.project.name}`"><i class="pi pi-folder" aria-hidden="true" /><span class="ref">{{ item.project.name }}</span></span>
         <span v-if="item.quote" :title="`Devis ${item.quote.number}${item.quote.title ? ' — ' + item.quote.title : ''}`">
-          <i class="pi pi-file-edit" /><span class="ref">{{ item.quote.number }}{{ item.quote.title ? ` — ${item.quote.title}` : '' }}</span>
+          <i class="pi pi-file-edit" aria-hidden="true" /><span class="ref">{{ item.quote.number }}{{ item.quote.title ? ` — ${item.quote.title}` : '' }}</span>
         </span>
       </div>
       <div class="card-meta">
-        <span><i class="pi pi-calendar" /> {{ formatDate(item.issued_at) || '—' }}</span>
-        <span v-if="item.due_at" :class="{ late: item.is_overdue }"><i class="pi pi-clock" /> Échéance {{ formatDate(item.due_at) }}</span>
-        <span v-if="item.status.value !== 'draft' && item.status.value !== 'cancelled'"><i class="pi pi-wallet" /> Reste {{ formatMoney(item.remaining_amount, props.currency) }}</span>
+        <span><i class="pi pi-calendar" aria-hidden="true" /> {{ formatDate(item.issued_at) || '—' }}</span>
+        <span v-if="item.due_at" :class="{ late: item.is_overdue }"><i class="pi pi-clock" aria-hidden="true" /> Échéance {{ formatDate(item.due_at) }}</span>
+        <span v-if="item.status.value !== 'draft' && item.status.value !== 'cancelled'"><i class="pi pi-wallet" aria-hidden="true" /> Reste {{ formatMoney(item.remaining_amount, props.currency) }}</span>
       </div>
       <div class="card-foot">
         <Tag :value="item.is_overdue ? 'En retard' : item.status.label" :severity="item.is_overdue ? 'danger' : invoiceStatusSeverity(item.status.value)" />
@@ -75,7 +78,7 @@ function openInvoice(invoice: Invoice): void {
     :loading="props.loading"
     :lazy="props.lazy"
     :paginator="props.lazy"
-    :rows="props.rows ?? 25"
+    :rows="props.rows ?? 25" :first="props.first ?? 0"
     :total-records="props.total"
     :rows-per-page-options="[25, 50, 100]"
     data-key="id"
@@ -87,8 +90,7 @@ function openInvoice(invoice: Invoice): void {
     <template #empty>Aucune facture.</template>
     <Column header="Numéro" style="width: 10rem">
       <template #body="{ data }">
-        <strong v-if="data.number">{{ data.number }}</strong>
-        <span v-else class="muted">Brouillon</span>
+        <RowLink :to="{ name: 'invoice', params: { id: data.id } }">{{ data.number ?? 'Brouillon' }}</RowLink>
       </template>
     </Column>
     <Column header="Titre">
@@ -146,7 +148,7 @@ function openInvoice(invoice: Invoice): void {
 }
 
 .late {
-  color: var(--p-red-500);
+  color: var(--danger-text);
   font-weight: 600;
 }
 

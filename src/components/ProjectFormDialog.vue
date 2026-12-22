@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, reactive, ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
@@ -177,7 +177,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <Dialog
+  <FormDialog
     v-model:visible="visible"
     :header="isEdit ? 'Modifier le projet' : form.parent_id ? 'Nouveau sous-projet' : 'Nouveau projet'"
     modal
@@ -211,7 +211,7 @@ async function save(): Promise<void> {
           option-value="id"
           filter
           :disabled="!!props.project?.children_count"
-          :invalid="!!fieldError('parent_id')"
+          :invalid="!!fieldError('parent_id')" placeholder="Aucun (projet principal)"
         />
         <small v-if="fieldError('parent_id')" class="field-error">{{ fieldError('parent_id') }}</small>
         <small v-else-if="props.project?.children_count" class="muted">A des sous-projets : reste un projet principal.</small>
@@ -239,7 +239,7 @@ async function save(): Promise<void> {
           option-label="label"
           option-value="value"
           filter
-          :invalid="!!fieldError('manager_id')"
+          :invalid="!!fieldError('manager_id')" placeholder="Aucun"
         />
       </div>
 
@@ -315,7 +315,7 @@ async function save(): Promise<void> {
       <Button label="Annuler" severity="secondary" text @click="visible = false" />
       <Button label="Enregistrer" icon="pi pi-check" type="submit" form="project-form" :loading="saving" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>
 
 <style scoped>

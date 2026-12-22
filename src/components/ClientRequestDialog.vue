@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import RequestLinks from '@/components/requests/RequestLinks.vue'
 import CommentsPanel from '@/components/CommentsPanel.vue'
 import { computed, reactive, ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
 import InputText from 'primevue/inputtext'
 import AutoComplete, { type AutoCompleteCompleteEvent } from 'primevue/autocomplete'
@@ -69,6 +69,7 @@ const assigneeOptions = computed(() => [
   ...assignees.value.map((a) => ({ value: a.id, label: a.id === auth.user?.id ? `${a.full_name} (moi)` : a.full_name })),
 ])
 
+// `immediate` : la fenêtre est chargée à la demande, donc déjà ouverte à son premier affichage
 watch(visible, async (open) => {
   if (!open) return
   errors.value = {}
@@ -101,7 +102,7 @@ watch(visible, async (open) => {
       // liste facultative
     }
   }
-})
+}, { immediate: true })
 
 async function searchClients(event: AutoCompleteCompleteEvent): Promise<void> {
   if (!auth.canAny(['clients.view', 'clients.view.own'])) return
@@ -221,7 +222,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <Dialog
+  <FormDialog
     v-model:visible="visible"
     :header="isEdit ? 'Demande client' : 'Nouvelle demande'"
     modal
@@ -338,7 +339,7 @@ async function save(): Promise<void> {
               option-label="label"
               option-value="value"
               filter
-              :invalid="!!fieldError('assigned_to')"
+              :invalid="!!fieldError('assigned_to')" placeholder="Personne"
             />
             <small v-if="fieldError('assigned_to')" class="field-error">{{ fieldError('assigned_to') }}</small>
           </div>
@@ -381,9 +382,9 @@ async function save(): Promise<void> {
       <Button label="Annuler" severity="secondary" text @click="visible = false" />
       <Button label="Enregistrer" icon="pi pi-check" type="submit" form="client-request-form" :loading="saving" />
     </template>
-  </Dialog>
+  </FormDialog>
 
-  <Dialog v-model:visible="convertOpen" :header="{ quote: 'Transformer en devis', task: 'Transformer en tâche', project: 'Transformer en projet' }[convertType]" modal :style="{ width: '480px' }" :breakpoints="{ '520px': '95vw' }">
+  <FormDialog v-model:visible="convertOpen" :header="{ quote: 'Transformer en devis', task: 'Transformer en tâche', project: 'Transformer en projet' }[convertType]" modal :style="{ width: '480px' }" :breakpoints="{ '520px': '95vw' }">
     <div class="form-field">
       <label for="convert-name">{{ { quote: 'Objet du devis', task: 'Titre de la tâche', project: 'Nom du projet' }[convertType] }}</label>
       <InputText id="convert-name" v-model="convertName" autofocus />
@@ -396,7 +397,7 @@ async function save(): Promise<void> {
       <Button label="Annuler" severity="secondary" text @click="convertOpen = false" />
       <Button :label="{ quote: 'Créer le devis', task: 'Créer la tâche', project: 'Créer le projet' }[convertType]" icon="pi pi-check" :loading="converting" @click="convert" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>
 
 <style scoped>

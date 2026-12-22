@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
@@ -265,7 +266,7 @@ function onExpenseSaved(): void {
       </div>
       <div v-if="vehicle.alerts?.length" class="alerts">
         <Message v-for="(a, i) in vehicle.alerts" :key="i" :severity="fleetSeverity(a.state) === 'danger' ? 'error' : 'warn'" :closable="false">
-          <i :class="a.kind === 'paper' ? 'pi pi-id-card' : 'pi pi-wrench'" /> {{ alertText(a) }}
+          <i :class="a.kind === 'paper' ? 'pi pi-id-card' : 'pi pi-wrench'" aria-hidden="true" /> {{ alertText(a) }}
         </Message>
       </div>
 
@@ -447,7 +448,7 @@ function onExpenseSaved(): void {
 
       <VehicleFormDialog v-model:visible="editOpen" :vehicle="vehicle" :options="options" @saved="(v) => (vehicle = v)" />
 
-      <Dialog v-model:visible="paperDialog" :header="paperEdited ? 'Modifier le papier' : 'Nouveau papier'" modal :style="{ width: '560px' }">
+      <FormDialog v-model:visible="paperDialog" :header="paperEdited ? 'Modifier le papier' : 'Nouveau papier'" modal :style="{ width: '560px' }">
         <form id="paper-form" class="form-grid" @submit.prevent="savePaper">
           <div class="form-field"><label for="p-type">Type</label><Select id="p-type" v-model="paperForm.type" :options="options?.paper_types ?? []" option-label="label" option-value="value" /></div>
           <div class="form-field"><label for="p-label">Intitulé (facultatif)</label><InputText id="p-label" v-model="paperForm.label" placeholder="Assurance tous risques" /></div>
@@ -463,13 +464,13 @@ function onExpenseSaved(): void {
           <Button label="Annuler" text severity="secondary" @click="paperDialog = false" />
           <Button label="Enregistrer" icon="pi pi-check" type="submit" form="paper-form" />
         </template>
-      </Dialog>
+      </FormDialog>
 
       <Dialog :visible="!!scansFor" :header="`Scans — ${scansFor?.title ?? ''}`" modal :style="{ width: '640px' }" @update:visible="(v) => !v && ((scansFor = null), load())">
         <AttachmentsPanel v-if="scansFor" kind="documents" type="vehicle-papers" :id="scansFor.id" :can-add="canUpdate" :can-manage="!!vehicle.can.delete" />
       </Dialog>
 
-      <Dialog v-model:visible="maintDialog" :header="maintEdited ? 'Modifier l\'entretien' : 'Noter un entretien'" modal :style="{ width: '600px' }">
+      <FormDialog v-model:visible="maintDialog" :header="maintEdited ? 'Modifier l\'entretien' : 'Noter un entretien'" modal :style="{ width: '600px' }">
         <form id="maint-form" class="form-grid" @submit.prevent="saveMaintenance">
           <div class="form-field"><label for="mt-type">Entretien</label><Select id="mt-type" v-model="maintForm.type" :options="options?.maintenance_types ?? []" option-label="label" option-value="value" /></div>
           <div class="form-field"><label for="mt-date">Fait le</label><DatePicker v-model="maintForm.done" input-id="mt-date" date-format="dd/mm/yy" :max-date="new Date()" /></div>
@@ -490,7 +491,7 @@ function onExpenseSaved(): void {
           <Button label="Annuler" text severity="secondary" @click="maintDialog = false" />
           <Button label="Enregistrer" icon="pi pi-check" type="submit" form="maint-form" />
         </template>
-      </Dialog>
+      </FormDialog>
     </template>
   </div>
 </template>

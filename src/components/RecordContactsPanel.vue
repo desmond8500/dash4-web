@@ -152,8 +152,8 @@ function remove(link: RecordContact): void {
             <span v-else class="name">{{ link.contact.full_name }}</span>
             <span v-if="contactSubtitle(link.contact)" class="muted"> — {{ contactSubtitle(link.contact) }}</span>
             <div class="channels">
-              <a v-for="p in contactChannels(link.contact).phones" :key="p" :href="`tel:${p.replace(/\s+/g, '')}`"><i class="pi pi-phone" /> {{ p }}</a>
-              <a v-for="m in contactChannels(link.contact).emails" :key="m" :href="`mailto:${m}`"><i class="pi pi-envelope" /> {{ m }}</a>
+              <a v-for="p in contactChannels(link.contact).phones" :key="p" :href="`tel:${p.replace(/\s+/g, '')}`"><i class="pi pi-phone" aria-hidden="true" /> {{ p }}</a>
+              <a v-for="m in contactChannels(link.contact).emails" :key="m" :href="`mailto:${m}`"><i class="pi pi-envelope" aria-hidden="true" /> {{ m }}</a>
             </div>
           </div>
           <div class="role">

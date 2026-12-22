@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { openFile } from '@/utils/files'
 import { computed, ref, watch } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
 import Select from 'primevue/select'
@@ -171,7 +171,7 @@ const parties: Array<{ key: ReceptionParty; label: string }> = [
     </table>
     <p v-else-if="!loading" class="muted">Aucun procès-verbal.</p>
 
-    <Dialog v-model:visible="open" :header="current ? current.title : 'Nouveau procès-verbal de réception'" modal :style="{ width: '760px' }" :breakpoints="{ '800px': '95vw' }">
+    <FormDialog v-model:visible="open" :header="current ? current.title : 'Nouveau procès-verbal de réception'" modal :style="{ width: '760px' }" :breakpoints="{ '800px': '95vw' }">
       <form id="pv-form" class="form-grid" @submit.prevent="save">
         <Message v-if="error" class="form-field--full" severity="error" :closable="false">{{ error }}</Message>
         <div class="form-field form-field--full"><label for="pv-title">Titre</label><InputText id="pv-title" v-model="form.title" :disabled="current ? !current.can.update : false" /></div>
@@ -185,7 +185,7 @@ const parties: Array<{ key: ReceptionParty; label: string }> = [
           <label :for="`pv-${p.key}`">{{ p.label }}</label>
           <InputText :id="`pv-${p.key}`" v-model="form.names[p.key]" />
           <div v-if="current" class="logo-row">
-            <img v-if="logo(p.key)" :src="logo(p.key)!" alt="" />
+            <img v-if="logo(p.key)" :src="logo(p.key)!" alt="" loading="lazy" />
             <label class="link small">{{ logo(p.key) ? 'Changer le logo' : 'Ajouter un logo' }}<input type="file" accept="image/png,image/jpeg,image/webp" hidden @change="onLogo(p.key, $event)" /></label>
             <Button v-if="logo(p.key)" icon="pi pi-times" text rounded size="small" severity="secondary" aria-label="Retirer le logo" @click="removeLogo(p.key)" />
           </div>
@@ -219,7 +219,7 @@ const parties: Array<{ key: ReceptionParty; label: string }> = [
         <Button label="Fermer" severity="secondary" text @click="open = false" />
         <Button v-if="!current || current.can.update" label="Enregistrer" icon="pi pi-check" type="submit" form="pv-form" :loading="saving" />
       </template>
-    </Dialog>
+    </FormDialog>
   </div>
 </template>
 

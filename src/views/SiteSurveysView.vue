@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RowLink from '@/components/RowLink.vue'
 import PageHero from '@/components/PageHero.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -79,7 +80,7 @@ function create(): void {
       <template #empty>Aucune visite. Créez-en une pour noter les besoins du client sur place.</template>
       <Column header="Visite">
         <template #body="{ data }">
-          <strong>{{ data.title }}</strong>
+          <strong><RowLink :to="{ name: 'site-survey', params: { uuid: data.uuid } }">{{ data.title }}</RowLink></strong>
           <Tag v-if="store.errorOf(data.uuid)" value="Refusée" severity="danger" class="tag" :title="store.errorOf(data.uuid)" />
           <Tag v-else-if="store.isPending(data.uuid)" value="À envoyer" severity="warn" class="tag" />
           <div v-if="data.address" class="muted small">{{ data.address }}</div>

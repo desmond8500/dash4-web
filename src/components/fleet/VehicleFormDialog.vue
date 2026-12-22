@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, ref, watch } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import Select from 'primevue/select'
@@ -82,7 +82,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" :header="props.vehicle ? 'Modifier le véhicule' : 'Nouveau véhicule'" modal :style="{ width: '720px' }" :breakpoints="{ '760px': '96vw' }">
+  <FormDialog v-model:visible="visible" :header="props.vehicle ? 'Modifier le véhicule' : 'Nouveau véhicule'" modal :style="{ width: '720px' }" :breakpoints="{ '760px': '96vw' }">
     <form id="vehicle-form" class="form-grid" @submit.prevent="save">
       <Message v-if="error" class="form-field--full" severity="error" :closable="false">{{ error }}</Message>
       <div class="form-field"><label for="v-kind">Type</label><Select id="v-kind" v-model="form.kind" :options="props.options?.kinds ?? []" option-label="label" option-value="value" /></div>
@@ -122,7 +122,7 @@ async function save(): Promise<void> {
       <Button label="Annuler" text severity="secondary" @click="visible = false" />
       <Button label="Enregistrer" icon="pi pi-check" type="submit" form="vehicle-form" :loading="saving" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>
 
 <style scoped>

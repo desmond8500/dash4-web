@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import RowLink from '@/components/RowLink.vue'
+import FormDialog from '@/components/FormDialog.vue'
 import PageHero from '@/components/PageHero.vue'
 import ViewModeToggle from '@/components/ViewModeToggle.vue'
 import CardGrid from '@/components/CardGrid.vue'
@@ -11,7 +13,6 @@ import InputText from 'primevue/inputtext'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
 import Textarea from 'primevue/textarea'
 import Message from 'primevue/message'
 import Tabs from 'primevue/tabs'
@@ -140,11 +141,11 @@ async function addBrand(): Promise<void> {
                 </div>
               </div>
               <div class="card-meta">
-                <span v-if="item.phone"><i class="pi pi-phone" /> {{ item.phone }}</span>
-                <span v-if="item.email"><i class="pi pi-envelope" /> {{ item.email }}</span>
-                <span v-if="item.latitude !== null"><i class="pi pi-map-marker" /> Position enregistrée</span>
+                <span v-if="item.phone"><i class="pi pi-phone" aria-hidden="true" /> {{ item.phone }}</span>
+                <span v-if="item.email"><i class="pi pi-envelope" aria-hidden="true" /> {{ item.email }}</span>
+                <span v-if="item.latitude !== null"><i class="pi pi-map-marker" aria-hidden="true" /> Position enregistrée</span>
               </div>
-              <div class="card-foot"><span class="muted"><i class="pi pi-box" /> {{ item.articles_count ?? 0 }} article(s)</span></div>
+              <div class="card-foot"><span class="muted"><i class="pi pi-box" aria-hidden="true" /> {{ item.articles_count ?? 0 }} article(s)</span></div>
             </template>
           </CardGrid>
           <DataTable v-else :value="providers" data-key="id" row-hover class="clickable" @row-click="openProvider">
@@ -152,7 +153,7 @@ async function addBrand(): Promise<void> {
             <Column style="width: 3.5rem"><template #body="{ data }"><ClientLogo :name="data.name" :url="data.logo_url" :size="36" /></template></Column>
             <Column header="Nom">
               <template #body="{ data }">
-                <strong>{{ data.name }}</strong>
+                <strong><RowLink :to="{ name: 'provider', params: { id: data.id } }">{{ data.name }}</RowLink></strong>
                 <i v-if="data.latitude !== null" class="pi pi-map-marker muted located" title="Position enregistrée" />
               </template>
             </Column>
@@ -181,7 +182,7 @@ async function addBrand(): Promise<void> {
                   <span v-if="item.website" class="card-sub">{{ item.website }}</span>
                 </div>
               </div>
-              <div class="card-foot"><span class="muted"><i class="pi pi-box" /> {{ item.articles_count ?? 0 }} article(s)</span></div>
+              <div class="card-foot"><span class="muted"><i class="pi pi-box" aria-hidden="true" /> {{ item.articles_count ?? 0 }} article(s)</span></div>
             </template>
           </CardGrid>
           <DataTable v-else :value="brands" data-key="id" row-hover class="clickable" @row-click="openBrand">
@@ -189,7 +190,7 @@ async function addBrand(): Promise<void> {
             <Column style="width: 3.5rem"><template #body="{ data }"><ClientLogo :name="data.name" :url="data.logo_url" :size="36" /></template></Column>
             <Column header="Marque">
               <template #body="{ data }">
-                <strong>{{ data.name }}</strong>
+                <strong><RowLink :to="{ name: 'brand', params: { id: data.id } }">{{ data.name }}</RowLink></strong>
                 <div v-if="data.website" class="muted small">{{ data.website }}</div>
               </template>
             </Column>
@@ -200,7 +201,7 @@ async function addBrand(): Promise<void> {
     </Tabs>
 
     <ProviderFormDialog v-model:visible="createOpen" @saved="(p) => router.push({ name: 'provider', params: { id: p.id } })" />
-    <Dialog v-model:visible="brandOpen" header="Nouvelle marque" modal :style="{ width: '480px', maxWidth: '95vw' }">
+    <FormDialog v-model:visible="brandOpen" header="Nouvelle marque" modal :style="{ width: '480px', maxWidth: '95vw' }">
       <form id="brand-form" class="brand-form" @submit.prevent="addBrand">
         <label for="brand-name">Nom *</label>
         <InputText id="brand-name" v-model="brandForm.name" autofocus :invalid="!!brandErrors.name" placeholder="Hikvision, Legrand…" />
@@ -216,7 +217,7 @@ async function addBrand(): Promise<void> {
         <Button label="Annuler" text severity="secondary" @click="brandOpen = false" />
         <Button type="submit" form="brand-form" label="Ajouter la marque" icon="pi pi-check" :loading="brandSaving" />
       </template>
-    </Dialog>
+    </FormDialog>
   </div>
 </template>
 
@@ -243,7 +244,7 @@ async function addBrand(): Promise<void> {
 }
 
 .brand-form .error {
-  color: var(--p-red-500);
+  color: var(--danger-text);
 }
 
 .clickable :deep(tbody tr) {

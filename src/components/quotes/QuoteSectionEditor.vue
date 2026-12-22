@@ -416,12 +416,12 @@ const money = (v: number) => formatMoney(v, props.currency)
             {{ g.label }} <b>{{ qtyLabel(g.quantity) }}{{ g.unit ? ` ${g.unit}` : '' }}</b>
             <small v-if="g.lines > 1">({{ g.lines }} lignes)</small>
           </span>
-          <span v-if="props.section.proposal" class="chip proposal"><i class="pi pi-book" /> Proposition technique</span>
+          <span v-if="props.section.proposal" class="chip proposal"><i class="pi pi-book" aria-hidden="true" /> Proposition technique</span>
         </div>
         <p class="summary-preview">{{ firstDesignations }}<template v-if="props.section.lines.length > 3"> …</template></p>
       </template>
       <p v-else class="summary-preview">Aucune ligne.</p>
-      <span class="summary-expand"><i class="pi pi-angle-down" /> Agrandir</span>
+      <span class="summary-expand"><i class="pi pi-angle-down" aria-hidden="true" /> Agrandir</span>
     </div>
 
     <template v-else>
@@ -459,10 +459,10 @@ const money = (v: number) => formatMoney(v, props.currency)
               :title="`${line.article.designation}${line.article.reference ? ` — ${line.article.reference}` : ''} · voir l'article du stock`"
             >
               <img v-if="line.article.image_url" :src="line.article.image_url" :style="imagePaddingStyle(line.article.image_padding)" :alt="line.article.designation" loading="lazy" />
-              <i v-else class="pi pi-box" />
+              <i v-else class="pi pi-box" aria-hidden="true" />
             </a>
             <button v-else-if="props.canLink" type="button" class="thumb empty-thumb" title="Lier à un article du stock" aria-label="Lier à un article du stock" @click="linkFor = line">
-              <i class="pi pi-link" />
+              <i class="pi pi-link" aria-hidden="true" />
             </button>
           </td>
           <template v-if="!showForms">
@@ -470,7 +470,7 @@ const money = (v: number) => formatMoney(v, props.currency)
               <div class="read-designation">{{ line.designation }}</div>
               <div v-if="line.reference" class="read-ref muted">{{ line.reference }}</div>
               <div v-if="line.article" class="read-article">
-                <i class="pi pi-box" /> {{ line.article.reference || line.article.designation }}
+                <i class="pi pi-box" aria-hidden="true" /> {{ line.article.reference || line.article.designation }}
                 <span v-if="line.article.deleted" class="muted">(retiré du stock)</span>
                 <span v-else class="muted">· {{ line.article.quantity }} {{ line.article.unit || 'u' }} en stock</span>
               </div>
@@ -606,7 +606,7 @@ const money = (v: number) => formatMoney(v, props.currency)
     </div>
     <div class="proposal">
       <button v-if="!proposalOpen" type="button" class="link small" @click="proposalOpen = true">
-        <i class="pi pi-align-left" /> {{ props.canEditProposal ? 'Ajouter la proposition technique de cette section' : '' }}
+        <i class="pi pi-align-left" aria-hidden="true" /> {{ props.canEditProposal ? 'Ajouter la proposition technique de cette section' : '' }}
       </button>
       <template v-else>
         <label class="muted small" :for="`proposal-${props.section.id}`">Proposition technique</label>
@@ -697,7 +697,7 @@ const money = (v: number) => formatMoney(v, props.currency)
 }
 
 .chip small {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--p-text-muted-color);
 }
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import DatePicker from 'primevue/datepicker'
@@ -70,7 +70,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" :header="activity ? 'Modifier l\'activité' : 'Nouvelle activité'" modal :style="{ width: '560px' }" :breakpoints="{ '600px': '96vw' }">
+  <FormDialog v-model:visible="visible" :header="activity ? 'Modifier l\'activité' : 'Nouvelle activité'" modal :style="{ width: '560px' }" :breakpoints="{ '600px': '96vw' }">
     <div class="form-grid">
       <div class="form-field">
         <label for="ia-date">Date</label>
@@ -94,5 +94,5 @@ async function save(): Promise<void> {
       <Button label="Annuler" severity="secondary" text @click="visible = false" />
       <Button label="Enregistrer" icon="pi pi-check" :loading="saving" :disabled="!title.trim() || !date" @click="save" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>

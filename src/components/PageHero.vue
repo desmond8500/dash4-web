@@ -22,7 +22,7 @@ const props = defineProps<{
   <header class="page-hero" :class="{ 'with-illus': props.illustration }">
     <div class="hero-main">
       <div class="hero-title">
-        <span v-if="props.icon" class="hero-icon" aria-hidden="true"><i :class="props.icon" /></span>
+        <span v-if="props.icon" class="hero-icon" aria-hidden="true"><i :class="props.icon" aria-hidden="true" /></span>
         <div>
           <h1>{{ props.title }}</h1>
           <p v-if="props.subtitle" class="hero-sub">{{ props.subtitle }}</p>
@@ -152,9 +152,23 @@ h1 {
     height: 2.2rem;
   }
 
+  .hero-sub {
+    display: none;
+  }
+
+  /* Chiffres clés sur une ligne qui défile : la liste reste visible dès l'ouverture */
   .hero-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: -1rem;
+    padding: 2px 1rem;
     gap: 0.5rem;
+  }
+
+  .hero-stats > :deep(*) {
+    flex: 0 0 9.5rem;
+    min-width: 0;
   }
 }
 </style>

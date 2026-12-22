@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import RecordPicker from '@/components/RecordPicker.vue'
+import FormDialog from '@/components/FormDialog.vue'
 import { openFile } from '@/utils/files'
 import { computed, ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
@@ -14,7 +15,7 @@ import Button from 'primevue/button'
 import Tag from 'primevue/tag'
 import Message from 'primevue/message'
 import { ApiError, formatMoney, PAYMENT_METHODS } from '@dash4/shared'
-import type { Article, Expense, ExpenseCategory, ExpensePayload, ExpenseSpace, PaymentMethod, Project } from '@dash4/shared'
+import type { Article, Expense, ExpenseCategory, ExpensePayload, ExpenseSpace, PaymentMethod } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { formatDate, fromApiDate, toApiDate } from '@/utils/projects'
@@ -31,7 +32,7 @@ const auth = useAuthStore()
 
 const categories = ref<ExpenseCategory[]>([])
 const spaces = ref<ExpenseSpace[]>([])
-const projects = ref<Project[]>([])
+const canProjects = computed(() => auth.canAny(['projects.view', 'projects.view.own']))
 const vehicles = ref<Array<{ id: number; name: string }>>([])
 const file = ref<File | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -88,16 +89,14 @@ watch(visible, async (open) => {
     description: e?.description ?? '',
   }
   article.value = e?.article ?? null
-  const [c, s, p, v] = await Promise.allSettled([
+  const [c, s, v] = await Promise.allSettled([
     api.expenseCategories.list(),
     api.expenseSpaces.list(),
-    auth.canAny(['projects.view', 'projects.view.own']) ? api.projects.list({ per_page: 100 }) : Promise.reject(new Error()),
     auth.canAny(['vehicles.view', 'vehicles.view.own']) ? api.vehicles.list() : Promise.reject(new Error()),
   ])
   vehicles.value = v.status === 'fulfilled' ? v.value.map((x) => ({ id: x.id, name: x.plate ? `${x.name} (${x.plate})` : x.name })) : []
   categories.value = c.status === 'fulfilled' ? c.value : []
   spaces.value = s.status === 'fulfilled' ? s.value : []
-  projects.value = p.status === 'fulfilled' ? p.value.data : []
 })
 
 function onFile(event: Event): void {
@@ -177,7 +176,7 @@ async function openReceipt(): Promise<void> {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" :header="current ? current.label : 'Nouvelle dépense'" modal :style="{ width: '620px' }" :breakpoints="{ '660px': '95vw' }">
+  <FormDialog v-model:visible="visible" :header="current ? current.label : 'Nouvelle dépense'" modal :style="{ width: '620px' }" :breakpoints="{ '660px': '95vw' }">
     <div v-if="current" class="status">
       <Tag :value="current.status.label" :severity="expenseStatusSeverity(current.status.value)" />
       <span class="muted small">
@@ -214,9 +213,9 @@ async function openReceipt(): Promise<void> {
         <label for="x-space">Caisse</label>
         <Select id="x-space" v-model="form.expense_space_id" :options="[{ id: null, name: 'Aucune' }, ...spaces]" option-label="name" option-value="id" :disabled="!editable" />
       </div>
-      <div v-if="projects.length" class="form-field">
+      <div v-if="canProjects" class="form-field">
         <label for="x-project">Projet</label>
-        <Select id="x-project" v-model="form.project_id" :options="[{ id: null, name: 'Aucun' }, ...projects]" option-label="name" option-value="id" filter :disabled="!editable" />
+        <RecordPicker v-model="form.project_id" kind="projects" input-id="x-project" placeholder="Aucun" :disabled="!editable" />
       </div>
       <div v-if="vehicles.length" class="form-field">
         <label for="x-vehicle">Véhicule</label>
@@ -265,7 +264,7 @@ async function openReceipt(): Promise<void> {
       <Button v-if="editable" :label="current ? 'Enregistrer' : 'Enregistrer la dépense'" icon="pi pi-check" type="submit" form="expense-form" :loading="saving" />
       <Button v-else label="Fermer" severity="secondary" text @click="visible = false" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>
 
 <style scoped>

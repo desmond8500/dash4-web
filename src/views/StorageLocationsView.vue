@@ -82,11 +82,11 @@ function toggle(id: number): void {
     <div v-if="rows.length" class="tree">
       <div v-for="l in rows" :key="l.id" class="row" :class="{ inactive: !l.is_active }" :style="{ '--depth': l.depth }">
         <button v-if="l.children_count && !search.trim()" type="button" class="fold" :aria-label="folded.has(l.id) ? 'Déplier' : 'Replier'" @click="toggle(l.id)">
-          <i :class="folded.has(l.id) ? 'pi pi-chevron-right' : 'pi pi-chevron-down'" />
+          <i :class="folded.has(l.id) ? 'pi pi-chevron-right' : 'pi pi-chevron-down'" aria-hidden="true" />
         </button>
         <span v-else class="fold" />
         <RouterLink :to="{ name: 'storage-location', params: { id: l.id } }" class="name-link">
-          <i :class="l.children_count ? 'pi pi-folder' : 'pi pi-map-marker'" />
+          <i :class="l.children_count ? 'pi pi-folder' : 'pi pi-map-marker'" aria-hidden="true" />
           <span>{{ search.trim() && l.depth ? l.path : l.name }}</span>
           <span v-if="l.code" class="muted"> · {{ l.code }}</span>
         </RouterLink>

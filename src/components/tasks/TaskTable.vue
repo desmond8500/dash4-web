@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RowLink from '@/components/RowLink.vue'
 import { useRouter } from 'vue-router'
 import DataTable, { type DataTablePageEvent, type DataTableRowClickEvent } from 'primevue/datatable'
 import Column from 'primevue/column'
@@ -8,7 +9,7 @@ import type { Task } from '@dash4/shared'
 import { formatDate } from '@/utils/projects'
 import { taskStatusSeverity } from '@/utils/tasks'
 
-const props = defineProps<{ tasks: Task[]; loading?: boolean; lazy?: boolean; total?: number; rows?: number; hideProject?: boolean; cards?: boolean }>()
+const props = defineProps<{ tasks: Task[]; loading?: boolean; lazy?: boolean; first?: number; total?: number; rows?: number; hideProject?: boolean; cards?: boolean }>()
 const emit = defineEmits<{ page: [event: DataTablePageEvent] }>()
 const router = useRouter()
 const openTask = (t: Task) => router.push({ name: 'task', params: { id: t.id } })
@@ -23,7 +24,7 @@ const slot = (t: Task) => (t.starts_at ? `${formatDate(t.starts_at.slice(0, 10))
     :loading="props.loading"
     :lazy="props.lazy"
     :total="props.total"
-    :rows="props.rows ?? 50"
+    :rows="props.rows ?? 50" :first="props.first ?? 0"
     :rows-per-page-options="[50, 100]"
     empty-text="Aucune tâche."
     @open="openTask"
@@ -40,10 +41,10 @@ const slot = (t: Task) => (t.starts_at ? `${formatDate(t.starts_at.slice(0, 10))
         </div>
       </div>
       <div class="card-meta">
-        <span><i class="pi pi-users" /> {{ item.assignees?.length ? item.assignees.map((a) => a.full_name).join(', ') : 'Non affectée' }}</span>
-        <span v-if="item.starts_at"><i class="pi pi-calendar" /> {{ slot(item) }}</span>
-        <span v-if="item.due_date" :class="{ late: item.is_overdue }"><i class="pi pi-flag" /> Échéance {{ formatDate(item.due_date) }}</span>
-        <span v-if="item.subtasks_count"><i class="pi pi-list-check" /> {{ item.subtasks_done }}/{{ item.subtasks_count }} sous-tâches</span>
+        <span><i class="pi pi-users" aria-hidden="true" /> {{ item.assignees?.length ? item.assignees.map((a) => a.full_name).join(', ') : 'Non affectée' }}</span>
+        <span v-if="item.starts_at"><i class="pi pi-calendar" aria-hidden="true" /> {{ slot(item) }}</span>
+        <span v-if="item.due_date" :class="{ late: item.is_overdue }"><i class="pi pi-flag" aria-hidden="true" /> Échéance {{ formatDate(item.due_date) }}</span>
+        <span v-if="item.subtasks_count"><i class="pi pi-list-check" aria-hidden="true" /> {{ item.subtasks_done }}/{{ item.subtasks_count }} sous-tâches</span>
       </div>
       <div class="card-foot">
         <Tag :value="item.is_overdue ? 'En retard' : item.status.label" :severity="item.is_overdue ? 'danger' : taskStatusSeverity(item.status.value)" />
@@ -56,7 +57,7 @@ const slot = (t: Task) => (t.starts_at ? `${formatDate(t.starts_at.slice(0, 10))
     :loading="props.loading"
     :lazy="props.lazy"
     :paginator="props.lazy"
-    :rows="props.rows ?? 50"
+    :rows="props.rows ?? 50" :first="props.first ?? 0"
     :total-records="props.total"
     data-key="id"
     row-hover
@@ -67,7 +68,7 @@ const slot = (t: Task) => (t.starts_at ? `${formatDate(t.starts_at.slice(0, 10))
     <template #empty>Aucune tâche.</template>
     <Column header="Tâche">
       <template #body="{ data }">
-        <strong :class="{ done: data.status.value === 'done' }">{{ data.title }}</strong>
+        <strong :class="{ done: data.status.value === 'done' }"><RowLink :to="{ name: 'task', params: { id: data.id } }">{{ data.title }}</RowLink></strong>
         <i v-if="data.priority.value === 'high'" class="pi pi-exclamation-circle urgent" title="Urgente" />
         <div class="muted small">
           {{ [props.hideProject ? null : data.project?.name, data.client?.name, data.subtasks_count ? `${data.subtasks_done}/${data.subtasks_count} sous-tâches` : null].filter(Boolean).join(' · ') }}
@@ -102,11 +103,11 @@ const slot = (t: Task) => (t.starts_at ? `${formatDate(t.starts_at.slice(0, 10))
 
 .urgent {
   margin-left: 0.375rem;
-  color: var(--p-red-500);
+  color: var(--danger-text);
 }
 
 .late {
-  color: var(--p-red-500);
+  color: var(--danger-text);
   font-weight: 600;
 }
 

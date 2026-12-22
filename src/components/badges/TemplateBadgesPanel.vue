@@ -1,10 +1,10 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import SelectButton from 'primevue/selectbutton'
 import Menu from 'primevue/menu'
-import Dialog from 'primevue/dialog'
 import DatePicker from 'primevue/datepicker'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
@@ -233,7 +233,7 @@ function openHolder(id: number | null): void {
       <Column selection-mode="multiple" style="width: 3rem" />
       <Column header="" style="width: 3rem">
         <template #body="{ data }">
-          <span class="avatar"><img v-if="data.photo_url" :src="data.photo_url" alt="" /><i v-else class="pi pi-user" /></span>
+          <span class="avatar"><img v-if="data.photo_url" :src="data.photo_url" alt="" /><i v-else class="pi pi-user" aria-hidden="true" /></span>
         </template>
       </Column>
       <Column header="Nom">
@@ -263,7 +263,7 @@ function openHolder(id: number | null): void {
     <BadgeHolderDialog v-model:visible="holderOpen" :holder-id="holderId" :assign-template-id="holderId ? null : template.id" @saved="changed" />
     <BadgeImportDialog v-model:visible="importOpen" :template-id="template.id" @imported="changed" />
 
-    <Dialog v-model:visible="editOpen" header="Numéro et validité" modal :style="{ width: '420px' }">
+    <FormDialog v-model:visible="editOpen" header="Numéro et validité" modal :style="{ width: '420px' }">
       <div class="form-grid">
         <div class="form-field form-field--full"><label for="bd-num">Numéro du badge</label><InputText id="bd-num" v-model="editNumber" /></div>
         <div class="form-field form-field--full">
@@ -276,7 +276,7 @@ function openHolder(id: number | null): void {
         <Button label="Annuler" severity="secondary" text @click="editOpen = false" />
         <Button label="Enregistrer" icon="pi pi-check" @click="saveEdit" />
       </template>
-    </Dialog>
+    </FormDialog>
   </div>
 </template>
 

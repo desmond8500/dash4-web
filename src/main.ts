@@ -12,6 +12,8 @@ import { router } from './router'
 import { primeVueFr } from './locale-fr'
 import { applyLightStyle, applyTheme, storedLightStyle, storedTheme } from '@/utils/theme'
 import { Dash4Preset } from '@/theme/preset'
+import { guardUnload } from '@/utils/unsaved'
+import { watchNewVersion } from '@/utils/newVersion'
 import { watchResponsiveTables } from '@/utils/responsiveTables'
 
 // Thème mémorisé, avant même la connexion (évite un éclair blanc)
@@ -32,6 +34,17 @@ app.use(PrimeVue, {
 applyLightStyle(storedLightStyle(), false)
 app.use(ToastService)
 app.use(ConfirmationService)
+
+// Erreur imprévue dans un écran : dite à l'utilisateur (une fois toutes les 10 s) et gardée dans la console
+let lastError = 0
+app.config.errorHandler = (error, _instance, info) => {
+  console.error(error, info)
+  if (Date.now() - lastError < 10_000) return
+  lastError = Date.now()
+  app.config.globalProperties.$toast.add({ severity: 'error', summary: 'Une erreur est survenue', detail: 'Rechargez la page si l\'écran ne répond plus.', life: 6000 })
+}
+watchNewVersion(router)
+guardUnload()
 
 app.mount('#app')
 

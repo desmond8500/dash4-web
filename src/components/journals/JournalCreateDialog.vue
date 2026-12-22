@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
+import RecordPicker from '@/components/RecordPicker.vue'
+import FormDialog from '@/components/FormDialog.vue'
+import { computed, ref, watch } from 'vue'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import DatePicker from 'primevue/datepicker'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
 import { ApiError, JOURNAL_TYPES } from '@dash4/shared'
-import type { Journal, JournalType, Project, Task } from '@dash4/shared'
+import type { Journal, JournalType, Task } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { toApiDate } from '@/utils/projects'
@@ -18,18 +19,15 @@ const visible = defineModel<boolean>('visible', { required: true })
 const emit = defineEmits<{ created: [journal: Journal] }>()
 const auth = useAuthStore()
 
-const projects = ref<Project[]>([])
+const canProjects = computed(() => auth.canAny(['projects.view', 'projects.view.own']))
 const form = ref({ title: '', type: 'intervention' as JournalType, date: new Date() as Date | null, project_id: null as number | null })
 const error = ref<string | null>(null)
 const saving = ref(false)
 
-watch(visible, async (open) => {
+watch(visible, (open) => {
   if (!open) return
   error.value = null
   form.value = { title: props.task?.title ?? '', type: 'intervention', date: new Date(), project_id: props.task?.project_id ?? props.projectId ?? null }
-  if (!props.task && auth.canAny(['projects.view', 'projects.view.own'])) {
-    projects.value = (await api.projects.list({ per_page: 100 }).catch(() => ({ data: [] as Project[] }))).data
-  }
 })
 
 async function save(): Promise<void> {
@@ -59,15 +57,15 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" header="Nouveau journal d'intervention" modal :style="{ width: '520px' }" :breakpoints="{ '560px': '95vw' }">
+  <FormDialog v-model:visible="visible" header="Nouveau journal d'intervention" modal :style="{ width: '520px' }" :breakpoints="{ '560px': '95vw' }">
     <form id="journal-create" class="form-grid" @submit.prevent="save">
       <Message v-if="error" class="form-field--full" severity="error" :closable="false">{{ error }}</Message>
       <div class="form-field form-field--full"><label for="j-title">Titre</label><InputText id="j-title" v-model="form.title" autofocus /></div>
       <div class="form-field"><label for="j-type">Type</label><Select id="j-type" v-model="form.type" :options="JOURNAL_TYPES" option-label="label" option-value="value" /></div>
       <div class="form-field"><label for="j-date">Date</label><DatePicker v-model="form.date" input-id="j-date" date-format="dd/mm/yy" /></div>
-      <div v-if="!props.task && projects.length" class="form-field form-field--full">
+      <div v-if="!props.task && canProjects" class="form-field form-field--full">
         <label for="j-project">Projet</label>
-        <Select id="j-project" v-model="form.project_id" :options="[{ id: null, name: 'Aucun' }, ...projects]" option-label="name" option-value="id" filter />
+        <RecordPicker v-model="form.project_id" kind="projects" input-id="j-project" placeholder="Aucun" />
       </div>
       <p v-if="props.task" class="form-field--full muted small">Depuis la tâche « {{ props.task.title }} » : projet, client et intervenants repris.</p>
     </form>
@@ -75,5 +73,5 @@ async function save(): Promise<void> {
       <Button label="Annuler" severity="secondary" text @click="visible = false" />
       <Button label="Créer et rédiger" icon="pi pi-check" type="submit" form="journal-create" :loading="saving" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>

@@ -342,9 +342,9 @@ const shownJournals = computed(() => searchOnly(journals.value, search.journals,
               :title="canUpdate ? 'Ajouter une photo du chantier' : undefined"
               @click="photo?.pick()"
             >
-              <img :src="siteIllustration" alt="" />
+              <img :src="siteIllustration" alt="" loading="lazy" />
               <span class="ph-logo"><ClientLogo :name="project.name" :url="project.logo_url" :size="40" /></span>
-              <span v-if="canUpdate" class="ph-add"><i class="pi pi-camera" /> Ajouter une photo</span>
+              <span v-if="canUpdate" class="ph-add"><i class="pi pi-camera" aria-hidden="true" /> Ajouter une photo</span>
             </button>
             <input ref="logoInput" type="file" :accept="LOGO_TYPES.join(',')" hidden @change="onLogoPicked" />
           </div>
@@ -367,21 +367,21 @@ const shownJournals = computed(() => searchOnly(journals.value, search.journals,
             </div>
             <h1>{{ project.name }}</h1>
             <div class="facts">
-              <RouterLink v-if="project.parent" :to="{ name: 'project', params: { id: project.parent.id } }" title="Projet parent"><i class="pi pi-sitemap" /> Sous-projet de {{ project.parent.name }}</RouterLink>
+              <RouterLink v-if="project.parent" :to="{ name: 'project', params: { id: project.parent.id } }" title="Projet parent"><i class="pi pi-sitemap" aria-hidden="true" /> Sous-projet de {{ project.parent.name }}</RouterLink>
               <span v-if="project.parent && project.client_branding" class="branding" title="Ses documents portent le client du projet parent à la place de l'entreprise">
-                <i class="pi pi-id-card" /> Documents au nom de {{ project.parent.client?.name ?? 'client du parent' }}
+                <i class="pi pi-id-card" aria-hidden="true" /> Documents au nom de {{ project.parent.client?.name ?? 'client du parent' }}
               </span>
-              <RouterLink v-if="project.client" :to="{ name: 'client', params: { id: project.client.id } }" title="Client"><i class="pi pi-building" /> {{ project.client.name }}</RouterLink>
-              <span v-if="project.manager" title="Chef de projet"><i class="pi pi-user" /> {{ project.manager.full_name }}</span>
-              <span v-if="project.address" title="Adresse du chantier"><i class="pi pi-map-marker" /> {{ project.address }}</span>
-              <a v-if="map" :href="map" target="_blank" rel="noopener noreferrer"><i class="pi pi-directions" /> Carte</a>
-              <span v-if="periodLabel(project.start_date, project.end_date)" title="Période"><i class="pi pi-calendar" /> {{ periodLabel(project.start_date, project.end_date) }}</span>
+              <RouterLink v-if="project.client" :to="{ name: 'client', params: { id: project.client.id } }" title="Client"><i class="pi pi-building" aria-hidden="true" /> {{ project.client.name }}</RouterLink>
+              <span v-if="project.manager" title="Chef de projet"><i class="pi pi-user" aria-hidden="true" /> {{ project.manager.full_name }}</span>
+              <span v-if="project.address" title="Adresse du chantier"><i class="pi pi-map-marker" aria-hidden="true" /> {{ project.address }}</span>
+              <a v-if="map" :href="map" target="_blank" rel="noopener noreferrer"><i class="pi pi-directions" aria-hidden="true" /> Carte</a>
+              <span v-if="periodLabel(project.start_date, project.end_date)" title="Période"><i class="pi pi-calendar" aria-hidden="true" /> {{ periodLabel(project.start_date, project.end_date) }}</span>
               <span v-if="!project.manager && !project.address && !periodLabel(project.start_date, project.end_date)" class="muted">
                 Ni chef de projet, ni période, ni adresse<template v-if="canUpdate"> — <a href="#" @click.prevent="editOpen = true">compléter</a></template>
               </span>
             </div>
             <div v-if="project.children?.length" class="children">
-              <span class="muted"><i class="pi pi-sitemap" /> Sous-projets :</span>
+              <span class="muted"><i class="pi pi-sitemap" aria-hidden="true" /> Sous-projets :</span>
               <RouterLink v-for="c in project.children" :key="c.id" :to="{ name: 'project', params: { id: c.id } }">
                 {{ c.name }}<i v-if="c.client_branding" class="pi pi-id-card" title="Documents au nom du client" />
               </RouterLink>

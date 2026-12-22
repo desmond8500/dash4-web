@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import Button from 'primevue/button'
@@ -100,7 +100,7 @@ const fieldError = (f: string) => errors.value[f]?.[0]
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" :header="props.grouped ? 'Nouveau devis groupé' : 'Nouveau devis'" modal :style="{ width: '560px' }" :breakpoints="{ '600px': '95vw' }">
+  <FormDialog v-model:visible="visible" :header="props.grouped ? 'Nouveau devis groupé' : 'Nouveau devis'" modal :style="{ width: '560px' }" :breakpoints="{ '600px': '95vw' }">
     <form id="quote-create" class="form-grid" @submit.prevent="save">
       <Message v-if="generalError" class="form-field--full" severity="error" :closable="false">{{ generalError }}</Message>
       <div class="form-field form-field--full">
@@ -142,7 +142,7 @@ const fieldError = (f: string) => errors.value[f]?.[0]
       <Button label="Annuler" severity="secondary" text @click="visible = false" />
       <Button :label="props.grouped ? 'Créer le devis groupé' : 'Créer le devis'" icon="pi pi-check" type="submit" form="quote-create" :loading="saving" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>
 
 <style scoped>

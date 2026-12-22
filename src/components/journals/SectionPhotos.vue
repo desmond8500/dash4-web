@@ -71,15 +71,15 @@ async function remove(d: Document): Promise<void> {
   <div v-if="list.length || canAdd" class="photos">
     <figure v-for="d in list" :key="d.id" class="photo">
       <button type="button" class="thumb" :title="d.name" @click="open(d)">
-        <img v-if="urls[d.id]" :src="urls[d.id]" :alt="d.name" />
-        <i v-else class="pi pi-image" />
+        <img v-if="urls[d.id]" :src="urls[d.id]" :alt="d.name" loading="lazy" />
+        <i v-else class="pi pi-image" aria-hidden="true" />
       </button>
       <Button v-if="canRemove(d)" icon="pi pi-times" rounded size="small" severity="secondary" class="remove" aria-label="Retirer la photo" @click="remove(d)" />
     </figure>
     <template v-if="canAdd">
       <input ref="input" type="file" accept="image/*" multiple hidden @change="onFiles" />
       <button type="button" class="thumb add" :disabled="busy" @click="input?.click()">
-        <i :class="busy ? 'pi pi-spin pi-spinner' : 'pi pi-camera'" />
+        <i :class="busy ? 'pi pi-spin pi-spinner' : 'pi pi-camera'" aria-hidden="true" />
         <span>Photos</span>
       </button>
     </template>

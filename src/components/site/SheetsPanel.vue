@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { openFile } from '@/utils/files'
 import { computed, ref, watch } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
 import Select from 'primevue/select'
@@ -125,7 +125,7 @@ function remove(s: Sheet): void {
     </table>
     <p v-else class="muted">Aucune fiche.</p>
 
-    <Dialog v-model:visible="open" :header="current ? current.title : 'Nouvelle fiche technique'" modal :style="{ width: '900px' }" :breakpoints="{ '940px': '96vw' }">
+    <FormDialog v-model:visible="open" :header="current ? current.title : 'Nouvelle fiche technique'" modal :style="{ width: '900px' }" :breakpoints="{ '940px': '96vw' }">
       <form id="sheet-form" class="form-grid" @submit.prevent="save">
         <Message v-if="error" class="form-field--full" severity="error" :closable="false">{{ error }}</Message>
         <div class="form-field"><label for="sh-title">Titre</label><InputText id="sh-title" v-model="form.title" placeholder="Zones alarme — bâtiment A" /></div>
@@ -162,7 +162,7 @@ function remove(s: Sheet): void {
         <Button label="Annuler" text severity="secondary" @click="open = false" />
         <Button v-if="!current || props.site.can.manage" label="Enregistrer" icon="pi pi-check" type="submit" form="sheet-form" :loading="saving" />
       </template>
-    </Dialog>
+    </FormDialog>
   </div>
 </template>
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import ProgressRing from '@/components/ProgressRing.vue'
 import { openFile } from '@/utils/files'
 import { computed, reactive, ref, watch } from 'vue'
@@ -548,7 +549,7 @@ function removePayment(paymentId: number): void {
                   <Select
                     id="i-bank"
                     v-model="header.bank_account_id"
-                    :options="[{ id: null, label: 'Aucun' }, ...banks.map((b) => ({ id: b.id, label: b.label ? `${b.bank_name} — ${b.label}` : b.bank_name }))]"
+                    placeholder="Aucun" :options="[{ id: null, label: 'Aucun' }, ...banks.map((b) => ({ id: b.id, label: b.label ? `${b.bank_name} — ${b.label}` : b.bank_name }))]"
                     option-label="label"
                     option-value="id"
                     :disabled="!editable"
@@ -596,7 +597,7 @@ function removePayment(paymentId: number): void {
 
       <InvoiceEmailDialog v-if="invoice.number" v-model:visible="emailOpen" :invoice="invoice" @sent="onSent" />
       <InvoiceReminderDialog v-if="invoice.number && remindable" v-model:visible="reminderOpen" :invoice="invoice" @sent="onReminded" />
-      <Dialog v-model:visible="creditOpen" modal header="Créer un avoir" :style="{ width: '28rem' }">
+      <FormDialog v-model:visible="creditOpen" modal header="Créer un avoir" :style="{ width: '28rem' }">
         <div class="credit-form">
           <p class="muted small">
             L'avoir annule tout ou partie de la facture {{ invoice.number }} (jusqu'à {{ money(invoice.creditable_amount) }}).
@@ -609,7 +610,7 @@ function removePayment(paymentId: number): void {
           <Button label="Annuler" severity="secondary" text @click="creditOpen = false" />
           <Button label="Créer l'avoir" icon="pi pi-check" :loading="busy" :disabled="!credit.reason.trim() || !credit.amount" @click="createCredit" />
         </template>
-      </Dialog>
+      </FormDialog>
     </template>
   </div>
 </template>
@@ -754,7 +755,7 @@ function removePayment(paymentId: number): void {
 }
 
 .negative {
-  color: var(--p-red-500);
+  color: var(--danger-text);
 }
 
 .settings {

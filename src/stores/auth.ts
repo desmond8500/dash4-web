@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { can as canFn, canAny as canAnyFn, isAdmin as isAdminFn, isTechnician as isTechnicianFn } from '@dash4/shared'
+import { ApiError, can as canFn, canAny as canAnyFn, isAdmin as isAdminFn, isTechnician as isTechnicianFn } from '@dash4/shared'
 import type { CurrentUser, LoginPayload } from '@dash4/shared'
 import { api, tokenStorage } from '@/services/api'
 import { applyTheme } from '@/utils/theme'
@@ -9,6 +9,8 @@ export const useAuthStore = defineStore('auth', () => {
   const user = ref<CurrentUser | null>(null)
   /** Vrai une fois la session vérifiée au démarrage (jeton présent ou non). */
   const ready = ref(false)
+  /** Jeton présent mais serveur injoignable au démarrage : ni connecté, ni déconnecté. */
+  const unreachable = ref(false)
 
   const isAuthenticated = computed(() => user.value !== null)
   const isTechnician = computed(() => isTechnicianFn(user.value))
@@ -30,15 +32,20 @@ export const useAuthStore = defineStore('auth', () => {
         user.value = await api.auth.me()
         if (user.value.preferences) applyTheme(user.value.preferences.theme)
       }
-    } catch {
-      user.value = null
-    } finally {
+      unreachable.value = false
       ready.value = true
+    } catch (e) {
+      user.value = null
+      // Session refusée (le client a déjà retiré le jeton) : connexion ; toute autre erreur : on réessaiera
+      const refused = e instanceof ApiError && [401, 403].includes(e.status)
+      unreachable.value = !refused
+      ready.value = refused
     }
   }
 
   async function login(payload: Omit<LoginPayload, 'device_name'>): Promise<CurrentUser> {
     const response = await api.auth.login({ ...payload, device_name: 'Web' })
+    unreachable.value = false
     user.value = response.user
     if (response.user.preferences) applyTheme(response.user.preferences.theme)
     ready.value = true
@@ -61,5 +68,5 @@ export const useAuthStore = defineStore('auth', () => {
     void tokenStorage.set(null)
   }
 
-  return { user, ready, isAuthenticated, isTechnician, isAdmin, can, canAny, init, login, logout, clear }
+  return { user, ready, unreachable, isAuthenticated, isTechnician, isAdmin, can, canAny, init, login, logout, clear }
 })

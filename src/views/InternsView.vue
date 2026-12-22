@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RowLink from '@/components/RowLink.vue'
 import PageHero from '@/components/PageHero.vue'
 import { onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -76,7 +77,7 @@ function open(intern: Intern): void {
     </div>
 
     <DataTable :value="interns" :loading="loading" data-key="id" size="small" row-hover class="clickable" @row-click="(e) => open(e.data)">
-      <Column header="Stagiaire"><template #body="{ data }"><strong>{{ data.full_name }}</strong></template></Column>
+      <Column header="Stagiaire"><template #body="{ data }"><strong><RowLink @open="open(data)">{{ data.full_name }}</RowLink></strong></template></Column>
       <Column field="year" header="Année" style="width: 6rem" />
       <Column header="Période"><template #body="{ data }">du {{ formatDate(data.start_date) }} au {{ formatDate(data.end_date) }}</template></Column>
       <Column field="duration" header="Durée" />

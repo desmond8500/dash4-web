@@ -88,7 +88,7 @@ function use(): void {
   <Dialog v-model:visible="visible" header="Prendre la photo" modal :style="{ width: '520px' }" :breakpoints="{ '560px': '96vw' }" @hide="retake">
     <Message v-if="error" severity="warn" :closable="false">{{ error }}</Message>
     <div v-else class="camera">
-      <img v-if="shot" :src="shot" alt="Photo prise" class="shot" />
+      <img v-if="shot" :src="shot" alt="Photo prise" class="shot" loading="lazy" />
       <template v-else>
         <video ref="video" playsinline muted class="live" />
         <div class="frame" aria-hidden="true" />

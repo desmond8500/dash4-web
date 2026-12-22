@@ -28,7 +28,7 @@ const tab = ref(tabs.value[0]?.value ?? 'settings')
       <template #content>
         <Tabs v-model:value="tab">
           <TabList>
-            <Tab v-for="t in tabs" :key="t.value" :value="t.value"><i :class="t.icon" /> {{ t.label }}</Tab>
+            <Tab v-for="t in tabs" :key="t.value" :value="t.value"><i :class="t.icon" aria-hidden="true" /> {{ t.label }}</Tab>
           </TabList>
           <TabPanels>
             <TabPanel value="identity"><CompanyIdentityPanel /></TabPanel>

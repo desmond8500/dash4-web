@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { openFile } from '@/utils/files'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -470,7 +471,7 @@ async function receive(): Promise<void> {
                     <strong>{{ m.subject }}</strong>
                     <span class="muted"> · {{ formatDateTime(m.sent_at) }} · {{ m.sender?.full_name ?? '—' }}</span>
                     <div class="muted small">À : {{ m.to.join(', ') }}<template v-if="m.cc.length"> · Cc : {{ m.cc.join(', ') }}</template></div>
-                    <div v-if="m.attachments.length" class="muted small"><i class="pi pi-paperclip" /> {{ m.attachments.join(', ') }}</div>
+                    <div v-if="m.attachments.length" class="muted small"><i class="pi pi-paperclip" aria-hidden="true" /> {{ m.attachments.join(', ') }}</div>
                   </div>
                 </div>
                 <p v-else class="muted">Aucun e-mail envoyé au fournisseur.</p>
@@ -535,7 +536,7 @@ async function receive(): Promise<void> {
         </template>
       </Dialog>
 
-      <Dialog v-model:visible="receiveOpen" header="Réceptionner" modal :style="{ width: '640px' }" :breakpoints="{ '680px': '95vw' }">
+      <FormDialog v-model:visible="receiveOpen" header="Réceptionner" modal :style="{ width: '640px' }" :breakpoints="{ '680px': '95vw' }">
         <table class="list">
           <thead><tr><th>Article</th><th class="num">Reste</th><th class="num">Reçu maintenant</th></tr></thead>
           <tbody>
@@ -559,7 +560,7 @@ async function receive(): Promise<void> {
           <Button label="Annuler" severity="secondary" text @click="receiveOpen = false" />
           <Button label="Enregistrer la réception" icon="pi pi-check" :loading="busy" :disabled="!receptionPayload(reception.quantities).length" @click="receive" />
         </template>
-      </Dialog>
+      </FormDialog>
       <PurchaseMergeDialog v-model:visible="mergeOpen" :purchase="purchase" @merged="onMerged" />
       <PurchaseEmailDialog v-model:visible="emailOpen" :purchase="purchase" :document="emailDocument" @sent="onSent" />
     </template>
@@ -647,7 +648,7 @@ async function receive(): Promise<void> {
 }
 
 .done {
-  color: var(--p-green-600);
+  color: var(--success-text);
   font-weight: 600;
 }
 

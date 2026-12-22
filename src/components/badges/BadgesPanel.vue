@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { openFile } from '@/utils/files'
 import { computed, ref, watch } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import Select from 'primevue/select'
@@ -138,7 +138,7 @@ function remove(b: Badge): void {
   <div class="badges">
     <div class="toolbar">
       <Select v-model="templateId" :options="templates" option-label="name" option-value="id" placeholder="Modèle" class="tpl" />
-      <RouterLink :to="{ name: 'badges' }" class="p-button p-button-text p-button-sm manage" title="Modèles, annuaire des personnes, états des badges"><i class="pi pi-id-card" /> Gérer les badges</RouterLink>
+      <RouterLink :to="{ name: 'badges' }" class="p-button p-button-text p-button-sm manage" title="Modèles, annuaire des personnes, états des badges"><i class="pi pi-id-card" aria-hidden="true" /> Gérer les badges</RouterLink>
       <Button v-if="selected.length && auth.can('badges.update')" :label="`Appliquer le modèle (${selected.length})`" text size="small" @click="applyTemplate" />
       <span class="grow" />
       <Button v-if="auth.can('badges.create')" label="Importer une liste" icon="pi pi-upload" text size="small" @click="importOpen = true" />
@@ -157,7 +157,7 @@ function remove(b: Badge): void {
           <td>
             <label class="photo" :title="auth.can('badges.update') ? 'Changer la photo' : ''">
               <img v-if="b.photo_url" :src="b.photo_url" alt="" />
-              <i v-else class="pi pi-camera muted" />
+              <i v-else class="pi pi-camera muted" aria-hidden="true" />
               <input v-if="auth.can('badges.update')" type="file" accept="image/png,image/jpeg,image/webp" hidden @change="onPhoto(b, $event)" />
             </label>
           </td>
@@ -172,7 +172,7 @@ function remove(b: Badge): void {
     </table>
     <p v-else class="muted">Aucun badge. Ajoutez les personnes une à une, ou collez la liste depuis un tableur.</p>
 
-    <Dialog v-model:visible="editOpen" :header="editing ? 'Modifier le badge' : 'Nouveau badge'" modal :style="{ width: '560px' }">
+    <FormDialog v-model:visible="editOpen" :header="editing ? 'Modifier le badge' : 'Nouveau badge'" modal :style="{ width: '560px' }">
       <form id="badge-form" class="form-grid" @submit.prevent="save">
         <Message v-if="error" class="form-field--full" severity="error" :closable="false">{{ error }}</Message>
         <div class="form-field"><label for="bd-fn">Prénom</label><InputText id="bd-fn" v-model="form.firstname" /></div>
@@ -189,9 +189,9 @@ function remove(b: Badge): void {
         <Button label="Annuler" text severity="secondary" @click="editOpen = false" />
         <Button label="Enregistrer" icon="pi pi-check" type="submit" form="badge-form" />
       </template>
-    </Dialog>
+    </FormDialog>
 
-    <Dialog v-model:visible="importOpen" header="Importer une liste" modal :style="{ width: '640px' }">
+    <FormDialog v-model:visible="importOpen" header="Importer une liste" modal :style="{ width: '640px' }">
       <p class="small muted">Copiez les colonnes depuis Excel ou un CSV, avec la ligne d'en-tête : Prénom, Nom, Fonction, Service, Direction, Matricule, Adresse, Validité.</p>
       <Textarea v-model="importText" rows="8" fluid placeholder="Prénom;Nom;Fonction;Matricule" class="mono" />
       <p class="small">
@@ -202,7 +202,7 @@ function remove(b: Badge): void {
         <Button label="Annuler" text severity="secondary" @click="importOpen = false" />
         <Button :label="`Importer ${preview.badges.length || ''}`" icon="pi pi-upload" :disabled="!preview.badges.length" @click="runImport" />
       </template>
-    </Dialog>
+    </FormDialog>
 
   </div>
 </template>

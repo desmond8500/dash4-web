@@ -2,7 +2,7 @@
 
 Dash4 est l'ERP de TYTO Services : clients, projets, devis, factures, stock, chantiers et finances au même endroit. Le front web est réservé aux **gestionnaires** ; les techniciens travaillent sur l'application mobile.
 
-<!-- mots-clés : crédits, flaticon, connexion, login, mot de passe, menu, raccourci, clavier, thème, sombre, clair, téléphone, mobile, smartphone, cartes -->
+<!-- mots-clés : crédits, flaticon, connexion, login, mot de passe, menu, raccourci, clavier, thème, sombre, clair, téléphone, mobile, smartphone, cartes, serveur injoignable, nouvelle version, recharger, retour, filtres, lien, onglet, saisie perdue, enregistrer -->
 
 ## Se connecter
 
@@ -34,6 +34,21 @@ La barre de recherche du haut cherche dans les pages du menu, les clients, conta
 - Flèches pour choisir un résultat, **Entrée** pour l'ouvrir, **Échap** pour fermer.
 
 Les listes ont aussi leur propre champ de recherche, qui ignore les accents et les majuscules.
+
+## Retrouver sa liste
+
+La recherche, les filtres et la page d'une liste sont gardés dans l'**adresse** : en revenant d'une fiche, vous retrouvez la liste où vous l'aviez laissée. Vous pouvez aussi envoyer ce lien à un collègue.
+
+Dans les tableaux, le nom d'une fiche est un **lien** : **Ctrl + clic** l'ouvre dans un nouvel onglet, **Tab** puis **Entrée** l'ouvre au clavier.
+
+## Ne pas perdre une saisie
+
+Si vous fermez une fenêtre (croix ou **Échap**) ou changez de page avec une saisie non enregistrée, Dash4 demande une **confirmation**. **Annuler** ferme sans demander.
+
+## Serveur injoignable, nouvelle version
+
+- **Serveur injoignable** : sans réseau à l'ouverture, Dash4 réessaie tout seul et rouvre la page demandée. Vous restez connecté.
+- **Une nouvelle version de Dash4 est en ligne** : cliquez sur **Recharger** après avoir enregistré votre travail.
 
 ## Raccourcis clavier
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, ref, watch } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
 import InputNumber from 'primevue/inputnumber'
 import Message from 'primevue/message'
 import SelectButton from 'primevue/selectbutton'
@@ -52,7 +52,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" :header="`Générer les niveaux — ${building?.name ?? ''}`" modal :style="{ width: '600px' }" :breakpoints="{ '640px': '96vw' }">
+  <FormDialog v-model:visible="visible" :header="`Générer les niveaux — ${building?.name ?? ''}`" modal :style="{ width: '600px' }" :breakpoints="{ '640px': '96vw' }">
     <form id="levels-form" class="levels" @submit.prevent="save">
       <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
       <div class="form-grid">
@@ -73,7 +73,7 @@ async function save(): Promise<void> {
       </div>
       <div class="preview" aria-label="Aperçu des niveaux">
         <span v-for="l in preview" :key="l.name" class="level" :class="{ exists: l.exists }" :title="l.exists ? 'Existe déjà : gardé' : ''">
-          {{ l.name }}<i v-if="l.exists" class="pi pi-check" />
+          {{ l.name }}<i v-if="l.exists" class="pi pi-check" aria-hidden="true" />
         </span>
         <span v-if="!preview.length" class="muted">Aucun niveau.</span>
       </div>
@@ -86,7 +86,7 @@ async function save(): Promise<void> {
       <Button label="Annuler" text severity="secondary" @click="visible = false" />
       <Button type="submit" form="levels-form" :label="toCreate > 1 ? `Créer ${toCreate} niveaux` : 'Créer le niveau'" icon="pi pi-check" :loading="saving" :disabled="!toCreate" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>
 
 <style scoped>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { latest, useListQuery } from '@/composables/useListQuery'
 import PageHero from '@/components/PageHero.vue'
 import StatTile from '@/components/StatTile.vue'
 import ViewModeToggle from '@/components/ViewModeToggle.vue'
@@ -47,11 +48,14 @@ const summary = ref<InvoiceSummary | null>(null)
 const total = ref(0)
 const loading = ref(false)
 const filters = reactive({ scope: 'unpaid' as Scope, search: '', page: 1, per_page: 25 })
+useListQuery(filters, () => load())
+const last = latest()
 const createOpen = ref(false)
 const money = (v: number) => formatMoney(v, settings.currency())
 
 async function load(): Promise<void> {
   loading.value = true
+  const current = last()
   try {
     const result = await api.invoices.list({
       ...FILTER[filters.scope],
@@ -59,12 +63,14 @@ async function load(): Promise<void> {
       page: filters.page,
       per_page: filters.per_page,
     })
+    if (!current()) return
     invoices.value = result.data
     total.value = result.meta.total
   } catch (e) {
+    if (!current()) return
     toast.add({ severity: 'error', summary: 'Chargement impossible', detail: e instanceof ApiError ? e.message : undefined, life: 5000 })
   } finally {
-    loading.value = false
+    if (current()) loading.value = false
   }
 }
 
@@ -139,7 +145,7 @@ onMounted(() => {
       :currency="settings.currency()"
       :loading="loading"
       :total="total"
-      :rows="filters.per_page"
+      :rows="filters.per_page" :first="(filters.page - 1) * filters.per_page"
       lazy
       @page="onPage"
     />
@@ -177,7 +183,7 @@ button.kpi {
 }
 
 .kpi.alert strong {
-  color: var(--p-red-500);
+  color: var(--danger-text);
 }
 
 .filters {

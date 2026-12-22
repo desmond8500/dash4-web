@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import PageHero from '@/components/PageHero.vue'
 import { onMounted, ref } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import Checkbox from 'primevue/checkbox'
@@ -141,7 +141,7 @@ function remove(p: Printer): void {
     <div class="printer-grid">
       <div v-for="p in printers" :key="p.id" class="printer-card" :class="{ inactive: !p.is_active }">
         <div class="card-head">
-          <h2><i class="pi pi-print" /> {{ p.name }}</h2>
+          <h2><i class="pi pi-print" aria-hidden="true" /> {{ p.name }}</h2>
           <Tag v-if="p.is_default" value="Par défaut" severity="info" />
           <Tag v-if="!p.is_active" value="Désactivée" severity="secondary" />
         </div>
@@ -182,7 +182,7 @@ function remove(p: Printer): void {
       <template #empty><span class="muted">Aucune impression envoyée.</span></template>
     </DataTable>
 
-    <Dialog v-model:visible="dialog" :header="form.id ? 'Modifier l\'imprimante' : 'Ajouter une imprimante'" modal :style="{ width: '640px' }" :breakpoints="{ '700px': '95vw' }">
+    <FormDialog v-model:visible="dialog" :header="form.id ? 'Modifier l\'imprimante' : 'Ajouter une imprimante'" modal :style="{ width: '640px' }" :breakpoints="{ '700px': '95vw' }">
       <div class="form-grid">
         <div class="form-field form-field--full">
           <label for="pr-name">Nom</label>
@@ -234,7 +234,7 @@ function remove(p: Printer): void {
         <Button label="Annuler" severity="secondary" text @click="dialog = false" />
         <Button label="Enregistrer" icon="pi pi-check" :loading="saving" :disabled="!form.name.trim()" @click="save" />
       </template>
-    </Dialog>
+    </FormDialog>
   </div>
 </template>
 

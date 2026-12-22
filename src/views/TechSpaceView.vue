@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RowLink from '@/components/RowLink.vue'
 import PageHero from '@/components/PageHero.vue'
 import { searchOnly } from '@/utils/listSearch'
 import ListSearch from '@/components/ListSearch.vue'
@@ -171,7 +172,7 @@ function removeRequest(r: TechAccessRequest): void {
           <DataTable :value="shownShares" :loading="loadingShares" data-key="id" row-hover class="clickable" @row-click="(e) => (detail = e.data)">
             <template #empty>Aucune information {{ shareStatus === 'active' ? 'en cours' : 'expirée' }}.</template>
             <Column header="Information">
-              <template #body="{ data }"><strong>{{ data.title }}</strong><div class="muted small">{{ data.category.label }}<template v-if="data.task"> · {{ data.task.title }}</template><template v-else-if="data.project"> · {{ data.project.name }}</template></div></template>
+              <template #body="{ data }"><strong><RowLink @open="detail = data">{{ data.title }}</RowLink></strong><div class="muted small">{{ data.category.label }}<template v-if="data.task"> · {{ data.task.title }}</template><template v-else-if="data.project"> · {{ data.project.name }}</template></div></template>
             </Column>
             <Column header="Destinataires">
               <template #body="{ data }">{{ (data.recipients ?? []).map((r: { full_name: string }) => r.full_name).join(', ') }}<div class="muted small">Lu : {{ reads(data) }}</div></template>
@@ -226,7 +227,7 @@ function removeRequest(r: TechAccessRequest): void {
         <h3>Destinataires</h3>
         <ul class="recipients">
           <li v-for="r in detail.recipients" :key="r.id">
-            <i :class="r.read_at ? 'pi pi-check-circle ok' : 'pi pi-circle muted'" /> {{ r.full_name }}
+            <i :class="r.read_at ? 'pi pi-check-circle ok' : 'pi pi-circle muted'" aria-hidden="true" /> {{ r.full_name }}
             <span class="muted small">{{ r.read_at ? `lu le ${formatDateTime(r.read_at)}` : 'pas encore lu' }}</span>
           </li>
         </ul>
@@ -289,7 +290,7 @@ function removeRequest(r: TechAccessRequest): void {
 }
 
 .ok {
-  color: var(--p-green-500);
+  color: var(--success-text);
 }
 
 .row-actions {

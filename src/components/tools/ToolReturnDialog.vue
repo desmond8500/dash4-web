@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { ref, watch } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
 import Message from 'primevue/message'
 import Select from 'primevue/select'
 import { ApiError } from '@dash4/shared'
@@ -42,7 +42,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" :header="`Retour — ${props.tool?.title ?? ''}`" modal :style="{ width: '480px' }" :breakpoints="{ '520px': '96vw' }">
+  <FormDialog v-model:visible="visible" :header="`Retour — ${props.tool?.title ?? ''}`" modal :style="{ width: '480px' }" :breakpoints="{ '520px': '96vw' }">
     <form id="return-form" class="form-grid" @submit.prevent="save">
       <Message v-if="error" class="form-field--full" severity="error" :closable="false">{{ error }}</Message>
       <p v-if="props.loan" class="form-field--full">Rendu par <strong>{{ props.loan.borrower_label }}</strong>.</p>
@@ -56,5 +56,5 @@ async function save(): Promise<void> {
       <Button label="Annuler" text severity="secondary" @click="visible = false" />
       <Button label="Enregistrer le retour" icon="pi pi-sign-in" type="submit" form="return-form" :loading="saving" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>

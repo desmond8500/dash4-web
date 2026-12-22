@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { openFile } from '@/utils/files'
 import { markdownToText } from '@dash4/shared'
 import MarkdownView from '@/components/MarkdownView.vue'
@@ -317,7 +318,7 @@ async function removeCatalog(id: number): Promise<void> {
           <ul class="tree">
             <li v-for="b in site!.buildings" :key="b.id">
               <div class="node">
-                <i class="pi pi-building muted" /><strong class="grow">{{ b.name }}</strong>
+                <i class="pi pi-building muted" aria-hidden="true" /><strong class="grow">{{ b.name }}</strong>
                 <template v-if="can.manage">
                   <Button v-if="can.create" icon="pi pi-plus" text rounded size="small" aria-label="Ajouter un niveau" title="Ajouter un niveau" @click="editPlace(`Nouveau niveau — ${b.name}`, '', null, (n, d) => api.sites.addLevel(b.id, { name: n, description: d }))" />
                   <Button v-if="can.create" icon="pi pi-sort-amount-up-alt" text rounded size="small" aria-label="Générer les niveaux" title="Générer les niveaux (sous-sols, RDC, étages…)" @click="generateLevels(b)" />
@@ -331,7 +332,7 @@ async function removeCatalog(id: number): Promise<void> {
               <ul>
                 <li v-for="l in b.levels" :key="l.id">
                   <div class="node">
-                    <i class="pi pi-bars muted" /><span class="grow">{{ l.name }}</span>
+                    <i class="pi pi-bars muted" aria-hidden="true" /><span class="grow">{{ l.name }}</span>
                     <template v-if="can.manage">
                       <Button v-if="can.create" icon="pi pi-plus" text rounded size="small" aria-label="Ajouter une pièce" title="Ajouter une pièce" @click="editPlace(`Nouvelle pièce — ${l.name}`, '', null, (n, d) => api.sites.addRoom(l.id, { name: n, description: d }))" />
                       <Button v-if="can.create" icon="pi pi-th-large" text rounded size="small" aria-label="Ajouter des locaux" :title="`Ajouter des locaux au niveau ${l.name} (liste ou numérotés)`" @click="generateRooms(b, l.id)" />
@@ -370,8 +371,8 @@ async function removeCatalog(id: number): Promise<void> {
           <template #content>
             <div class="system-head">
               <button type="button" class="toggle" :aria-expanded="!!openSystems[s.id]" @click="openSystems[s.id] = !openSystems[s.id]">
-                <i :class="openSystems[s.id] ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" />
-                <i v-if="s.system?.icon" :class="`pi ${s.system.icon}`" />
+                <i :class="openSystems[s.id] ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" aria-hidden="true" />
+                <i v-if="s.system?.icon" :class="`pi ${s.system.icon}`" aria-hidden="true" />
                 <strong>{{ s.name }}</strong>
                 <span v-if="buildingName(s.building_id)" class="muted small">· {{ buildingName(s.building_id) }}</span>
               </button>
@@ -409,7 +410,7 @@ async function removeCatalog(id: number): Promise<void> {
                     <tr v-for="e in [node.item, ...node.children]" :key="e.id" :class="{ child: e.parent_id }">
                       <td>
                         <div class="equipment-name">
-                          <i v-if="e.parent_id" class="pi pi-angle-right muted" />
+                          <i v-if="e.parent_id" class="pi pi-angle-right muted" aria-hidden="true" />
                           <ArticleThumb v-if="e.article?.image_url" :url="e.article.image_url" :padding="e.article.image_padding" :alt="e.article.designation" />
                           <div>
                             <button type="button" class="link" @click="detail = e">{{ e.name }}</button>
@@ -448,7 +449,7 @@ async function removeCatalog(id: number): Promise<void> {
     </div>
 
     <!-- Fenêtres -->
-    <Dialog v-model:visible="place.open" :header="place.title" modal :style="{ width: '420px' }">
+    <FormDialog v-model:visible="place.open" :header="place.title" modal :style="{ width: '420px' }">
       <form id="place-form" class="form-grid" @submit.prevent="savePlace">
         <div class="form-field form-field--full"><label for="pl-name">Nom</label><InputText id="pl-name" v-model="place.name" autofocus /></div>
         <div class="form-field form-field--full"><label for="pl-desc">Description</label><MarkdownEditor id="pl-desc" v-model="place.description" rows="2" auto-resize /></div>
@@ -457,9 +458,9 @@ async function removeCatalog(id: number): Promise<void> {
         <Button label="Annuler" text severity="secondary" @click="place.open = false" />
         <Button label="Enregistrer" type="submit" form="place-form" :disabled="!place.name.trim()" />
       </template>
-    </Dialog>
+    </FormDialog>
 
-    <Dialog v-model:visible="systemDialog.open" :header="systemDialog.system ? 'Modifier le système' : 'Ajouter un système'" modal :style="{ width: '480px' }">
+    <FormDialog v-model:visible="systemDialog.open" :header="systemDialog.system ? 'Modifier le système' : 'Ajouter un système'" modal :style="{ width: '480px' }">
       <form id="system-form" class="form-grid" @submit.prevent="saveSystem">
         <div class="form-field form-field--full">
           <label for="sys-cat">Type de système</label>
@@ -476,9 +477,9 @@ async function removeCatalog(id: number): Promise<void> {
         <Button label="Annuler" text severity="secondary" @click="systemDialog.open = false" />
         <Button label="Enregistrer" type="submit" form="system-form" :disabled="!systemDialog.name.trim() && !systemDialog.system_id" />
       </template>
-    </Dialog>
+    </FormDialog>
 
-    <Dialog v-model:visible="progress.open" :header="`Avancement — ${progress.system?.name ?? ''}`" modal :style="{ width: '480px' }">
+    <FormDialog v-model:visible="progress.open" :header="`Avancement — ${progress.system?.name ?? ''}`" modal :style="{ width: '480px' }">
       <form id="progress-form" class="form-grid" @submit.prevent="saveProgress">
         <div class="form-field"><label for="pr-percent">Avancement (%)</label><InputNumber v-model="progress.percent" input-id="pr-percent" :min="0" :max="100" suffix=" %" show-buttons :step="5" /></div>
         <div class="form-field"><label for="pr-date">Date</label><DatePicker v-model="progress.date" input-id="pr-date" date-format="dd/mm/yy" :max-date="new Date()" /></div>
@@ -510,7 +511,7 @@ async function removeCatalog(id: number): Promise<void> {
         <Button label="Fermer" text severity="secondary" @click="progress.open = false" />
         <Button label="Enregistrer le relevé" type="submit" form="progress-form" />
       </template>
-    </Dialog>
+    </FormDialog>
 
     <Dialog :visible="!!detail" :header="detail?.name" modal :style="{ width: '620px' }" :breakpoints="{ '660px': '95vw' }" @update:visible="(v: boolean) => !v && (detail = null)">
       <template v-if="detail">
@@ -538,7 +539,7 @@ async function removeCatalog(id: number): Promise<void> {
         <template v-if="detail.article && auth.can('stock.view')">
           <div class="article-doc-head">
             <h4>Documentation de l'article</h4>
-            <RouterLink :to="{ name: 'article', params: { id: detail.article.id } }" class="muted">Ouvrir l'article <i class="pi pi-arrow-right" /></RouterLink>
+            <RouterLink :to="{ name: 'article', params: { id: detail.article.id } }" class="muted">Ouvrir l'article <i class="pi pi-arrow-right" aria-hidden="true" /></RouterLink>
           </div>
           <SelectButton v-model="articleDocKind" :options="articleDocKinds" option-label="label" option-value="value" :allow-empty="false" aria-label="Documentation de l'article" />
           <AttachmentsPanel :key="`${detail.article.id}-${articleDocKind}`" :kind="articleDocKind" type="articles" :id="detail.article.id" :can-add="false" :can-manage="false" />
@@ -562,10 +563,10 @@ async function removeCatalog(id: number): Promise<void> {
       </p>
     </Dialog>
 
-    <Dialog v-model:visible="catalogOpen" header="Catalogue des systèmes" modal :style="{ width: '440px' }">
+    <FormDialog v-model:visible="catalogOpen" header="Catalogue des systèmes" modal :style="{ width: '440px' }">
       <ul class="catalog">
         <li v-for="c in catalog" :key="c.id">
-          <i v-if="c.icon" :class="`pi ${c.icon}`" /> <span class="grow">{{ c.name }}</span>
+          <i v-if="c.icon" :class="`pi ${c.icon}`" aria-hidden="true" /> <span class="grow">{{ c.name }}</span>
           <Button
             icon="pi pi-paperclip"
             :label="c.documents_count ? String(c.documents_count) : undefined"
@@ -583,7 +584,7 @@ async function removeCatalog(id: number): Promise<void> {
         <InputText v-model="newCatalog" placeholder="Nouveau système" class="grow" />
         <Button type="submit" icon="pi pi-plus" aria-label="Ajouter" :disabled="!newCatalog.trim()" />
       </form>
-    </Dialog>
+    </FormDialog>
 
     <Dialog v-model:visible="systemsPdf.open" header="Systèmes du chantier (PDF)" modal :style="{ width: '460px' }">
       <div class="form-grid">

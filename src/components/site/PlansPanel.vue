@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { askText } from '@/utils/ask'
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
@@ -123,8 +125,8 @@ async function removeMarker(m: PlanMarker): Promise<void> {
   selected.value = null
 }
 
-function rename(plan: Plan): void {
-  const name = window.prompt('Nom du plan', plan.name)?.trim()
+async function rename(plan: Plan): Promise<void> {
+  const name = await askText({ title: 'Renommer le plan', label: 'Nom du plan', value: plan.name })
   if (name && name !== plan.name) void api.plans.update(plan.id, { name }).then(replace)
 }
 function remove(plan: Plan): void {
@@ -149,7 +151,7 @@ function remove(plan: Plan): void {
   <div class="plans">
     <aside class="list">
       <button v-for="p in plans" :key="p.id" type="button" class="item" :class="{ active: current?.id === p.id }" @click="open(p)">
-        <i :class="p.kind === 'pdf' ? 'pi pi-file-pdf' : 'pi pi-image'" />
+        <i :class="p.kind === 'pdf' ? 'pi pi-file-pdf' : 'pi pi-image'" aria-hidden="true" />
         <span class="grow">{{ p.name }}</span>
         <span class="muted small">{{ p.markers?.length ?? 0 }}</span>
       </button>
@@ -181,7 +183,7 @@ function remove(plan: Plan): void {
       <div class="canvas">
         <div v-if="loadingImage" class="center"><ProgressSpinner /></div>
         <div v-else-if="image" class="stage" :style="{ width: `${zoom * 100}%` }">
-          <img :src="image.url" :alt="current.name" :class="{ crosshair: placing }" draggable="false" @click="onImageClick" />
+          <img :src="image.url" :alt="current.name" :class="{ crosshair: placing }" draggable="false" @click="onImageClick" loading="lazy" />
           <button
             v-for="m in pageMarkers"
             :key="m.id"
@@ -198,7 +200,7 @@ function remove(plan: Plan): void {
     </section>
     <section v-else class="viewer center muted">Choisissez ou envoyez un plan.</section>
 
-    <Dialog v-model:visible="draft.open" header="Nouveau repère" modal :style="{ width: '440px' }">
+    <FormDialog v-model:visible="draft.open" header="Nouveau repère" modal :style="{ width: '440px' }">
       <form id="marker-form" class="form-grid" @submit.prevent="saveMarker">
         <div class="form-field form-field--full">
           <label for="mk-eq">Équipement</label>
@@ -211,7 +213,7 @@ function remove(plan: Plan): void {
         <Button label="Annuler" text severity="secondary" @click="draft.open = false" />
         <Button label="Placer" icon="pi pi-map-marker" type="submit" form="marker-form" />
       </template>
-    </Dialog>
+    </FormDialog>
 
     <Dialog :visible="!!selected" :header="selected?.label ?? findEquipment(selected?.equipment_id ?? null)?.name ?? 'Repère'" modal :style="{ width: '440px' }" @update:visible="(v: boolean) => !v && (selected = null)">
       <template v-if="selected">
@@ -330,7 +332,7 @@ function remove(plan: Plan): void {
   left: 20px;
   top: -3px;
   white-space: nowrap;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: #111827;
   background: rgb(255 255 255 / 0.85);

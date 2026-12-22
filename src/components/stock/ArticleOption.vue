@@ -17,7 +17,7 @@ watch(() => props.article.image_url, () => (broken.value = false))
   <div class="article-option">
     <span class="thumb" aria-hidden="true">
       <img v-if="props.article.image_url && !broken" :src="props.article.image_url" :style="imagePaddingStyle(props.article.image_padding)" alt="" loading="lazy" @error="broken = true" />
-      <i v-else class="pi pi-box" />
+      <i v-else class="pi pi-box" aria-hidden="true" />
     </span>
     <span class="text">
       <span class="designation">{{ props.article.designation }}</span>
@@ -74,7 +74,7 @@ watch(() => props.article.image_url, () => (broken.value = false))
   font-variant-numeric: tabular-nums;
 }
 .stock.low {
-  color: var(--p-red-500);
+  color: var(--danger-text);
   font-weight: 600;
 }
 </style>

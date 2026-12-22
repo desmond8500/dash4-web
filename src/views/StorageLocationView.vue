@@ -100,12 +100,12 @@ const removeBlocked = computed(() =>
         <nav class="crumbs" aria-label="Emplacements parents">
           <RouterLink :to="{ name: 'storage-locations' }">Emplacements</RouterLink>
           <template v-for="a in location.ancestors" :key="a.id">
-            <i class="pi pi-angle-right" />
+            <i class="pi pi-angle-right" aria-hidden="true" />
             <RouterLink :to="{ name: 'storage-location', params: { id: a.id } }">{{ a.name }}</RouterLink>
           </template>
         </nav>
         <div class="page-header">
-          <h1><i :class="location.children_count ? 'pi pi-folder' : 'pi pi-map-marker'" /> {{ location.name }}</h1>
+          <h1><i :class="location.children_count ? 'pi pi-folder' : 'pi pi-map-marker'" aria-hidden="true" /> {{ location.name }}</h1>
           <Button v-if="location.can.delete" icon="pi pi-trash" severity="danger" outlined aria-label="Supprimer" :disabled="!!removeBlocked" :title="removeBlocked" @click="remove" />
         </div>
       </section>
@@ -139,7 +139,7 @@ const removeBlocked = computed(() =>
       <h2>Emplacements dedans <span v-if="location.children.length" class="count">{{ location.children.length }}</span></h2>
       <div v-if="location.children.length" class="cards">
         <RouterLink v-for="c in location.children" :key="c.id" :to="{ name: 'storage-location', params: { id: c.id } }" class="card" :class="{ inactive: !c.is_active }">
-          <span class="title"><i :class="c.children_count ? 'pi pi-folder' : 'pi pi-map-marker'" /> {{ c.name }}<span v-if="c.code" class="muted"> · {{ c.code }}</span></span>
+          <span class="title"><i :class="c.children_count ? 'pi pi-folder' : 'pi pi-map-marker'" aria-hidden="true" /> {{ c.name }}<span v-if="c.code" class="muted"> · {{ c.code }}</span></span>
           <strong>{{ c.total_articles_count }} article(s)</strong>
           <small class="muted">
             {{ formatQty(c.total_units) }} pièce(s)<template v-if="c.children_count"> · {{ c.children_count }} emplacement(s) dedans</template><template v-if="!c.is_active"> · inactif</template>

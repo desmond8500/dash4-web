@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, onMounted, ref } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import Checkbox from 'primevue/checkbox'
@@ -162,7 +162,7 @@ function remove(signature: EmailSignature): void {
             <Tag v-if="s.is_default" value="Par défaut" severity="success" />
           </header>
           <pre class="preview">{{ s.preview }}</pre>
-          <img v-if="s.image_url" :src="s.image_url" :style="{ width: `${Math.min(s.image_width, 240)}px` }" class="sig-image" alt="" />
+          <img v-if="s.image_url" :src="s.image_url" :style="{ width: `${Math.min(s.image_width, 240)}px` }" class="sig-image" alt="" loading="lazy" />
           <footer v-if="s.can_edit">
             <Button v-if="!s.is_default" label="Par défaut" size="small" text @click="makeDefault(s)" />
             <Button icon="pi pi-pencil" size="small" text rounded aria-label="Modifier" @click="openEditor(s)" />
@@ -172,7 +172,7 @@ function remove(signature: EmailSignature): void {
       </div>
     </div>
 
-    <Dialog v-model:visible="open" :header="edited ? 'Modifier la signature' : form.shared ? 'Signature de l\'entreprise' : 'Nouvelle signature'" modal :style="{ width: '600px' }" :breakpoints="{ '650px': '95vw' }">
+    <FormDialog v-model:visible="open" :header="edited ? 'Modifier la signature' : form.shared ? 'Signature de l\'entreprise' : 'Nouvelle signature'" modal :style="{ width: '600px' }" :breakpoints="{ '650px': '95vw' }">
       <div class="form-grid">
         <div class="form-field form-field--full">
           <label for="sig-name">Nom</label>
@@ -200,7 +200,7 @@ function remove(signature: EmailSignature): void {
         <div class="form-field form-field--full">
           <label>Photo ou logo (facultatif)</label>
           <div class="image-row">
-            <img v-if="shownImage" :src="shownImage" :style="{ width: `${form.image_width}px` }" class="sig-image" alt="" />
+            <img v-if="shownImage" :src="shownImage" :style="{ width: `${form.image_width}px` }" class="sig-image" alt="" loading="lazy" />
             <div class="image-actions">
               <Button :label="shownImage ? 'Changer l\'image' : 'Ajouter une image'" icon="pi pi-image" size="small" severity="secondary" outlined @click="imageInput?.click()" />
               <Button v-if="shownImage" label="Retirer" size="small" text severity="danger" @click="clearImage" />
@@ -222,7 +222,7 @@ function remove(signature: EmailSignature): void {
         <Button label="Annuler" severity="secondary" text @click="open = false" />
         <Button label="Enregistrer" icon="pi pi-check" :loading="saving" :disabled="!form.name.trim() || !form.body.trim()" @click="save" />
       </template>
-    </Dialog>
+    </FormDialog>
   </div>
 </template>
 

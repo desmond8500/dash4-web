@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askText } from '@/utils/ask'
 import { openFile, saveFile } from '@/utils/files'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -14,8 +15,6 @@ import Select from 'primevue/select'
 import Slider from 'primevue/slider'
 import Tab from 'primevue/tab'
 import TabList from 'primevue/tablist'
-import TabPanel from 'primevue/tabpanel'
-import TabPanels from 'primevue/tabpanels'
 import Tabs from 'primevue/tabs'
 import ToggleSwitch from 'primevue/toggleswitch'
 import { useConfirm } from 'primevue/useconfirm'
@@ -269,10 +268,10 @@ async function onUpload(event: Event): Promise<void> {
   }
 }
 
-function renamePlan(): void {
+async function renamePlan(): Promise<void> {
   const plan = current.value
   if (!plan) return
-  const name = window.prompt('Nom du plan', plan.name)?.trim()
+  const name = await askText({ title: 'Renommer le plan', label: 'Nom du plan', value: plan.name })
   if (name && name !== plan.name) void api.plans.update(plan.id, { name }).then(replacePlan)
 }
 
@@ -860,8 +859,6 @@ function stepMarker(delta: number): void {
 }
 const fileLabel = computed(() => (current.value?.kind === 'pdf' ? `PDF · ${base.value?.pages ?? 1} page${(base.value?.pages ?? 1) > 1 ? 's' : ''}` : 'Image'))
 const saveChip = computed(() => ({ idle: 'Sauvegarde automatique', pending: 'Enregistré · aperçu PDF à venir', saving: 'Mise à jour de l’aperçu PDF…', saved: 'Sauvegarde automatique', error: 'Aperçu PDF non envoyé' })[renderState.value])
-
-const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre à jour…', saving: 'Mise à jour de l’aperçu PDF…', saved: 'Aperçu PDF à jour', error: "Aperçu PDF non envoyé" })[renderState.value])
 </script>
 
 <template>
@@ -1388,7 +1385,7 @@ const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre 
 }
 .save-chip.error {
   background: color-mix(in srgb, var(--p-red-500) 14%, transparent);
-  color: var(--p-red-600);
+  color: var(--danger-text);
 }
 /* Barre d'outils */
 .toolbar {
@@ -1597,7 +1594,7 @@ const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre 
   left: 50%;
   transform: translateX(-50%);
   margin-top: 2px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
   color: #111827;
@@ -1669,7 +1666,7 @@ const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre 
 }
 .swatch.auto {
   background: var(--p-content-hover-background);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--p-text-color);
 }
 .swatch.picker {
@@ -1752,7 +1749,7 @@ const renderLabel = computed(() => ({ idle: '', pending: 'Aperçu PDF à mettre 
   border-radius: 999px;
   background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
   color: var(--p-primary-color);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 .pal-item.placed {

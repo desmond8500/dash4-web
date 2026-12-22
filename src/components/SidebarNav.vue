@@ -84,7 +84,7 @@ function go(to: string): void {
         :title="props.collapsed ? node.entry.label : undefined"
         @click="emit('navigate')"
       >
-        <i :class="node.entry.icon" />
+        <i :class="node.entry.icon" aria-hidden="true" />
         <span class="label">{{ node.entry.label }}</span>
         <span v-if="props.badgeFor(node.entry)" class="nav-badge">{{ props.badgeFor(node.entry) }}</span>
         <span v-if="props.collapsed && props.badgeFor(node.entry)" class="dot" aria-hidden="true" />
@@ -101,7 +101,7 @@ function go(to: string): void {
         aria-haspopup="true"
         @click="showFlyout($event, node)"
       >
-        <i :class="node.group.icon" />
+        <i :class="node.group.icon" aria-hidden="true" />
         <span v-if="groupBadge(node.entries)" class="dot" aria-hidden="true" />
       </button>
 
@@ -115,7 +115,7 @@ function go(to: string): void {
           :aria-controls="`menu-${node.group.key}`"
           @click="setOpen(node.group.key, !open.has(node.group.key))"
         >
-          <i :class="node.group.icon" />
+          <i :class="node.group.icon" aria-hidden="true" />
           <span class="label">{{ node.group.label }}</span>
           <span v-if="!open.has(node.group.key) && groupBadge(node.entries)" class="nav-badge">{{ groupBadge(node.entries) }}</span>
           <i class="pi chevron" :class="open.has(node.group.key) ? 'pi-angle-down' : 'pi-angle-right'" aria-hidden="true" />
@@ -130,7 +130,7 @@ function go(to: string): void {
             :aria-current="active === entry ? 'page' : undefined"
             @click="emit('navigate')"
           >
-            <i :class="entry.icon" />
+            <i :class="entry.icon" aria-hidden="true" />
             <span class="label">{{ entry.label }}</span>
             <span v-if="props.badgeFor(entry)" class="nav-badge">{{ props.badgeFor(entry) }}</span>
           </RouterLink>

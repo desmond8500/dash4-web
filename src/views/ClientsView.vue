@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { latest, useListQuery } from '@/composables/useListQuery'
+import RowLink from '@/components/RowLink.vue'
 import ViewModeToggle from '@/components/ViewModeToggle.vue'
 import CardGrid from '@/components/CardGrid.vue'
 import { useViewMode } from '@/composables/useViewMode'
@@ -40,6 +42,8 @@ const filters = reactive({
   page: 1,
   per_page: 25,
 })
+useListQuery(filters, () => load())
+const last = latest()
 const dialogOpen = ref(false)
 
 // Chiffres de l'en-tête : un appel léger par statut (seul le total est lu), cliquables pour filtrer
@@ -78,6 +82,7 @@ const statusOptions = [
 
 async function load(): Promise<void> {
   loading.value = true
+  const current = last()
   try {
     const result = await api.clients.list({
       search: filters.search || undefined,
@@ -87,9 +92,11 @@ async function load(): Promise<void> {
       page: filters.page,
       per_page: filters.per_page,
     })
+    if (!current()) return
     clients.value = result.data
     total.value = result.meta.total
   } catch (e) {
+    if (!current()) return
     toast.add({
       severity: 'error',
       summary: 'Chargement impossible',
@@ -97,7 +104,7 @@ async function load(): Promise<void> {
       life: 5000,
     })
   } finally {
-    loading.value = false
+    if (current()) loading.value = false
   }
 }
 
@@ -165,8 +172,8 @@ onMounted(() => {
         <InputIcon class="pi pi-search" />
         <InputText v-model="filters.search" placeholder="Rechercher un client" />
       </IconField>
-      <Select v-model="filters.type" :options="typeOptions" option-label="label" option-value="value" />
-      <Select v-model="filters.status" :options="statusOptions" option-label="label" option-value="value" />
+      <Select v-model="filters.type" aria-label="Type de client" :options="typeOptions" option-label="label" option-value="value" placeholder="Tous les types" />
+      <Select v-model="filters.status" aria-label="Statut" :options="statusOptions" option-label="label" option-value="value" placeholder="Tous les statuts" />
       <ToggleButton v-model="filters.favorite" on-label="Favoris" off-label="Favoris" on-icon="pi pi-star-fill" off-icon="pi pi-star" />
     </div>
 
@@ -176,7 +183,7 @@ onMounted(() => {
       :loading="loading"
       lazy
       :total="total"
-      :rows="filters.per_page"
+      :rows="filters.per_page" :first="(filters.page - 1) * filters.per_page"
       empty-text="Aucun client."
       @open="(c) => router.push({ name: 'client', params: { id: c.id } })"
       @page="onPage"
@@ -185,18 +192,18 @@ onMounted(() => {
         <div class="card-head">
           <ClientLogo :name="item.name" :url="item.logo_url" :size="44" />
           <div>
-            <span class="card-title"><i v-if="item.is_favorite" class="pi pi-star-fill favorite" aria-label="Favori" /> {{ item.name }}</span>
+            <span class="card-title"><i v-if="item.is_favorite" class="pi pi-star-fill favorite" aria-label="Favori" role="img" /> {{ item.name }}</span>
             <span class="card-sub">{{ item.type.label }}</span>
           </div>
         </div>
         <div class="card-meta">
-          <span v-if="item.address"><i class="pi pi-map-marker" /> {{ item.address }}</span>
-          <span v-if="item.phones?.[0]"><i class="pi pi-phone" /> {{ item.phones[0].number }}</span>
-          <span v-if="item.emails?.[0]"><i class="pi pi-envelope" /> {{ item.emails[0].address }}</span>
+          <span v-if="item.address"><i class="pi pi-map-marker" aria-hidden="true" /> {{ item.address }}</span>
+          <span v-if="item.phones?.[0]"><i class="pi pi-phone" aria-hidden="true" /> {{ item.phones[0].number }}</span>
+          <span v-if="item.emails?.[0]"><i class="pi pi-envelope" aria-hidden="true" /> {{ item.emails[0].address }}</span>
         </div>
         <div class="card-foot">
           <Tag :value="item.status.label" :severity="statusSeverity(item.status.value)" />
-          <span class="muted"><i class="pi pi-users" /> {{ item.contacts_count ?? 0 }}</span>
+          <span class="muted"><i class="pi pi-users" aria-hidden="true" /> {{ item.contacts_count ?? 0 }}</span>
         </div>
       </template>
     </CardGrid>
@@ -206,7 +213,7 @@ onMounted(() => {
       :loading="loading"
       lazy
       paginator
-      :rows="filters.per_page"
+      :rows="filters.per_page" :first="(filters.page - 1) * filters.per_page"
       :total-records="total"
       :rows-per-page-options="[25, 50, 100]"
       data-key="id"
@@ -224,8 +231,8 @@ onMounted(() => {
             <ClientLogo :name="data.name" :url="data.logo_url" :size="36" />
             <div class="name">
               <strong>
-                <i v-if="data.is_favorite" class="pi pi-star-fill favorite" aria-label="Favori" />
-                {{ data.name }}
+                <i v-if="data.is_favorite" class="pi pi-star-fill favorite" aria-label="Favori" role="img" />
+                <RowLink :to="{ name: 'client', params: { id: data.id } }">{{ data.name }}</RowLink>
               </strong>
               <span class="muted">{{ data.address }}</span>
             </div>

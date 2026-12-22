@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Avatar from 'primevue/avatar'
@@ -16,8 +16,10 @@ import TytoLogo from '@/components/TytoLogo.vue'
 import GlobalSearch from '@/components/GlobalSearch.vue'
 import { useToast } from 'primevue/usetoast'
 import NotificationBell from '@/components/NotificationBell.vue'
-import ClientRequestDialog from '@/components/ClientRequestDialog.vue'
 import ScrollTopButton from '@/components/ScrollTopButton.vue'
+
+// Chargée à la première demande saisie (calendrier et sélecteurs compris), pas à la connexion
+const ClientRequestDialog = defineAsyncComponent(() => import('@/components/ClientRequestDialog.vue'))
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -45,6 +47,8 @@ onUnmounted(() => {
   messaging.stop()
 })
 
+const requestDialogUsed = ref(false)
+watch(() => requests.quickOpen, (open) => open && (requestDialogUsed.value = true))
 const mobileMenuOpen = ref(false)
 const userMenu = ref<InstanceType<typeof Menu> | null>(null)
 
@@ -142,7 +146,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
       </div>
       <div class="sidebar-foot">
         <RouterLink :to="{ name: 'profile' }" class="foot-link" :title="sidebarCollapsed ? 'Mon profil' : undefined">
-          <i class="pi pi-user" />
+          <i class="pi pi-user" aria-hidden="true" />
           <span v-if="!sidebarCollapsed">Mon profil</span>
         </RouterLink>
         <Button
@@ -186,6 +190,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
           v-if="auth.can('client_requests.create')"
           class="btn-gold topbar-request"
           label="Demande"
+          aria-label="Noter une demande client"
           icon="pi pi-plus"
           size="small"
           title="Noter une demande client (raccourci : N)"
@@ -199,7 +204,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             <span class="user-name">{{ auth.user?.full_name }}</span>
             <span v-if="userRole" class="user-role">{{ userRole }}</span>
           </span>
-          <i class="pi pi-angle-down" />
+          <i class="pi pi-angle-down" aria-hidden="true" />
         </button>
         <Menu ref="userMenu" :model="userMenuItems" popup />
       </header>
@@ -210,6 +215,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
       <ScrollTopButton />
 
       <ClientRequestDialog
+        v-if="requestDialogUsed"
         v-model:visible="requests.quickOpen"
         :request="null"
         :client-id="requests.quickClientId"
@@ -442,12 +448,44 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
     display: none;
   }
 
+  .topbar-search {
+    margin-inline: 0;
+  }
+
   .topbar {
     padding: 0.5rem 1rem;
   }
 
   .content {
     padding: 1rem;
+  }
+}
+
+/* Téléphone : bouton « Demande » réduit à son icône, la recherche garde la place */
+@media (max-width: 640px) {
+  .topbar {
+    gap: 0.4rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .topbar-request {
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .topbar-request :deep(.p-button-label) {
+    display: none;
+  }
+
+  .user-button {
+    padding: 0.25rem;
+  }
+
+  .user-button .pi-angle-down {
+    display: none;
   }
 }
 </style>

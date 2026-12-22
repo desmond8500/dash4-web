@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { askText } from '@/utils/ask'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
@@ -229,7 +230,7 @@ function onCreated(c: Conversation): void {
 async function rename(): Promise<void> {
   const c = current.value
   if (!c) return
-  const title = window.prompt('Nom du groupe', c.title)?.trim()
+  const title = await askText({ title: 'Renommer le groupe', label: 'Nom du groupe', value: c.title })
   if (!title || title === c.title) return
   replace(await api.messaging.rename(c.id, title))
 }
@@ -320,7 +321,7 @@ onUnmounted(() => {
       </div>
       <InputText v-model="search" placeholder="Rechercher…" fluid />
       <button v-if="!notifyAsked" type="button" class="notify" @click="askNotifications">
-        <i class="pi pi-bell" /> Être prévenu des nouveaux messages
+        <i class="pi pi-bell" aria-hidden="true" /> Être prévenu des nouveaux messages
       </button>
       <p v-if="!list.length" class="muted empty">Aucune conversation.</p>
       <button
@@ -370,7 +371,7 @@ onUnmounted(() => {
           <div class="msg" :class="{ mine: isMine(m), grouped: sameGroup(messages[i - 1], m) }">
             <span v-if="!isMine(m) && current.type === 'group' && !sameGroup(messages[i - 1], m)" class="author">{{ m.author?.full_name }}</span>
             <div class="bubble" :class="{ deleted: m.deleted_at }">
-              <template v-if="m.deleted_at"><i class="pi pi-ban" /> Message supprimé</template>
+              <template v-if="m.deleted_at"><i class="pi pi-ban" aria-hidden="true" /> Message supprimé</template>
               <template v-else-if="editingId === m.id">
                 <Textarea v-model="editText" auto-resize rows="2" fluid @keydown.enter.exact.prevent="saveEdit(m)" @keydown.esc="editingId = null" />
                 <div class="edit-actions">
@@ -382,8 +383,8 @@ onUnmounted(() => {
                 <p v-if="m.body" class="body">{{ m.body }}</p>
                 <div v-if="m.files.length" class="files">
                   <button v-for="d in m.files" :key="d.id" type="button" class="file" :title="d.name" @click="openFile(d, m.files)">
-                    <img v-if="urls[d.id]" :src="urls[d.id]" :alt="d.name" />
-                    <template v-else><i class="pi pi-paperclip" /> {{ d.name }}</template>
+                    <img v-if="urls[d.id]" :src="urls[d.id]" :alt="d.name" loading="lazy" />
+                    <template v-else><i class="pi pi-paperclip" aria-hidden="true" /> {{ d.name }}</template>
                   </button>
                 </div>
               </template>
@@ -418,7 +419,7 @@ onUnmounted(() => {
       </footer>
     </section>
     <section v-else class="thread placeholder">
-      <i class="pi pi-comments" />
+      <i class="pi pi-comments" aria-hidden="true" />
       <p class="muted">Choisissez une conversation ou démarrez-en une.</p>
     </section>
 
@@ -604,7 +605,7 @@ onUnmounted(() => {
   display: flex;
   justify-content: flex-end;
   gap: 0.5rem;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--p-text-muted-color);
   margin-top: 0.125rem;
 }

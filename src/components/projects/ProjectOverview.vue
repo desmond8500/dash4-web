@@ -149,11 +149,11 @@ const view = (doc: Document) => openDocuments(photos.value, doc)
       <h2>Photos</h2>
       <template v-if="photos.length">
         <button type="button" class="photo-main" @click="view(photos[0]!)">
-          <img v-if="urls[photos[0]!.id]" :src="urls[photos[0]!.id]" :alt="photos[0]!.name" />
+          <img v-if="urls[photos[0]!.id]" :src="urls[photos[0]!.id]" :alt="photos[0]!.name" loading="lazy" />
         </button>
         <div v-if="photos.length > 1" class="photo-row">
           <button v-for="(p, i) in photos.slice(1, 5)" :key="p.id" type="button" class="photo-thumb" @click="view(p)">
-            <img v-if="urls[p.id]" :src="urls[p.id]" :alt="p.name" />
+            <img v-if="urls[p.id]" :src="urls[p.id]" :alt="p.name" loading="lazy" />
             <span v-if="i === 3 && photos.length > 5" class="more">+{{ photos.length - 5 }}</span>
           </button>
         </div>
@@ -262,7 +262,7 @@ const view = (doc: Document) => openDocuments(photos.value, doc)
 }
 
 .ind span {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--p-text-muted-color);
 }
 
@@ -315,7 +315,7 @@ const view = (doc: Document) => openDocuments(photos.value, doc)
 
 .due-pill.late {
   background: color-mix(in srgb, var(--p-red-500) 15%, transparent);
-  color: var(--p-red-700);
+  color: var(--danger-text);
 }
 
 .due-pill.soon {
@@ -324,7 +324,7 @@ const view = (doc: Document) => openDocuments(photos.value, doc)
 }
 
 :root.app-dark .due-pill.late {
-  color: var(--p-red-300);
+  color: var(--danger-text);
 }
 
 .steps {

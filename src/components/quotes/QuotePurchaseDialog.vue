@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
 import InputNumber from 'primevue/inputnumber'
@@ -129,7 +129,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <Dialog
+  <FormDialog
     v-model:visible="visible"
     :header="currentSection ? `Commander les articles de « ${currentSection.title} »` : 'Commander les articles du devis'"
     modal :style="{ width: '820px', maxWidth: '96vw' }">
@@ -195,7 +195,7 @@ async function submit(): Promise<void> {
             <label :for="`qp-${r.line.id}`" class="designation">
               {{ r.line.designation }}
               <small v-if="r.line.reference" class="muted">{{ r.line.reference }}</small>
-              <small v-if="r.line.article" class="muted"><i class="pi pi-box" /> {{ r.line.article.quantity }} {{ r.line.article.unit || 'u' }} en stock</small>
+              <small v-if="r.line.article" class="muted"><i class="pi pi-box" aria-hidden="true" /> {{ r.line.article.quantity }} {{ r.line.article.unit || 'u' }} en stock</small>
             </label>
             <Tag :value="r.line.category.label" severity="secondary" />
             <span class="ordered muted">
@@ -226,7 +226,7 @@ async function submit(): Promise<void> {
         @click="submit"
       />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>
 
 <style scoped>

@@ -109,7 +109,7 @@ async function assign(): Promise<void> {
         <li v-for="p in people" :key="p.id">
           <Checkbox v-model="selected" :input-id="`as-${p.id}`" :value="p.id" />
           <label :for="`as-${p.id}`">
-            <span class="avatar"><img v-if="p.photo_url" :src="p.photo_url" alt="" /><i v-else class="pi pi-user" /></span>
+            <span class="avatar"><img v-if="p.photo_url" :src="p.photo_url" alt="" /><i v-else class="pi pi-user" aria-hidden="true" /></span>
             <span><strong>{{ p.full_name }}</strong><br /><small class="muted">{{ [p.job_title, p.company, p.employee_number].filter(Boolean).join(' · ') }}</small></span>
           </label>
         </li>

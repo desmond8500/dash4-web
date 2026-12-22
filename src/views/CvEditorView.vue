@@ -146,7 +146,7 @@ function moveItem(section: CvSection, j: number, delta: -1 | 1): void {
         <div class="head">
           <div class="photo-block">
             <img v-if="cv.photo_url" :src="cv.photo_url" alt="" class="photo" />
-            <div v-else class="photo photo-empty"><i class="pi pi-user" /></div>
+            <div v-else class="photo photo-empty"><i class="pi pi-user" aria-hidden="true" /></div>
             <Button v-if="!readOnly" label="Photo" icon="pi pi-camera" size="small" text @click="photoInput?.click()" />
             <input ref="photoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden @change="onPhoto" />
           </div>

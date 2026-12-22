@@ -168,7 +168,7 @@ const quickActions = computed(() =>
           </template>
         </div>
       </div>
-      <img class="hero-illus" :src="siteIllustration" alt="" />
+      <img class="hero-illus" :src="siteIllustration" alt="" loading="lazy" />
       <div class="hero-actions">
         <Button v-if="auth.can('client_requests.create')" class="btn-gold hero-request" label="Nouvelle demande" icon="pi pi-plus" @click="requests.openQuick()" />
         <div v-if="quickActions.length" class="quick">
@@ -558,7 +558,7 @@ const quickActions = computed(() =>
 }
 
 .bar-val {
-  font-size: 0.68rem !important;
+  font-size: 0.75rem !important;
   font-weight: 700;
   color: var(--p-text-color) !important;
   white-space: nowrap;
@@ -816,12 +816,12 @@ const quickActions = computed(() =>
 }
 
 .alerts-head i {
-  color: var(--p-red-600);
+  color: var(--danger-text);
   font-size: 1.2rem;
 }
 
 :root.app-dark .alerts-head i {
-  color: var(--p-red-400);
+  color: var(--danger-text);
 }
 
 .alerts-head h2 {
@@ -951,11 +951,11 @@ const quickActions = computed(() =>
 }
 
 .danger-text {
-  color: var(--p-red-600);
+  color: var(--danger-text);
 }
 
 :root.app-dark .danger-text {
-  color: var(--p-red-400);
+  color: var(--danger-text);
 }
 
 /* Graphique des encaissements : barres vertes, mois en cours en or */

@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
@@ -77,7 +77,7 @@ function apply(): void {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" header="Informations de la visite" modal :style="{ width: '640px' }" :breakpoints="{ '680px': '96vw' }">
+  <FormDialog v-model:visible="visible" header="Informations de la visite" modal :style="{ width: '640px' }" :breakpoints="{ '680px': '96vw' }">
     <div class="form-grid">
       <div class="form-field form-field--full">
         <label for="si-title">Titre</label>
@@ -130,7 +130,7 @@ function apply(): void {
       <Button label="Annuler" severity="secondary" text @click="visible = false" />
       <Button label="Valider" icon="pi pi-check" @click="apply" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>
 
 <style scoped>

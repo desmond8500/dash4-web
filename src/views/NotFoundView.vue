@@ -4,7 +4,7 @@ import Button from 'primevue/button'
 
 <template>
   <div class="page status">
-    <i class="pi pi-compass" />
+    <i class="pi pi-compass" aria-hidden="true" />
     <h1>Page introuvable</h1>
     <p class="muted">Cette adresse n'existe pas ou plus.</p>
     <RouterLink to="/"><Button label="Retour à l'accueil" icon="pi pi-home" /></RouterLink>

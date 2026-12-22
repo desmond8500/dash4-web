@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { onMounted, reactive, ref } from 'vue'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import ToggleSwitch from 'primevue/toggleswitch'
 import Button from 'primevue/button'
@@ -164,7 +164,7 @@ function remove(account: BankAccount): void {
       </Column>
     </DataTable>
 
-    <Dialog v-model:visible="dialogOpen" :header="edited ? 'Modifier le compte' : 'Nouveau compte bancaire'" modal :style="{ width: '560px' }" :breakpoints="{ '600px': '95vw' }">
+    <FormDialog v-model:visible="dialogOpen" :header="edited ? 'Modifier le compte' : 'Nouveau compte bancaire'" modal :style="{ width: '560px' }" :breakpoints="{ '600px': '95vw' }">
       <form id="bank-form" class="form-grid" @submit.prevent="save">
         <div class="form-field">
           <label for="b-bank">Banque</label>
@@ -206,7 +206,7 @@ function remove(account: BankAccount): void {
         <Button label="Annuler" severity="secondary" text @click="dialogOpen = false" />
         <Button label="Enregistrer" icon="pi pi-check" type="submit" form="bank-form" :loading="saving" />
       </template>
-    </Dialog>
+    </FormDialog>
   </div>
 </template>
 

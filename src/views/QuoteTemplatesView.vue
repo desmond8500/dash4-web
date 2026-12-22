@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import PageHero from '@/components/PageHero.vue'
 import { matchesSearch } from '@/utils/listSearch'
 import ListSearch from '@/components/ListSearch.vue'
@@ -8,7 +9,6 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Card from 'primevue/card'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
@@ -358,7 +358,7 @@ const total = computed(() =>
     <p v-if="!loading && !systems.length && !loose.length" class="muted">Aucun modèle pour l'instant.</p>
     <p v-else-if="query.trim() && !shownSystems.length && !shownLoose.length" class="muted">Aucun système ni modèle ne correspond.</p>
 
-    <Dialog v-model:visible="systemOpen" :header="systemEdited ? 'Modifier le système' : 'Nouveau système'" modal :style="{ width: '460px' }">
+    <FormDialog v-model:visible="systemOpen" :header="systemEdited ? 'Modifier le système' : 'Nouveau système'" modal :style="{ width: '460px' }">
       <div class="form-grid">
         <div class="form-field form-field--full">
           <label for="sys-name">Nom</label>
@@ -373,9 +373,9 @@ const total = computed(() =>
         <Button label="Annuler" severity="secondary" text @click="systemOpen = false" />
         <Button label="Enregistrer" icon="pi pi-check" :disabled="!systemForm.name.trim()" @click="saveSystem" />
       </template>
-    </Dialog>
+    </FormDialog>
 
-    <Dialog v-model:visible="templateOpen" :header="templateId ? 'Modèle' : 'Nouveau modèle'" modal :style="{ width: '1100px' }" :breakpoints="{ '1150px': '96vw' }">
+    <FormDialog v-model:visible="templateOpen" :header="templateId ? 'Modèle' : 'Nouveau modèle'" modal :style="{ width: '1100px' }" :breakpoints="{ '1150px': '96vw' }">
       <div class="form-grid">
         <div class="form-field">
           <label for="tpl-name">Nom</label>
@@ -383,7 +383,7 @@ const total = computed(() =>
         </div>
         <div class="form-field">
           <label for="tpl-system">Système</label>
-          <Select id="tpl-system" v-model="templateForm.system" :options="systemOptions" option-label="name" option-value="id" :disabled="!canManage" />
+          <Select id="tpl-system" v-model="templateForm.system" :options="systemOptions" option-label="name" option-value="id" :disabled="!canManage" placeholder="Sans système" />
         </div>
         <div class="form-field form-field--full">
           <label for="tpl-desc">Description</label>
@@ -437,9 +437,9 @@ const total = computed(() =>
                     :title="`${l.article.designation} · voir l'article du stock`"
                   >
                     <img v-if="l.article.image_url" :src="l.article.image_url" :style="imagePaddingStyle(l.article.image_padding)" :alt="l.article.designation" loading="lazy" />
-                    <i v-else class="pi pi-box" />
+                    <i v-else class="pi pi-box" aria-hidden="true" />
                   </a>
-                  <span v-else class="thumb thumb-empty"><i class="pi pi-box" /></span>
+                  <span v-else class="thumb thumb-empty"><i class="pi pi-box" aria-hidden="true" /></span>
                 </td>
                 <td>{{ l.designation }}</td>
                 <td class="muted">{{ l.reference }}</td>
@@ -471,9 +471,9 @@ const total = computed(() =>
         <Button label="Fermer" severity="secondary" text @click="templateOpen = false" />
         <Button v-if="canManage" label="Enregistrer" icon="pi pi-check" :disabled="!templateForm.name.trim()" @click="saveTemplate" />
       </template>
-    </Dialog>
+    </FormDialog>
 
-    <Dialog
+    <FormDialog
       v-model:visible="lineModalOpen"
       :header="lineEditIndex === null ? 'Nouvelle ligne' : 'Modifier la ligne'"
       modal
@@ -494,7 +494,7 @@ const total = computed(() =>
               :title="`${lineDraft.article.designation} · voir l'article du stock`"
             >
               <img v-if="lineDraft.article.image_url" :src="lineDraft.article.image_url" :style="imagePaddingStyle(lineDraft.article.image_padding)" :alt="lineDraft.article.designation" loading="lazy" />
-              <i v-else class="pi pi-box" />
+              <i v-else class="pi pi-box" aria-hidden="true" />
             </a>
             <ArticlePicker v-if="!lineDraft.article" placeholder="Lier un article du stock (optionnel)" class="full" @select="(a) => linkArticle(lineDraft, a)" />
             <Button v-else label="Délier" icon="pi pi-times" text rounded size="small" severity="secondary" @click="unlinkArticle(lineDraft)" />
@@ -539,7 +539,7 @@ const total = computed(() =>
         <Button label="Annuler" severity="secondary" text @click="lineModalOpen = false" />
         <Button label="Enregistrer" icon="pi pi-check" :disabled="!lineDraft.designation.trim()" @click="saveLine" />
       </template>
-    </Dialog>
+    </FormDialog>
   </div>
 </template>
 

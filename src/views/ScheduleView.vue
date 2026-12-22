@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RowLink from '@/components/RowLink.vue'
 import PageHero from '@/components/PageHero.vue'
 import StatTile from '@/components/StatTile.vue'
 import { searchOnly } from '@/utils/listSearch'
@@ -72,7 +73,7 @@ function open(i: ScheduleItem): void {
             <tr v-for="(i, n) in g.items" :key="`${i.kind}-${i.id}-${n}`" class="row" @click="open(i)">
               <td style="width: 7rem">{{ formatDate(i.date) }}</td>
               <td style="width: 6rem"><Tag :value="kinds[i.kind]" :severity="i.kind === 'invoice' ? (i.overdue ? 'danger' : 'info') : 'secondary'" /></td>
-              <td>{{ i.label }}<div v-if="i.client" class="muted small">{{ i.client }}</div></td>
+              <td><RowLink @open="open(i)">{{ i.label }}</RowLink><div v-if="i.client" class="muted small">{{ i.client }}</div></td>
               <td class="num">{{ money(i.amount) }}</td>
             </tr>
           </tbody>
@@ -96,7 +97,7 @@ function open(i: ScheduleItem): void {
   font-weight: 600;
 }
 .late {
-  color: var(--p-red-500);
+  color: var(--danger-text);
 }
 .month {
   display: flex;

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { latest, useListQuery } from '@/composables/useListQuery'
+import RowLink from '@/components/RowLink.vue'
 import PageHero from '@/components/PageHero.vue'
 import StatTile from '@/components/StatTile.vue'
 import ViewModeToggle from '@/components/ViewModeToggle.vue'
@@ -35,6 +37,8 @@ const projects = ref<Project[]>([])
 const total = ref(0)
 const loading = ref(false)
 const filters = reactive({ scope: 'active' as Scope, search: '', mine: false, favorite: false, page: 1, per_page: 25 })
+useListQuery(filters, () => load())
+const last = latest()
 const dialogOpen = ref(false)
 
 const scopes = [
@@ -51,6 +55,7 @@ function scopeFilters(scope: Scope): ProjectFilters {
 
 async function load(): Promise<void> {
   loading.value = true
+  const current = last()
   try {
     const result = await api.projects.list({
       ...scopeFilters(filters.scope),
@@ -62,12 +67,14 @@ async function load(): Promise<void> {
       page: filters.page,
       per_page: filters.per_page,
     })
+    if (!current()) return
     projects.value = result.data
     total.value = result.meta.total
   } catch (e) {
+    if (!current()) return
     toast.add({ severity: 'error', summary: 'Chargement impossible', detail: e instanceof ApiError ? e.message : undefined, life: 5000 })
   } finally {
-    loading.value = false
+    if (current()) loading.value = false
   }
 }
 
@@ -154,7 +161,7 @@ onMounted(() => {
       :loading="loading"
       lazy
       :total="total"
-      :rows="filters.per_page"
+      :rows="filters.per_page" :first="(filters.page - 1) * filters.per_page"
       empty-text="Aucun projet."
       @open="(p) => router.push({ name: 'project', params: { id: p.id } })"
       @page="onPage"
@@ -164,7 +171,7 @@ onMounted(() => {
           <ClientLogo :name="item.name" :url="item.logo_url" :size="44" />
           <div>
             <RouterLink v-if="item.parent" :to="{ name: 'project', params: { id: item.parent.id } }" class="parent-chip" title="Projet parent" @click.stop><i class="pi pi-sitemap" aria-hidden="true" /> {{ item.parent.name }}</RouterLink>
-            <span class="card-title"><i v-if="item.is_favorite" class="pi pi-star-fill favorite" aria-label="Favori" /> {{ item.name }}</span>
+            <span class="card-title"><i v-if="item.is_favorite" class="pi pi-star-fill favorite" aria-label="Favori" role="img" /> {{ item.name }}</span>
             <span v-if="item.client" class="card-sub">{{ item.client.name }}</span>
           </div>
         </div>
@@ -178,13 +185,13 @@ onMounted(() => {
           </li>
         </ul>
         <div class="card-meta">
-          <span><i class="pi pi-user" /> {{ item.manager?.full_name ?? 'Pas de chef de projet' }}</span>
-          <span v-if="periodLabel(item.start_date, item.end_date)"><i class="pi pi-calendar" /> {{ periodLabel(item.start_date, item.end_date) }}</span>
+          <span><i class="pi pi-user" aria-hidden="true" /> {{ item.manager?.full_name ?? 'Pas de chef de projet' }}</span>
+          <span v-if="periodLabel(item.start_date, item.end_date)"><i class="pi pi-calendar" aria-hidden="true" /> {{ periodLabel(item.start_date, item.end_date) }}</span>
         </div>
         <div class="card-foot">
           <Tag :value="item.status.label" :severity="projectStatusSeverity(item.status.value)" />
-          <span class="muted" title="Notes"><i class="pi pi-comment" /> {{ item.notes_count ?? 0 }}</span>
-          <span class="muted" title="Documents"><i class="pi pi-paperclip" /> {{ item.documents_count ?? 0 }}</span>
+          <span class="muted" title="Notes"><i class="pi pi-comment" aria-hidden="true" /> {{ item.notes_count ?? 0 }}</span>
+          <span class="muted" title="Documents"><i class="pi pi-paperclip" aria-hidden="true" /> {{ item.documents_count ?? 0 }}</span>
         </div>
       </template>
     </CardGrid>
@@ -194,7 +201,7 @@ onMounted(() => {
       :loading="loading"
       lazy
       paginator
-      :rows="filters.per_page"
+      :rows="filters.per_page" :first="(filters.page - 1) * filters.per_page"
       :total-records="total"
       :rows-per-page-options="[25, 50, 100]"
       data-key="id"
@@ -211,12 +218,12 @@ onMounted(() => {
             <ClientLogo :name="data.name" :url="data.logo_url" :size="36" />
             <div class="name">
               <strong>
-                <i v-if="data.is_favorite" class="pi pi-star-fill favorite" aria-label="Favori" />
-                {{ data.name }}
+                <i v-if="data.is_favorite" class="pi pi-star-fill favorite" aria-label="Favori" role="img" />
+                <RowLink :to="{ name: 'project', params: { id: data.id } }">{{ data.name }}</RowLink>
               </strong>
               <span class="muted">{{ data.client?.name }}</span>
               <RouterLink v-if="data.parent" :to="{ name: 'project', params: { id: data.parent.id } }" class="parent-chip" title="Projet parent" @click.stop><i class="pi pi-sitemap" aria-hidden="true" /> {{ data.parent.name }}</RouterLink>
-              <span v-else-if="data.children_count && !data.children" class="muted small"><i class="pi pi-sitemap" /> {{ data.children_count }} sous-projet{{ data.children_count > 1 ? 's' : '' }}</span>
+              <span v-else-if="data.children_count && !data.children" class="muted small"><i class="pi pi-sitemap" aria-hidden="true" /> {{ data.children_count }} sous-projet{{ data.children_count > 1 ? 's' : '' }}</span>
               <!-- Sous-projets listés dans leur projet parent -->
               <ul v-if="childrenInScope(data.children, filters.scope).length" class="children">
                 <li v-for="c in childrenInScope(data.children, filters.scope)" :key="c.id">
@@ -249,8 +256,8 @@ onMounted(() => {
       <Column header="" style="width: 8rem">
         <template #body="{ data }">
           <span class="counts muted">
-            <span title="Notes"><i class="pi pi-comment" /> {{ data.notes_count ?? 0 }}</span>
-            <span title="Documents"><i class="pi pi-paperclip" /> {{ data.documents_count ?? 0 }}</span>
+            <span title="Notes"><i class="pi pi-comment" aria-hidden="true" /> {{ data.notes_count ?? 0 }}</span>
+            <span title="Documents"><i class="pi pi-paperclip" aria-hidden="true" /> {{ data.documents_count ?? 0 }}</span>
           </span>
         </template>
       </Column>
@@ -304,7 +311,7 @@ onMounted(() => {
 }
 
 .child-tag {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   padding: 0.05rem 0.4rem;
 }
 

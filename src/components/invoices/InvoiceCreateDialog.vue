@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import RadioButton from 'primevue/radiobutton'
@@ -87,7 +87,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <Dialog
+  <FormDialog
     v-model:visible="visible"
     :header="props.quote ? `Facturer le devis ${props.quote.number}` : 'Nouvelle facture'"
     modal
@@ -163,7 +163,7 @@ async function save(): Promise<void> {
       <Button label="Annuler" severity="secondary" text @click="visible = false" />
       <Button label="Créer le brouillon" icon="pi pi-check" type="submit" form="invoice-create" :loading="saving" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>
 
 <style scoped>

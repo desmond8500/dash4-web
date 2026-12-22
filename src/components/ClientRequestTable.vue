@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RowLink from '@/components/RowLink.vue'
 import MarkdownView from '@/components/MarkdownView.vue'
 import { ref } from 'vue'
 import DataTable, { type DataTablePageEvent, type DataTableRowClickEvent } from 'primevue/datatable'
@@ -26,6 +27,8 @@ const props = defineProps<{
   total?: number
   rows?: number
   lazy?: boolean
+  /** Première ligne affichée (page courante). */
+  first?: number
   hideClient?: boolean
   /** Affichage en cartes. */
   cards?: boolean
@@ -61,7 +64,7 @@ function onRowClick(event: DataTableRowClickEvent): void {
     :loading="props.loading"
     :lazy="props.lazy"
     :total="props.total"
-    :rows="props.rows ?? 25"
+    :rows="props.rows ?? 25" :first="props.first ?? 0"
     empty-text="Aucune demande."
     @open="(r) => emit('open', r)"
     @page="emit('page', $event)"
@@ -77,9 +80,9 @@ function onRowClick(event: DataTableRowClickEvent): void {
       </div>
       <MarkdownView class="card-text" :text="item.body" />
       <div class="card-meta">
-        <span><i class="pi pi-user" /> {{ item.assignee?.full_name ?? 'Personne en charge' }}</span>
-        <span v-if="!item.client && item.contact_phone"><i class="pi pi-phone" /> {{ item.contact_phone }}</span>
-        <span v-if="item.remind_at"><i class="pi pi-bell" /> {{ formatDateTime(item.remind_at) }}</span>
+        <span><i class="pi pi-user" aria-hidden="true" /> {{ item.assignee?.full_name ?? 'Personne en charge' }}</span>
+        <span v-if="!item.client && item.contact_phone"><i class="pi pi-phone" aria-hidden="true" /> {{ item.contact_phone }}</span>
+        <span v-if="item.remind_at"><i class="pi pi-bell" aria-hidden="true" /> {{ formatDateTime(item.remind_at) }}</span>
       </div>
       <div class="card-foot">
         <Tag :value="item.status.label" :severity="requestStatusSeverity(item.status.value)" />
@@ -93,7 +96,7 @@ function onRowClick(event: DataTableRowClickEvent): void {
     :loading="props.loading"
     :lazy="props.lazy"
     :paginator="props.lazy"
-    :rows="props.rows ?? 25"
+    :rows="props.rows ?? 25" :first="props.first ?? 0"
     :total-records="props.total"
     :rows-per-page-options="[25, 50, 100]"
     data-key="id"
@@ -116,11 +119,9 @@ function onRowClick(event: DataTableRowClickEvent): void {
     <Column header="Demande">
       <template #body="{ data }">
         <div class="request">
+          <RowLink @open="emit('open', data)">{{ props.hideClient ? 'Ouvrir la demande' : requesterLabel(data) }}</RowLink>
           <MarkdownView class="body" :text="data.body" />
-          <span v-if="!props.hideClient" class="muted">
-            {{ requesterLabel(data) }}
-            <template v-if="!data.client && data.contact_name && data.contact_phone"> · {{ data.contact_phone }}</template>
-          </span>
+          <span v-if="!props.hideClient && !data.client && data.contact_name && data.contact_phone" class="muted">{{ data.contact_phone }}</span>
         </div>
       </template>
     </Column>
@@ -142,7 +143,7 @@ function onRowClick(event: DataTableRowClickEvent): void {
       <template #body="{ data }">
         <span :title="formatDateTime(data.created_at)">{{ ageLabel(data.created_at) }}</span>
         <div v-if="data.remind_at" class="muted remind" :title="'Rappel le ' + formatDateTime(data.remind_at)">
-          <i class="pi pi-bell" /> {{ formatDateTime(data.remind_at) }}
+          <i class="pi pi-bell" aria-hidden="true" /> {{ formatDateTime(data.remind_at) }}
         </div>
       </template>
     </Column>
@@ -195,7 +196,7 @@ function onRowClick(event: DataTableRowClickEvent): void {
 }
 
 .priority-high {
-  color: var(--p-red-500);
+  color: var(--danger-text);
 }
 
 .priority-low {

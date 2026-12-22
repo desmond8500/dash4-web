@@ -1,12 +1,18 @@
 [build]
-  # Netlify garde node_modules en cache : on reprend toujours la dernière version de @dash4/shared (main)
-  command = "npm install --no-save --no-audit --no-fund github:desmond8500/dash4-shared#main && npm run build"
+  # Versions du package-lock.json, @dash4/shared compris (épinglé sur un commit) : construction reproductible
+  command = "npm ci --no-audit --no-fund && npm run build"
   publish = "dist"
 
 [build.environment]
   NODE_VERSION = "24"
   # Adresse de l'API (pas un secret). Lue au moment du build : redéployer après un changement.
   VITE_API_URL = "https://api.dash4.yonkou.info/api"
+
+# Fichier d'une ancienne version disparu : une vraie erreur 404, que l'application sait traiter (« Nouvelle version »)
+[[redirects]]
+  from = "/assets/*"
+  to = "/index.html"
+  status = 404
 
 # Application monopage : toutes les routes renvoient index.html
 [[redirects]]

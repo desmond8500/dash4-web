@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { latest, useListQuery } from '@/composables/useListQuery'
+import FormDialog from '@/components/FormDialog.vue'
 import PageHero from '@/components/PageHero.vue'
 import StatTile from '@/components/StatTile.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
@@ -9,7 +11,6 @@ import InputText from 'primevue/inputtext'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
 import Tabs from 'primevue/tabs'
 import TabList from 'primevue/tablist'
 import Tab from 'primevue/tab'
@@ -48,19 +49,24 @@ const summary = ref<ExpenseSummary | null>(null)
 const total = ref(0)
 const loading = ref(false)
 const filters = reactive({ scope: (isAccountant.value ? 'to_approve' : 'mine') as Scope, search: '', page: 1 })
+useListQuery(filters, () => load())
+const last = latest()
 const dialogOpen = ref(false)
 const selected = ref<Expense | null>(null)
 
 async function load(): Promise<void> {
   loading.value = true
+  const current = last()
   try {
     const result = await api.expenses.list({ ...FILTER[filters.scope], search: filters.search || undefined, page: filters.page, per_page: 50 })
+    if (!current()) return
     expenses.value = result.data
     total.value = result.meta.total
   } catch (e) {
+    if (!current()) return
     toast.add({ severity: 'error', summary: 'Chargement impossible', detail: e instanceof ApiError ? e.message : undefined, life: 5000 })
   } finally {
-    loading.value = false
+    if (current()) loading.value = false
   }
 }
 const loadSummary = () => api.expenses.summary().then((s) => (summary.value = s)).catch(() => undefined)
@@ -161,7 +167,7 @@ onMounted(() => void Promise.all([load(), loadSummary(), loadSpaces()]))
               <InputText v-model="filters.search" placeholder="Libellé" />
             </IconField>
           </div>
-          <ExpenseTable :expenses="expenses" :loading="loading" lazy :total="total" @open="open" @page="onPage" />
+          <ExpenseTable :expenses="expenses" :loading="loading" lazy :first="(filters.page - 1) * 50" :total="total" @open="open" @page="onPage" />
         </TabPanel>
         <TabPanel value="spaces">
           <div v-if="spaces.length" class="spaces">
@@ -179,7 +185,7 @@ onMounted(() => void Promise.all([load(), loadSummary(), loadSpaces()]))
 
     <ExpenseDialog v-model:visible="dialogOpen" :expense="selected" @saved="onSaved" @removed="onSaved" />
 
-    <Dialog v-model:visible="spaceOpen" header="Nouvelle caisse" modal :style="{ width: '420px' }">
+    <FormDialog v-model:visible="spaceOpen" header="Nouvelle caisse" modal :style="{ width: '420px' }">
       <form id="space-form" @submit.prevent="createSpace">
         <InputText v-model="spaceName" placeholder="Ex. : caisse chantier, petite caisse" fluid autofocus />
       </form>
@@ -187,7 +193,7 @@ onMounted(() => void Promise.all([load(), loadSummary(), loadSpaces()]))
         <Button label="Annuler" severity="secondary" text @click="spaceOpen = false" />
         <Button label="Créer" icon="pi pi-check" type="submit" form="space-form" :disabled="!spaceName.trim()" />
       </template>
-    </Dialog>
+    </FormDialog>
   </div>
 </template>
 
@@ -227,7 +233,7 @@ button.kpi,
 }
 
 .kpi.alert strong {
-  color: var(--p-orange-500);
+  color: var(--warning-text);
 }
 
 .filters {
@@ -250,7 +256,7 @@ button.kpi,
 }
 
 .negative {
-  color: var(--p-red-500);
+  color: var(--danger-text);
 }
 
 .count {

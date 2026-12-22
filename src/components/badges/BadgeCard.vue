@@ -58,7 +58,7 @@ const valueOf = (e: BadgeElement) => (e.type === 'text' ? (e.text ?? '') : e.typ
     >
       <template v-if="e.type === 'photo'">
         <img v-if="photoUrl" :src="photoUrl" alt="" draggable="false" />
-        <i v-else class="pi pi-user placeholder-icon" />
+        <i v-else class="pi pi-user placeholder-icon" aria-hidden="true" />
       </template>
       <template v-else-if="e.type === 'logo'">
         <img v-if="logoUrl" class="logo" :src="logoUrl" alt="" draggable="false" />

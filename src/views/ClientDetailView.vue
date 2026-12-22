@@ -425,7 +425,7 @@ const moreItems = computed<MenuItem[]>(() =>
             @click="logoInput?.click()"
           >
             <ClientLogo :name="client.name" :url="client.logo_url" :size="56" />
-            <i v-if="canUpdate" class="pi pi-camera logo-hint" />
+            <i v-if="canUpdate" class="pi pi-camera logo-hint" aria-hidden="true" />
           </button>
           <input ref="logoInput" type="file" :accept="LOGO_TYPES.join(',')" hidden @change="onLogoPicked" />
           <div>
@@ -461,13 +461,13 @@ const moreItems = computed<MenuItem[]>(() =>
 
       <!-- Coordonnées en une ligne -->
       <div class="facts">
-        <span v-if="client.address" title="Adresse"><i class="pi pi-map-marker" /> {{ client.address }}</span>
-        <a v-if="map" :href="map" target="_blank" rel="noopener noreferrer"><i class="pi pi-directions" /> Carte</a>
+        <span v-if="client.address" title="Adresse"><i class="pi pi-map-marker" aria-hidden="true" /> {{ client.address }}</span>
+        <a v-if="map" :href="map" target="_blank" rel="noopener noreferrer"><i class="pi pi-directions" aria-hidden="true" /> Carte</a>
         <a v-if="client.phones?.[0]" :href="telHref(client.phones[0].number)" :title="client.phones[0].label || 'Téléphone'">
-          <i class="pi pi-phone" /> {{ client.phones[0].number }}
+          <i class="pi pi-phone" aria-hidden="true" /> {{ client.phones[0].number }}
         </a>
         <a v-if="client.emails?.[0]" :href="`mailto:${client.emails[0].address}`" :title="client.emails[0].label || 'E-mail'">
-          <i class="pi pi-envelope" /> {{ client.emails[0].address }}
+          <i class="pi pi-envelope" aria-hidden="true" /> {{ client.emails[0].address }}
         </a>
         <button v-if="extraCoordinates" type="button" class="link" :aria-expanded="moreDetails" @click="moreDetails = !moreDetails">
           {{ moreDetails ? 'Moins' : `+ ${extraCoordinates} autre${extraCoordinates > 1 ? 's' : ''}` }}
@@ -478,10 +478,10 @@ const moreItems = computed<MenuItem[]>(() =>
       </div>
       <div v-if="moreDetails" class="facts extra">
         <a v-for="phone in client.phones?.slice(1)" :key="`p${phone.id}`" :href="telHref(phone.number)">
-          <i class="pi pi-phone" /> {{ phone.number }}<span v-if="phone.label" class="muted"> · {{ phone.label }}</span>
+          <i class="pi pi-phone" aria-hidden="true" /> {{ phone.number }}<span v-if="phone.label" class="muted"> · {{ phone.label }}</span>
         </a>
         <a v-for="email in client.emails?.slice(1)" :key="`e${email.id}`" :href="`mailto:${email.address}`">
-          <i class="pi pi-envelope" /> {{ email.address }}<span v-if="email.label" class="muted"> · {{ email.label }}</span>
+          <i class="pi pi-envelope" aria-hidden="true" /> {{ email.address }}<span v-if="email.label" class="muted"> · {{ email.label }}</span>
         </a>
       </div>
       <div v-if="client.description" class="description" :class="{ clamped: longDescription && !descriptionOpen }">
@@ -500,17 +500,17 @@ const moreItems = computed<MenuItem[]>(() =>
       <!-- Chiffres clés : chacun ouvre l'onglet sur le bon filtre -->
       <div class="overview">
         <button v-if="canSeeProjects" type="button" class="kpi" @click="goTo('projects', 'open')">
-          <span class="kpi-icon kpi-icon--green" aria-hidden="true"><i class="pi pi-briefcase" /></span>
+          <span class="kpi-icon kpi-icon--green" aria-hidden="true"><i class="pi pi-briefcase" aria-hidden="true" /></span>
           <span class="kpi-value">{{ overview.activeProjects }}</span>
           <span class="kpi-label">Projet{{ overview.activeProjects > 1 ? 's' : '' }} en cours</span>
         </button>
         <button v-if="canSeeQuotes" type="button" class="kpi" @click="goTo('quotes', 'pending')">
-          <span class="kpi-icon kpi-icon--blue" aria-hidden="true"><i class="pi pi-file-edit" /></span>
+          <span class="kpi-icon kpi-icon--blue" aria-hidden="true"><i class="pi pi-file-edit" aria-hidden="true" /></span>
           <span class="kpi-value">{{ overview.pendingQuotes }}</span>
           <span class="kpi-label">Devis en attente</span>
         </button>
         <button v-if="canSeeQuotes" type="button" class="kpi" @click="goTo('quotes', 'accepted')">
-          <span class="kpi-icon kpi-icon--green" aria-hidden="true"><i class="pi pi-check-circle" /></span>
+          <span class="kpi-icon kpi-icon--green" aria-hidden="true"><i class="pi pi-check-circle" aria-hidden="true" /></span>
           <span class="kpi-value">{{ overview.acceptedQuotes }}</span>
           <span class="kpi-label">
             Devis accepté{{ overview.acceptedQuotes > 1 ? 's' : '' }}
@@ -518,7 +518,7 @@ const moreItems = computed<MenuItem[]>(() =>
           </span>
         </button>
         <button v-if="canSeeInvoices" type="button" class="kpi" :class="{ alert: overview.overdueInvoices }" @click="goTo('invoices', 'unpaid')">
-          <span class="kpi-icon kpi-icon--gold" aria-hidden="true"><i class="pi pi-receipt" /></span>
+          <span class="kpi-icon kpi-icon--gold" aria-hidden="true"><i class="pi pi-receipt" aria-hidden="true" /></span>
           <span class="kpi-value">{{ overview.unpaidInvoices }}</span>
           <span class="kpi-label">
             Facture{{ overview.unpaidInvoices > 1 ? 's' : '' }} à encaisser
@@ -527,7 +527,7 @@ const moreItems = computed<MenuItem[]>(() =>
           </span>
         </button>
         <button v-if="canSeeRequests" type="button" class="kpi" :class="{ attention: overview.openRequests }" @click="goTo('requests', 'open')">
-          <span class="kpi-icon kpi-icon--orange" aria-hidden="true"><i class="pi pi-inbox" /></span>
+          <span class="kpi-icon kpi-icon--orange" aria-hidden="true"><i class="pi pi-inbox" aria-hidden="true" /></span>
           <span class="kpi-value">{{ overview.openRequests }}</span>
           <span class="kpi-label">Demande{{ overview.openRequests > 1 ? 's' : '' }} ouverte{{ overview.openRequests > 1 ? 's' : '' }}</span>
         </button>
@@ -576,7 +576,7 @@ const moreItems = computed<MenuItem[]>(() =>
                   </div>
                 </div>
                 <div v-if="periodLabel(item.start_date, item.end_date)" class="card-meta">
-                  <span><i class="pi pi-calendar" /> {{ periodLabel(item.start_date, item.end_date) }}</span>
+                  <span><i class="pi pi-calendar" aria-hidden="true" /> {{ periodLabel(item.start_date, item.end_date) }}</span>
                 </div>
                 <div class="card-foot">
                   <Tag :value="item.status.label" :severity="projectStatusSeverity(item.status.value)" />
@@ -817,7 +817,7 @@ const moreItems = computed<MenuItem[]>(() =>
   bottom: -4px;
   padding: 0.25rem;
   border-radius: 999px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   background: var(--p-content-background);
   border: 1px solid var(--p-content-border-color);
   color: var(--p-text-muted-color);
@@ -964,11 +964,11 @@ const moreItems = computed<MenuItem[]>(() =>
 }
 
 .kpi.attention .kpi-value {
-  color: var(--p-orange-500);
+  color: var(--warning-text);
 }
 
 .late {
-  color: var(--p-red-500);
+  color: var(--danger-text);
   font-weight: 600;
 }
 

@@ -201,7 +201,7 @@ function remove(): void {
               <dt>Lieu</dt>
               <dd>
                 {{ task!.location ?? task!.project?.address ?? task!.client?.address ?? '—' }}
-                <div v-if="mapUrl"><a :href="mapUrl" target="_blank" rel="noopener" class="small"><i class="pi pi-map-marker" /> Itinéraire</a></div>
+                <div v-if="mapUrl"><a :href="mapUrl" target="_blank" rel="noopener" class="small"><i class="pi pi-map-marker" aria-hidden="true" /> Itinéraire</a></div>
               </dd>
               <template v-if="task!.client"><dt>Client</dt><dd><RouterLink :to="{ name: 'client', params: { id: task!.client.id } }">{{ task!.client.name }}</RouterLink></dd></template>
               <template v-if="task!.quote"><dt>Devis</dt><dd><RouterLink :to="{ name: 'quote', params: { id: task!.quote.id } }">{{ task!.quote.number }}</RouterLink></dd></template>
@@ -308,7 +308,7 @@ function remove(): void {
 }
 
 .late {
-  color: var(--p-red-500);
+  color: var(--danger-text);
   font-weight: 600;
 }
 

@@ -39,7 +39,7 @@ function onPage(state: PageState): void {
   <div class="card-grid-wrap">
     <div v-if="props.loading && !props.items.length" class="card-grid-loading"><ProgressSpinner style="width: 2.5rem; height: 2.5rem" /></div>
     <div v-else-if="!props.items.length" class="card-grid-empty">
-      <img :src="emptyIllustration" alt="" />
+      <img :src="emptyIllustration" alt="" loading="lazy" />
       <p class="muted">{{ props.emptyText }}</p>
     </div>
     <div v-else class="card-grid" :class="{ dim: props.loading }" :style="{ '--card-min': props.minWidth }">

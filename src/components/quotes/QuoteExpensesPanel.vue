@@ -63,7 +63,7 @@ const remove = (e: QuoteExpense) => emit('run', () => api.quotes.removeExpense(e
           <td>{{ formatDate(e.spent_at) }}</td>
           <td>{{ e.label }}<div v-if="e.creator" class="muted small">{{ e.creator.full_name }}</div></td>
           <td>
-            <button v-if="e.document" type="button" class="link" @click="openReceipt(e)"><i class="pi pi-paperclip" /> Ouvrir</button>
+            <button v-if="e.document" type="button" class="link" @click="openReceipt(e)"><i class="pi pi-paperclip" aria-hidden="true" /> Ouvrir</button>
             <span v-else class="muted">—</span>
           </td>
           <td class="num">{{ money(e.amount) }}</td>

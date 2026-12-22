@@ -1,10 +1,10 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { openFile } from '@/utils/files'
 import { computed, ref } from 'vue'
 import Tag from 'primevue/tag'
 import { useConfirm } from 'primevue/useconfirm'
 import { useAuthStore } from '@/stores/auth'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
@@ -150,7 +150,7 @@ function restock(note: DeliveryNote): void {
     </table>
     <p v-else class="muted">Aucun bordereau.</p>
 
-    <Dialog v-model:visible="open" :header="edited?.number" modal :style="{ width: '760px' }" :breakpoints="{ '800px': '95vw' }">
+    <FormDialog v-model:visible="open" :header="edited?.number" modal :style="{ width: '760px' }" :breakpoints="{ '800px': '95vw' }">
       <form id="bl-form" class="form-grid" @submit.prevent="save">
         <div class="form-field form-field--full">
           <SelectButton v-model="form.type" :options="types" option-label="label" option-value="value" :allow-empty="false" />
@@ -199,7 +199,7 @@ function restock(note: DeliveryNote): void {
         <Button label="Annuler" severity="secondary" text @click="open = false" />
         <Button label="Enregistrer" icon="pi pi-check" type="submit" form="bl-form" />
       </template>
-    </Dialog>
+    </FormDialog>
   </div>
 </template>
 

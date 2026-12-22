@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { latest, useListQuery } from '@/composables/useListQuery'
 import ViewModeToggle from '@/components/ViewModeToggle.vue'
 import { useViewMode } from '@/composables/useViewMode'
 import { onMounted, reactive, ref, watch } from 'vue'
@@ -40,6 +41,8 @@ const filters = reactive({
   page: 1,
   per_page: 25,
 })
+useListQuery(filters, () => load())
+const last = latest()
 const dialogOpen = ref(false)
 const edited = ref<ClientRequest | null>(null)
 
@@ -56,6 +59,7 @@ const sourceOptions = [
 
 async function load(): Promise<void> {
   loading.value = true
+  const current = last()
   try {
     const result = await api.clientRequests.list({
       ...inboxFilters(filters.tab),
@@ -65,9 +69,11 @@ async function load(): Promise<void> {
       page: filters.page,
       per_page: filters.per_page,
     })
+    if (!current()) return
     requests.value = result.data
     total.value = result.meta.total
   } catch (e) {
+    if (!current()) return
     toast.add({
       severity: 'error',
       summary: 'Chargement impossible',
@@ -75,7 +81,7 @@ async function load(): Promise<void> {
       life: 5000,
     })
   } finally {
-    loading.value = false
+    if (current()) loading.value = false
   }
 }
 
@@ -197,8 +203,8 @@ onMounted(() => {
         <InputIcon class="pi pi-search" />
         <InputText v-model="filters.search" placeholder="Texte, client, nom, téléphone" />
       </IconField>
-      <Select v-model="filters.priority" :options="priorityOptions" option-label="label" option-value="value" />
-      <Select v-model="filters.source" :options="sourceOptions" option-label="label" option-value="value" />
+      <Select v-model="filters.priority" :options="priorityOptions" option-label="label" option-value="value" placeholder="Toutes priorités" />
+      <Select v-model="filters.source" :options="sourceOptions" option-label="label" option-value="value" placeholder="Toutes origines" />
     </div>
 
     <ClientRequestTable
@@ -206,7 +212,7 @@ onMounted(() => {
       :requests="requests"
       :loading="loading"
       :total="total"
-      :rows="filters.per_page"
+      :rows="filters.per_page" :first="(filters.page - 1) * filters.per_page"
       lazy
       @open="open"
       @action="onAction"

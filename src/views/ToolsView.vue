@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RowLink from '@/components/RowLink.vue'
 import PageHero from '@/components/PageHero.vue'
 import ViewModeToggle from '@/components/ViewModeToggle.vue'
 import CardGrid from '@/components/CardGrid.vue'
@@ -178,10 +179,10 @@ function openReturn(loan: ToolLoan): void {
           />
         </div>
         <div class="card-meta">
-          <span><i class="pi pi-map-marker" /> {{ item.storage_location ? locationLabel(item.storage_location) : 'Emplacement non indiqué' }}</span>
-          <span><i class="pi pi-cog" /> {{ item.condition.label }}</span>
+          <span><i class="pi pi-map-marker" aria-hidden="true" /> {{ item.storage_location ? locationLabel(item.storage_location) : 'Emplacement non indiqué' }}</span>
+          <span><i class="pi pi-cog" aria-hidden="true" /> {{ item.condition.label }}</span>
           <span v-if="item.current_loan" :class="{ late: item.current_loan.state === 'late' }">
-            <i class="pi pi-user" /> {{ item.current_loan.borrower_label }} — {{ loanDueText(item.current_loan) }}
+            <i class="pi pi-user" aria-hidden="true" /> {{ item.current_loan.borrower_label }} — {{ loanDueText(item.current_loan) }}
           </span>
         </div>
         <div class="card-foot">
@@ -216,7 +217,7 @@ function openReturn(loan: ToolLoan): void {
       </Column>
       <Column header="Outil">
         <template #body="{ data }">
-          <strong>{{ data.name }}</strong>
+          <strong><RowLink :to="{ name: 'tool', params: { id: data.id } }">{{ data.name }}</RowLink></strong>
           <div class="muted small">{{ [data.code, data.article?.reference, data.serial_number ? `S/N ${data.serial_number}` : null].filter(Boolean).join(' · ') }}</div>
         </template>
       </Column>
@@ -244,7 +245,7 @@ function openReturn(loan: ToolLoan): void {
 
     <DataTable v-else :value="shownLoans" :loading="loading" data-key="id" row-hover class="clickable" @row-click="(e) => router.push({ name: 'tool', params: { id: e.data.tool_id } })">
       <template #empty>Aucun outil prêté en ce moment.</template>
-      <Column header="Outil"><template #body="{ data }"><strong>{{ data.tool?.title }}</strong></template></Column>
+      <Column header="Outil"><template #body="{ data }"><strong><RowLink :to="{ name: 'tool', params: { id: data.tool_id } }">{{ data.tool?.title }}</RowLink></strong></template></Column>
       <Column header="Chez">
         <template #body="{ data }">
           {{ data.borrower_label }}
@@ -306,7 +307,7 @@ function openReturn(loan: ToolLoan): void {
   object-fit: contain;
 }
 .late {
-  color: var(--p-red-500);
+  color: var(--danger-text);
   font-weight: 600;
 }
 :deep(.clickable tbody tr) {

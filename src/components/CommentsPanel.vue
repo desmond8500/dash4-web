@@ -204,8 +204,8 @@ function remove(c: Comment): void {
       <MarkdownView v-else class="body" :text="c.body" :mentions="mentionNames(c)" />
       <div v-if="c.files?.length" class="files">
         <button v-for="d in c.files" :key="d.id" type="button" class="file" :title="d.name" @click="openFile(d, c.files ?? [])">
-          <img v-if="urls[d.id]" :src="urls[d.id]" :alt="d.name" />
-          <template v-else><i class="pi pi-paperclip" /> {{ d.name }}</template>
+          <img v-if="urls[d.id]" :src="urls[d.id]" :alt="d.name" loading="lazy" />
+          <template v-else><i class="pi pi-paperclip" aria-hidden="true" /> {{ d.name }}</template>
         </button>
       </div>
     </article>
@@ -345,6 +345,6 @@ function remove(c: Comment): void {
 
 .chip i {
   cursor: pointer;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 </style>

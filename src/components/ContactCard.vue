@@ -47,13 +47,13 @@ const items = computed<MenuItem[]>(() =>
     <span v-if="props.contact.job_title" class="contact-job">{{ props.contact.job_title }}</span>
     <template v-if="props.showCompany">
       <RouterLink v-if="props.contact.client" class="contact-company" :to="{ name: 'client', params: { id: props.contact.client.id } }">
-        <i class="pi pi-building" /> {{ props.contact.client.name }}
+        <i class="pi pi-building" aria-hidden="true" /> {{ props.contact.client.name }}
       </RouterLink>
-      <span v-else-if="props.contact.company" class="contact-company"><i class="pi pi-building" /> {{ props.contact.company }}</span>
+      <span v-else-if="props.contact.company" class="contact-company"><i class="pi pi-building" aria-hidden="true" /> {{ props.contact.company }}</span>
     </template>
     <div v-if="emails.length || phones.length" class="contact-channels">
-      <a v-for="address in emails" :key="`e${address}`" :href="`mailto:${address}`" :title="address"><i class="pi pi-envelope" /> {{ address }}</a>
-      <a v-for="number in phones" :key="`p${number}`" :href="telHref(number)"><i class="pi pi-phone" /> {{ number }}</a>
+      <a v-for="address in emails" :key="`e${address}`" :href="`mailto:${address}`" :title="address"><i class="pi pi-envelope" aria-hidden="true" /> {{ address }}</a>
+      <a v-for="number in phones" :key="`p${number}`" :href="telHref(number)"><i class="pi pi-phone" aria-hidden="true" /> {{ number }}</a>
     </div>
   </div>
   <template v-if="items.length">

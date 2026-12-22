@@ -1,10 +1,10 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import PageHero from '@/components/PageHero.vue'
 import { computed, onMounted, ref } from 'vue'
 import AutoComplete from 'primevue/autocomplete'
 import Button from 'primevue/button'
 import ToggleSwitch from 'primevue/toggleswitch'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
@@ -189,7 +189,7 @@ function completeCategory(e: { query: string }): void {
       </div>
     </template>
 
-    <Dialog v-model:visible="dialog" :header="edited ? 'Modifier l\'icône' : 'Nouvelle icône'" modal :style="{ width: '600px' }">
+    <FormDialog v-model:visible="dialog" :header="edited ? 'Modifier l\'icône' : 'Nouvelle icône'" modal :style="{ width: '600px' }">
       <form id="icon-form" class="form-grid" @submit.prevent="save">
         <Message v-if="error" class="form-field--full" severity="error" :closable="false">{{ error }}</Message>
         <div class="form-field"><label for="ic-name">Nom</label><InputText id="ic-name" v-model="form.name" placeholder="Caméra dôme" /></div>
@@ -221,7 +221,7 @@ function completeCategory(e: { query: string }): void {
         <div v-else class="form-field form-field--full">
           <label>Image (PNG, SVG, WebP — 1 Mo au plus, fond transparent conseillé)</label>
           <div class="upload">
-            <span v-if="preview" class="glyph"><img :src="preview" alt="" /></span>
+            <span v-if="preview" class="glyph"><img :src="preview" alt="" loading="lazy" /></span>
             <span v-else-if="edited?.file_path" class="glyph"><PlanIconGlyph :icon="{ ...edited, tintable: form.tintable }" :color="form.color ?? edited.color ?? '#e11d48'" /></span>
             <input ref="fileInput" type="file" accept="image/png,image/svg+xml,image/webp,image/jpeg" hidden @change="onFile" />
             <Button :label="preview || edited?.file_path ? 'Changer l\'image' : 'Choisir une image'" icon="pi pi-upload" severity="secondary" @click="fileInput?.click()" />
@@ -268,7 +268,7 @@ function completeCategory(e: { query: string }): void {
         <Button label="Annuler" text severity="secondary" @click="dialog = false" />
         <Button label="Enregistrer" icon="pi pi-check" type="submit" form="icon-form" :loading="saving" />
       </template>
-    </Dialog>
+    </FormDialog>
   </div>
 </template>
 

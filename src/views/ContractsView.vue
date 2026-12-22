@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import RowLink from '@/components/RowLink.vue'
+import FormDialog from '@/components/FormDialog.vue'
 import PageHero from '@/components/PageHero.vue'
 import { onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import DatePicker from 'primevue/datepicker'
 import Select from 'primevue/select'
@@ -91,7 +92,7 @@ async function create(): Promise<void> {
     </div>
     <DataTable :value="contracts" :loading="loading" data-key="id" row-hover class="clickable" @row-click="(e) => router.push({ name: 'contract', params: { id: e.data.id } })">
       <template #empty>Aucun contrat.</template>
-      <Column header="Contrat"><template #body="{ data }"><strong>{{ data.title }}</strong><div class="muted small">{{ data.number }}</div></template></Column>
+      <Column header="Contrat"><template #body="{ data }"><strong><RowLink :to="{ name: 'contract', params: { id: data.id } }">{{ data.title }}</RowLink></strong><div class="muted small">{{ data.number }}</div></template></Column>
       <Column header="Client"><template #body="{ data }">{{ data.client?.name }}</template></Column>
       <Column header="Période"><template #body="{ data }">{{ formatDate(data.start_date) }} → {{ data.end_date ? formatDate(data.end_date) : '…' }}<div v-if="data.tacit_renewal" class="muted small">Reconduction tacite</div></template></Column>
       <Column header="Facturation">
@@ -107,7 +108,7 @@ async function create(): Promise<void> {
       </Column>
     </DataTable>
 
-    <Dialog v-model:visible="createOpen" header="Nouveau contrat" modal :style="{ width: '520px' }">
+    <FormDialog v-model:visible="createOpen" header="Nouveau contrat" modal :style="{ width: '520px' }">
       <form id="contract-new" class="form-grid" @submit.prevent="create">
         <Message v-if="error" class="form-field--full" severity="error" :closable="false">{{ error }}</Message>
         <div class="form-field form-field--full"><label for="ct-client">Client</label><ClientPicker v-model="client" input-id="ct-client" /></div>
@@ -120,7 +121,7 @@ async function create(): Promise<void> {
         <Button label="Annuler" text severity="secondary" @click="createOpen = false" />
         <Button label="Créer" icon="pi pi-check" type="submit" form="contract-new" />
       </template>
-    </Dialog>
+    </FormDialog>
     <FlatRatesDialog v-model:visible="ratesOpen" />
   </div>
 </template>

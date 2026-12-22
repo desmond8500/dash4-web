@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import RecordPicker from '@/components/RecordPicker.vue'
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
@@ -11,7 +12,7 @@ import SelectButton from 'primevue/selectbutton'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
 import { ApiError, PRIORITY_LABELS, TASK_STATUS_LABELS } from '@dash4/shared'
-import type { Assignee, Priority, Project, Task, TaskPayload, TaskStatus } from '@dash4/shared'
+import type { Assignee, Priority, Task, TaskPayload, TaskStatus } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { fromApiDateTime, toApiDateTime } from '@/utils/tasks'
@@ -29,7 +30,7 @@ const visible = defineModel<boolean>('visible', { required: true })
 const emit = defineEmits<{ saved: [task: Task] }>()
 const auth = useAuthStore()
 
-const projects = ref<Project[]>([])
+const canProjects = computed(() => auth.canAny(['projects.view', 'projects.view.own']))
 const people = ref<Assignee[]>([])
 const error = ref<string | null>(null)
 const saving = ref(false)
@@ -70,12 +71,7 @@ watch(visible, async (open) => {
     assignee_ids: t?.assignees?.map((a) => a.id) ?? (props.assigneeId ? [props.assigneeId] : []),
     subtasks: '',
   }
-  const [p, a] = await Promise.allSettled([
-    auth.canAny(['projects.view', 'projects.view.own']) ? api.projects.list({ per_page: 100 }) : Promise.reject(new Error()),
-    canAssign.value ? api.assignees.list() : Promise.reject(new Error()),
-  ])
-  projects.value = p.status === 'fulfilled' ? p.value.data : []
-  people.value = a.status === 'fulfilled' ? a.value : []
+  people.value = canAssign.value ? await api.assignees.list().catch(() => []) : []
 })
 
 async function save(): Promise<void> {
@@ -114,16 +110,16 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" :header="editing ? 'Modifier la tâche' : 'Nouvelle tâche'" modal :style="{ width: '640px' }" :breakpoints="{ '680px': '95vw' }">
+  <FormDialog v-model:visible="visible" :header="editing ? 'Modifier la tâche' : 'Nouvelle tâche'" modal :style="{ width: '640px' }" :breakpoints="{ '680px': '95vw' }">
     <form id="task-form" class="form-grid" @submit.prevent="save">
       <Message v-if="error" class="form-field--full" severity="error" :closable="false">{{ error }}</Message>
       <div class="form-field form-field--full">
         <label for="t-title">Titre</label>
         <InputText id="t-title" v-model="form.title" placeholder="Ex. : poser 4 caméras au R+1" autofocus />
       </div>
-      <div v-if="projects.length" class="form-field">
+      <div v-if="canProjects" class="form-field">
         <label for="t-project">Projet</label>
-        <Select id="t-project" v-model="form.project_id" :options="[{ id: null, name: 'Aucun' }, ...projects]" option-label="name" option-value="id" filter />
+        <RecordPicker v-model="form.project_id" kind="projects" input-id="t-project" placeholder="Aucun" />
       </div>
       <div class="form-field">
         <label for="t-location">Lieu</label>
@@ -166,5 +162,5 @@ async function save(): Promise<void> {
       <Button label="Annuler" severity="secondary" text @click="visible = false" />
       <Button :label="editing ? 'Enregistrer' : 'Créer la tâche'" icon="pi pi-check" type="submit" form="task-form" :loading="saving" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>

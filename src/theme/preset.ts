@@ -94,6 +94,15 @@ export const Dash4Preset = definePreset(Aura, {
     tyto: tytoGreen,
     gold: tytoGold,
   },
+  components: {
+    // Boutons de choix (« En cours », « Acceptés »…) : texte assez foncé sur leur fond gris (7:1)
+    togglebutton: {
+      colorScheme: {
+        light: { root: { color: '{surface.700}', hoverColor: '{surface.800}' }, icon: { color: '{surface.700}', hoverColor: '{surface.800}' } },
+        dark: { root: { color: '{surface.200}', hoverColor: '{surface.50}' }, icon: { color: '{surface.200}', hoverColor: '{surface.50}' } },
+      },
+    },
+  },
   semantic: {
     primary: tytoGreen,
     colorScheme: {

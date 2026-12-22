@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
@@ -237,7 +237,7 @@ const occupied = computed(() => {
         :class="{ active: r.id === selectedId }"
         @click="selectedId = r.id"
       >
-        <span class="rname"><i class="pi pi-server" /> {{ r.name }}</span>
+        <span class="rname"><i class="pi pi-server" aria-hidden="true" /> {{ r.name }}</span>
         <small class="muted">{{ r.height_u }} U · {{ r.items.length }} élément(s) · {{ rackFreeUnits(r) }} U libres</small>
         <small v-if="placeOf(r)" class="muted">{{ placeOf(r) }}</small>
       </button>
@@ -318,7 +318,7 @@ const occupied = computed(() => {
     </section>
     <section v-else-if="racks.length" class="editor muted">Choisissez une baie.</section>
 
-    <Dialog v-model:visible="rackForm.open" :header="rackForm.id ? 'Modifier la baie' : 'Nouvelle baie'" modal :style="{ width: '520px' }">
+    <FormDialog v-model:visible="rackForm.open" :header="rackForm.id ? 'Modifier la baie' : 'Nouvelle baie'" modal :style="{ width: '520px' }">
       <form id="rack-form" class="form-grid" @submit.prevent="saveRack">
         <div class="form-field form-field--full"><label for="rk-name">Nom</label><InputText id="rk-name" v-model="rackForm.name" /></div>
         <div class="form-field">
@@ -337,9 +337,9 @@ const occupied = computed(() => {
         <Button label="Annuler" text severity="secondary" @click="rackForm.open = false" />
         <Button type="submit" form="rack-form" label="Enregistrer" icon="pi pi-check" :disabled="!rackForm.name.trim()" />
       </template>
-    </Dialog>
+    </FormDialog>
 
-    <Dialog v-model:visible="itemForm.open" :header="itemForm.id ? 'Élément de la baie' : 'Ajouter à la baie'" modal :style="{ width: '560px' }">
+    <FormDialog v-model:visible="itemForm.open" :header="itemForm.id ? 'Élément de la baie' : 'Ajouter à la baie'" modal :style="{ width: '560px' }">
       <form id="rack-item-form" class="form-grid" @submit.prevent="saveItem">
         <div class="form-field">
           <label for="ri-type">Type</label>
@@ -372,7 +372,7 @@ const occupied = computed(() => {
           <Select v-model="itemForm.equipment_id" input-id="ri-eq" :options="equipmentOptions" option-label="label" option-value="id" filter placeholder="Aucun" />
         </div>
         <div class="form-field form-field--full"><label for="ri-notes">Notes</label><Textarea id="ri-notes" v-model="itemForm.notes" rows="2" auto-resize placeholder="Adresse IP, ports, alimentation…" /></div>
-        <p v-if="itemConflict" class="conflict form-field--full"><i class="pi pi-exclamation-triangle" /> {{ itemConflict }}</p>
+        <p v-if="itemConflict" class="conflict form-field--full"><i class="pi pi-exclamation-triangle" aria-hidden="true" /> {{ itemConflict }}</p>
         <p v-else class="muted small form-field--full">
           Occupe U{{ itemForm.position_u }}<template v-if="itemForm.height_u > 1">–U{{ itemForm.position_u + itemForm.height_u - 1 }}</template>.
         </p>
@@ -382,7 +382,7 @@ const occupied = computed(() => {
         <Button label="Annuler" text severity="secondary" @click="itemForm.open = false" />
         <Button v-if="can.manage" type="submit" form="rack-item-form" label="Enregistrer" icon="pi pi-check" :disabled="!!itemConflict" />
       </template>
-    </Dialog>
+    </FormDialog>
   </div>
 </template>
 
@@ -527,7 +527,7 @@ const occupied = computed(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: #9ca3af;
   border-bottom: 1px solid #1f2937;
   box-sizing: border-box;

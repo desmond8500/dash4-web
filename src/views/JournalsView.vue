@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { latest, useListQuery } from '@/composables/useListQuery'
 import PageHero from '@/components/PageHero.vue'
 import ViewModeToggle from '@/components/ViewModeToggle.vue'
 import { useViewMode } from '@/composables/useViewMode'
@@ -29,17 +30,22 @@ const total = ref(0)
 const loading = ref(false)
 const createOpen = ref(false)
 const filters = reactive({ search: '', type: null as JournalType | null, mine: false, page: 1 })
+useListQuery(filters, () => load())
+const last = latest()
 
 async function load(): Promise<void> {
   loading.value = true
+  const current = last()
   try {
     const r = await api.journals.list({ search: filters.search || undefined, type: filters.type ?? undefined, mine: filters.mine, page: filters.page, per_page: 50 })
+    if (!current()) return
     journals.value = r.data
     total.value = r.meta.total
   } catch (e) {
+    if (!current()) return
     toast.add({ severity: 'error', summary: 'Chargement impossible', detail: apiErrorMessage(e), life: 5000 })
   } finally {
-    loading.value = false
+    if (current()) loading.value = false
   }
 }
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -83,7 +89,7 @@ onMounted(load)
       <Select v-model="filters.type" :options="[{ value: null, label: 'Tous les types' }, ...JOURNAL_TYPES]" option-label="label" option-value="value" />
       <label class="switch"><ToggleSwitch v-model="filters.mine" /> Les miens</label>
     </div>
-    <JournalTable :cards="viewMode === 'cards'" :journals="journals" :loading="loading" lazy :total="total" @page="onPage" />
+    <JournalTable :cards="viewMode === 'cards'" :journals="journals" :loading="loading" lazy :first="(filters.page - 1) * 50" :total="total" @page="onPage" />
     <JournalCreateDialog v-model:visible="createOpen" @created="(j) => router.push({ name: 'journal', params: { id: j.id } })" />
   </div>
 </template>

@@ -118,7 +118,7 @@ async function copy(): Promise<void> {
 }
 .char.unknown {
   border-color: var(--p-red-500);
-  color: var(--p-red-500);
+  color: var(--danger-text);
 }
 .char-letter {
   font-size: 0.85rem;

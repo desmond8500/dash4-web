@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
-import Dialog from 'primevue/dialog'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
@@ -87,7 +87,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" :header="`Ajouter des locaux — ${building?.name ?? ''}`" modal :style="{ width: '680px' }" :breakpoints="{ '720px': '96vw' }">
+  <FormDialog v-model:visible="visible" :header="`Ajouter des locaux — ${building?.name ?? ''}`" modal :style="{ width: '680px' }" :breakpoints="{ '720px': '96vw' }">
     <form id="rooms-form" class="rooms" @submit.prevent="save">
       <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
       <fieldset class="names">
@@ -102,7 +102,7 @@ async function save(): Promise<void> {
             :aria-pressed="selected.has(n.toLowerCase())"
             @click="toggleName(n)"
           >
-            <i :class="selected.has(n.toLowerCase()) ? 'pi pi-check' : 'pi pi-plus'" />{{ n }}
+            <i :class="selected.has(n.toLowerCase()) ? 'pi pi-check' : 'pi pi-plus'" aria-hidden="true" />{{ n }}
           </button>
         </div>
         <div class="custom">
@@ -147,7 +147,7 @@ async function save(): Promise<void> {
         <div v-for="l in preview" :key="l.id" class="preview-level">
           <strong class="small">{{ l.name }}</strong>
           <div class="chips">
-            <span v-for="r in l.rooms" :key="r.name" class="room" :class="{ exists: r.exists }" :title="r.exists ? 'Existe déjà : gardé' : ''">{{ r.name }}<i v-if="r.exists" class="pi pi-check" /></span>
+            <span v-for="r in l.rooms" :key="r.name" class="room" :class="{ exists: r.exists }" :title="r.exists ? 'Existe déjà : gardé' : ''">{{ r.name }}<i v-if="r.exists" class="pi pi-check" aria-hidden="true" /></span>
           </div>
         </div>
         <span v-if="!preview.length" class="muted">Cochez au moins un niveau.</span>
@@ -158,7 +158,7 @@ async function save(): Promise<void> {
       <Button label="Annuler" text severity="secondary" @click="visible = false" />
       <Button type="submit" form="rooms-form" :label="toCreate > 1 ? `Créer ${toCreate} locaux` : 'Créer le local'" icon="pi pi-check" :loading="saving" :disabled="!toCreate" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>
 
 <style scoped>
@@ -194,7 +194,7 @@ async function save(): Promise<void> {
 }
 
 .name-chip .pi {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .name-chip.on {

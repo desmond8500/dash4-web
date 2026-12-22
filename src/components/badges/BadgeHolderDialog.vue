@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
@@ -188,11 +188,11 @@ const canEdit = computed(() => (props.holderId ? auth.can('badges.update') : aut
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" :header="holderId ? 'Fiche de la personne' : 'Nouvelle personne'" modal :style="{ width: '760px' }" :breakpoints="{ '800px': '96vw' }">
+  <FormDialog v-model:visible="visible" :header="holderId ? 'Fiche de la personne' : 'Nouvelle personne'" modal :style="{ width: '760px' }" :breakpoints="{ '800px': '96vw' }">
     <div class="holder-form">
       <label class="photo" :class="{ disabled: !canEdit }" title="Photo d'identité (recadrée en 3:4)">
         <img v-if="photoUrl" :src="photoUrl" alt="" />
-        <span v-else><i class="pi pi-camera" /> Photo</span>
+        <span v-else><i class="pi pi-camera" aria-hidden="true" /> Photo</span>
         <input v-if="canEdit" type="file" accept="image/png,image/jpeg,image/webp" hidden @change="onPhoto" />
       </label>
       <Button v-if="canEdit" label="Webcam" icon="pi pi-camera" size="small" severity="secondary" text class="webcam" @click="webcam = true" />
@@ -264,7 +264,7 @@ const canEdit = computed(() => (props.holderId ? auth.can('badges.update') : aut
       <Button label="Fermer" severity="secondary" text @click="visible = false" />
       <Button v-if="canEdit" label="Enregistrer" icon="pi pi-check" :loading="saving" :disabled="!form.lastname?.trim()" @click="save" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>
 
 <style scoped>

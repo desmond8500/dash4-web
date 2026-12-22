@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, reactive, ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
 import Select from 'primevue/select'
@@ -111,7 +111,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <Dialog
+  <FormDialog
     v-model:visible="visible"
     :header="isEdit ? 'Modifier le contact' : 'Nouveau contact'"
     modal
@@ -130,7 +130,7 @@ async function save(): Promise<void> {
           v-model="form.civility"
           :options="civilityOptions"
           option-label="label"
-          option-value="value"
+          option-value="value" placeholder="—"
         />
       </div>
 
@@ -193,5 +193,5 @@ async function save(): Promise<void> {
       <Button label="Annuler" severity="secondary" text @click="visible = false" />
       <Button label="Enregistrer" icon="pi pi-check" type="submit" form="contact-form" :loading="saving" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>

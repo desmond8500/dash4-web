@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RowLink from '@/components/RowLink.vue'
 import RecordPracticalTools from '@/components/practicalTools/RecordPracticalTools.vue'
 import MarkdownView from '@/components/MarkdownView.vue'
 import { computed, ref, watch } from 'vue'
@@ -128,7 +129,7 @@ function remove(): void {
               <dt>Localisation</dt>
               <dd>
                 <template v-if="mapUrl">
-                  <a :href="mapUrl" target="_blank" rel="noopener"><i class="pi pi-map-marker" /> Voir sur la carte</a>
+                  <a :href="mapUrl" target="_blank" rel="noopener"><i class="pi pi-map-marker" aria-hidden="true" /> Voir sur la carte</a>
                   · <a :href="directionsUrl!" target="_blank" rel="noopener">Itinéraire</a>
                   <span class="muted small"> ({{ provider.latitude }}, {{ provider.longitude }})</span>
                 </template>
@@ -156,7 +157,7 @@ function remove(): void {
               <thead><tr><th>Numéro</th><th>Objet</th><th>Commandé le</th><th>Statut</th><th v-if="auth.can('costs.view')" class="num">Total</th></tr></thead>
               <tbody>
                 <tr v-for="p in purchases" :key="p.id" class="clickable" @click="router.push({ name: 'purchase', params: { id: p.id } })">
-                  <td><strong>{{ p.number }}</strong></td>
+                  <td><RowLink :to="{ name: 'purchase', params: { id: p.id } }">{{ p.number }}</RowLink></td>
                   <td>{{ p.title ?? '' }}</td>
                   <td>{{ formatDate(p.ordered_at) }}</td>
                   <td><Tag :value="p.status.label" :severity="purchaseStatusSeverity(p.status.value)" /></td>

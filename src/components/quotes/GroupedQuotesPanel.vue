@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RowLink from '@/components/RowLink.vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
@@ -73,7 +74,7 @@ const open = (id: number) => router.push({ name: 'quote', params: { id } })
     <DataTable :value="grouped" data-key="id" row-hover class="clickable" size="small" @row-click="open($event.data.id)">
       <template #empty>Aucun devis regroupé pour l'instant.</template>
       <Column header="Devis" style="width: 9rem">
-        <template #body="{ data }"><strong>{{ data.number }}</strong></template>
+        <template #body="{ data }"><strong><RowLink :to="{ name: 'quote', params: { id: data.id } }">{{ data.number }}</RowLink></strong></template>
       </Column>
       <Column header="Objet">
         <template #body="{ data }">

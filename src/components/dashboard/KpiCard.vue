@@ -32,7 +32,7 @@ const props = withDefaults(
 <template>
   <section class="kpi" :class="`kpi--${props.tone}`">
     <header class="kpi-head">
-      <span class="kpi-icon" aria-hidden="true"><i :class="props.icon" /></span>
+      <span class="kpi-icon" aria-hidden="true"><i :class="props.icon" aria-hidden="true" /></span>
       <h2 class="kpi-title">
         <RouterLink v-if="props.to" :to="props.to" class="kpi-link">{{ props.title }}</RouterLink>
         <template v-else>{{ props.title }}</template>
@@ -215,20 +215,20 @@ const props = withDefaults(
 
 .kpi-trend.up {
   background: color-mix(in srgb, var(--p-green-600) 15%, transparent);
-  color: var(--p-green-700);
+  color: var(--success-text);
 }
 
 .kpi-trend.down {
   background: color-mix(in srgb, var(--p-red-600) 14%, transparent);
-  color: var(--p-red-700);
+  color: var(--danger-text);
 }
 
 :root.app-dark .kpi-trend.up {
-  color: var(--p-green-300);
+  color: var(--success-text);
 }
 
 :root.app-dark .kpi-trend.down {
-  color: var(--p-red-300);
+  color: var(--danger-text);
 }
 
 .kpi-details {

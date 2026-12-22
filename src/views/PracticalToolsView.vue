@@ -33,7 +33,7 @@ onMounted(async () => {
     <CardGrid :items="tools" min-width="20rem" @open="(t) => router.push({ name: 'practical-tool', params: { slug: t.slug } })">
       <template #card="{ item }">
         <div class="card-head">
-          <span class="tool-icon"><i :class="item.icon" /></span>
+          <span class="tool-icon"><i :class="item.icon" aria-hidden="true" /></span>
           <div>
             <span class="card-title">{{ item.name }}</span>
           </div>

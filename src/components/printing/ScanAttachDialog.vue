@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 import SelectButton from 'primevue/selectbutton'
 import InputText from 'primevue/inputtext'
@@ -70,7 +70,7 @@ async function attach(): Promise<void> {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" :header="scans.length > 1 ? `Classer ${scans.length} scans` : 'Classer le scan'" modal :style="{ width: '560px' }" :breakpoints="{ '600px': '95vw' }">
+  <FormDialog v-model:visible="visible" :header="scans.length > 1 ? `Classer ${scans.length} scans` : 'Classer le scan'" modal :style="{ width: '560px' }" :breakpoints="{ '600px': '95vw' }">
     <div class="form-grid">
       <div class="form-field form-field--full">
         <label>Rattacher à</label>
@@ -107,7 +107,7 @@ async function attach(): Promise<void> {
       <Button label="Annuler" severity="secondary" text @click="visible = false" />
       <Button label="Rattacher" icon="pi pi-link" :loading="busy" :disabled="!chosen" @click="attach" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>
 
 <style scoped>

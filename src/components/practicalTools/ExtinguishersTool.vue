@@ -51,7 +51,7 @@ const FIT_ICON: Record<ExtinguisherFit, string> = { yes: 'pi pi-check-circle', l
         <article v-for="r in ranked" :key="r.extinguisher.key" class="card" :class="r.fit">
           <header :style="{ borderColor: r.extinguisher.color }">
             <strong>{{ r.extinguisher.name }}</strong>
-            <span class="fit"><i :class="FIT_ICON[r.fit]" /> {{ EXTINGUISHER_FIT_LABELS[r.fit] }}</span>
+            <span class="fit"><i :class="FIT_ICON[r.fit]" aria-hidden="true" /> {{ EXTINGUISHER_FIT_LABELS[r.fit] }}</span>
           </header>
           <p v-if="r.note" class="note">{{ r.note }}</p>
           <p class="muted small">Agent : {{ r.extinguisher.agent }}</p>
@@ -66,10 +66,10 @@ const FIT_ICON: Record<ExtinguisherFit, string> = { yes: 'pi pi-check-circle', l
             >{{ c.label }}</span>
           </div>
           <ul class="pros">
-            <li v-for="p in r.extinguisher.pros" :key="p"><i class="pi pi-check" /> {{ p }}</li>
+            <li v-for="p in r.extinguisher.pros" :key="p"><i class="pi pi-check" aria-hidden="true" /> {{ p }}</li>
           </ul>
           <ul class="cons">
-            <li v-for="p in r.extinguisher.cons" :key="p"><i class="pi pi-times" /> {{ p }}</li>
+            <li v-for="p in r.extinguisher.cons" :key="p"><i class="pi pi-times" aria-hidden="true" /> {{ p }}</li>
           </ul>
           <p class="muted small">Où : {{ r.extinguisher.where }}</p>
         </article>
@@ -92,7 +92,7 @@ const FIT_ICON: Record<ExtinguisherFit, string> = { yes: 'pi pi-check-circle', l
             <tr v-for="e in EXTINGUISHERS" :key="e.key">
               <td>{{ e.name }}</td>
               <td v-for="c in FIRE_CLASSES" :key="c.key" class="cell" :class="e.fit[c.key]" :title="e.notes[c.key] ?? EXTINGUISHER_FIT_LABELS[e.fit[c.key]]">
-                <i :class="FIT_ICON[e.fit[c.key]]" :aria-label="EXTINGUISHER_FIT_LABELS[e.fit[c.key]]" />
+                <i :class="FIT_ICON[e.fit[c.key]]" :aria-label="EXTINGUISHER_FIT_LABELS[e.fit[c.key]]" role="img" />
               </td>
             </tr>
           </tbody>
@@ -114,7 +114,7 @@ const FIT_ICON: Record<ExtinguisherFit, string> = { yes: 'pi pi-check-circle', l
       <section>
         <h2>Rappels de sécurité</h2>
         <ul class="reminders">
-          <li v-for="r in EXTINGUISHER_REMINDERS" :key="r"><i class="pi pi-shield" /> {{ r }}</li>
+          <li v-for="r in EXTINGUISHER_REMINDERS" :key="r"><i class="pi pi-shield" aria-hidden="true" /> {{ r }}</li>
         </ul>
       </section>
     </div>

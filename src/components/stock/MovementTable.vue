@@ -47,12 +47,12 @@ const props = defineProps<{ movements: StockMovement[]; showArticle?: boolean }>
 
 <style scoped>
 .in {
-  color: var(--p-green-600);
+  color: var(--success-text);
   font-weight: 600;
 }
 
 .out {
-  color: var(--p-red-500);
+  color: var(--danger-text);
   font-weight: 600;
 }
 
@@ -66,6 +66,6 @@ const props = defineProps<{ movements: StockMovement[]; showArticle?: boolean }>
   border-radius: 999px;
   font-size: 0.75rem;
   background: var(--p-orange-100);
-  color: var(--p-orange-700);
+  color: var(--warning-text);
 }
 </style>

@@ -4,7 +4,7 @@ import Button from 'primevue/button'
 
 <template>
   <div class="page status">
-    <i class="pi pi-lock" />
+    <i class="pi pi-lock" aria-hidden="true" />
     <h1>Accès refusé</h1>
     <p class="muted">Votre profil ne permet pas d'ouvrir cette page.</p>
     <RouterLink to="/"><Button label="Retour à l'accueil" icon="pi pi-home" /></RouterLink>

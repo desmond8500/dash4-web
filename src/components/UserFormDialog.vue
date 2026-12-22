@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, reactive, ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import Password from 'primevue/password'
 import SelectButton from 'primevue/selectbutton'
@@ -119,7 +119,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <Dialog
+  <FormDialog
     v-model:visible="visible"
     :header="isEdit ? 'Modifier l\'utilisateur' : 'Nouvel utilisateur'"
     modal
@@ -216,7 +216,7 @@ async function save(): Promise<void> {
       <Button label="Annuler" severity="secondary" text @click="visible = false" />
       <Button type="submit" form="user-form" label="Enregistrer" icon="pi pi-check" :loading="saving" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>
 
 <style scoped>

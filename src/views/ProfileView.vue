@@ -141,7 +141,7 @@ function remove(cv: Cv): void {
       <template #content>
         <div class="profile">
           <div class="avatar-block">
-            <img v-if="auth.user.avatar_url" :src="auth.user.avatar_url" alt="" class="avatar" />
+            <img v-if="auth.user.avatar_url" :src="auth.user.avatar_url" alt="" class="avatar" loading="lazy" />
             <div v-else class="avatar avatar-empty">{{ initials(auth.user.firstname, auth.user.lastname) }}</div>
             <Button label="Changer la photo" icon="pi pi-camera" size="small" text @click="avatarInput?.click()" />
             <input ref="avatarInput" type="file" accept="image/jpeg,image/png,image/webp" hidden @change="onAvatar" />

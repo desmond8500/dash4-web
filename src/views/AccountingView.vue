@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import RecordPicker from '@/components/RecordPicker.vue'
+import RowLink from '@/components/RowLink.vue'
+import FormDialog from '@/components/FormDialog.vue'
 import PageHero from '@/components/PageHero.vue'
 import StatTile from '@/components/StatTile.vue'
 import { searchOnly } from '@/utils/listSearch'
@@ -12,7 +15,6 @@ import SelectButton from 'primevue/selectbutton'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import DatePicker from 'primevue/datepicker'
-import Dialog from 'primevue/dialog'
 import Paginator, { type PageState } from 'primevue/paginator'
 import Tabs from 'primevue/tabs'
 import TabList from 'primevue/tablist'
@@ -24,7 +26,7 @@ import Message from 'primevue/message'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
 import { ApiError, formatMoney, LEDGER_SOURCE_LABELS, PAYMENT_METHODS } from '@dash4/shared'
-import type { AccountingSummary, ExpenseCategory, LedgerEntry, PaymentMethod, Project, Transaction } from '@dash4/shared'
+import type { AccountingSummary, ExpenseCategory, LedgerEntry, PaymentMethod, Transaction } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { formatDate, toApiDate } from '@/utils/projects'
@@ -45,7 +47,6 @@ const ledgerTotal = ref(0)
 const ledgerPage = ref(1)
 const ledgerDirection = ref<'all' | 'in' | 'out'>('all')
 const ledgerSearch = ref('')
-const projects = ref<Project[]>([])
 const categories = ref<ExpenseCategory[]>([])
 const transactions = ref<Transaction[]>([])
 const transactionQuery = ref('')
@@ -92,7 +93,6 @@ watch(ledgerDirection, () => {
 onMounted(() => {
   reload()
   void loadCategories()
-  api.projects.list({ per_page: 100 }).then((r) => (projects.value = r.data)).catch(() => undefined)
 })
 
 const months = computed(() => summary.value?.by_month ?? [])
@@ -212,7 +212,7 @@ async function removeCategory(c: ExpenseCategory): Promise<void> {
         <strong>{{ periodLabel(period.kind, period.date) }}</strong>
         <Button icon="pi pi-chevron-right" text rounded aria-label="Période suivante" @click="period.date = shiftPeriod(period.kind, period.date, 1)" />
       </div>
-      <Select v-model="period.project_id" :options="[{ id: null, name: 'Tous les projets' }, ...projects]" option-label="name" option-value="id" filter />
+      <RecordPicker v-model="period.project_id" kind="projects" input-id="a-period-project" placeholder="Tous les projets" class="project-filter" />
     </div>
 
     <div v-if="summary" class="stat-grid">
@@ -286,7 +286,7 @@ async function removeCategory(c: ExpenseCategory): Promise<void> {
             <tbody>
               <tr v-for="(e, i) in ledger" :key="`${e.source.type}-${e.source.id}-${i}`" class="clickable" @click="openSource(e)">
                 <td>{{ formatDate(e.date) }}</td>
-                <td>{{ e.label }}<div class="muted small">{{ LEDGER_SOURCE_LABELS[e.source.type] }}</div></td>
+                <td><RowLink @open="openSource(e)">{{ e.label }}</RowLink><div class="muted small">{{ LEDGER_SOURCE_LABELS[e.source.type] }}</div></td>
                 <td>{{ e.category ?? '' }}</td>
                 <td>{{ e.project?.name ?? '' }}</td>
                 <td class="num" :class="e.direction">{{ e.direction === 'in' ? '+' : '−' }} {{ formatMoney(e.amount) }}</td>
@@ -346,7 +346,7 @@ async function removeCategory(c: ExpenseCategory): Promise<void> {
       </TabPanels>
     </Tabs>
 
-    <Dialog v-model:visible="txOpen" :header="txEdited ? 'Modifier la transaction' : 'Nouvelle transaction'" modal :style="{ width: '560px' }" :breakpoints="{ '600px': '95vw' }">
+    <FormDialog v-model:visible="txOpen" :header="txEdited ? 'Modifier la transaction' : 'Nouvelle transaction'" modal :style="{ width: '560px' }" :breakpoints="{ '600px': '95vw' }">
       <form id="tx-form" class="form-grid" @submit.prevent="saveTransaction">
         <Message v-if="txError" class="form-field--full" severity="error" :closable="false">{{ txError }}</Message>
         <div class="form-field form-field--full">
@@ -355,9 +355,9 @@ async function removeCategory(c: ExpenseCategory): Promise<void> {
         <div class="form-field form-field--full"><label for="t-label">Libellé</label><InputText id="t-label" v-model="tx.label" placeholder="Ex. : loyer novembre, salaires, apport" /></div>
         <div class="form-field"><label for="t-amount">Montant</label><InputNumber v-model="tx.amount" input-id="t-amount" :min="1" suffix=" F CFA" /></div>
         <div class="form-field"><label for="t-date">Date</label><DatePicker v-model="tx.date" input-id="t-date" date-format="dd/mm/yy" /></div>
-        <div class="form-field"><label for="t-cat">Catégorie</label><Select id="t-cat" v-model="tx.category" :options="[{ id: null, name: 'Aucune' }, ...categories.filter((c) => c.is_active)]" option-label="name" option-value="id" /></div>
+        <div class="form-field"><label for="t-cat">Catégorie</label><Select id="t-cat" v-model="tx.category" placeholder="Aucune" :options="[{ id: null, name: 'Aucune' }, ...categories.filter((c) => c.is_active)]" option-label="name" option-value="id" /></div>
         <div class="form-field"><label for="t-method">Moyen</label><Select id="t-method" v-model="tx.method" :options="PAYMENT_METHODS" option-label="label" option-value="value" /></div>
-        <div class="form-field"><label for="t-project">Projet</label><Select id="t-project" v-model="tx.project" :options="[{ id: null, name: 'Aucun' }, ...projects]" option-label="name" option-value="id" filter /></div>
+        <div class="form-field"><label for="t-project">Projet</label><RecordPicker v-model="tx.project" kind="projects" input-id="t-project" placeholder="Aucun" /></div>
         <div class="form-field"><label for="t-ref">Référence</label><InputText id="t-ref" v-model="tx.reference" /></div>
         <div class="form-field form-field--full"><label for="t-note">Note</label><InputText id="t-note" v-model="tx.note" /></div>
       </form>
@@ -365,7 +365,7 @@ async function removeCategory(c: ExpenseCategory): Promise<void> {
         <Button label="Annuler" severity="secondary" text @click="txOpen = false" />
         <Button label="Enregistrer" icon="pi pi-check" type="submit" form="tx-form" />
       </template>
-    </Dialog>
+    </FormDialog>
   </div>
 </template>
 
@@ -416,11 +416,11 @@ async function removeCategory(c: ExpenseCategory): Promise<void> {
 }
 
 .in {
-  color: var(--p-green-600);
+  color: var(--success-text);
 }
 
 .out {
-  color: var(--p-red-500);
+  color: var(--danger-text);
 }
 
 .grid {

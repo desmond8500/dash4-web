@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
 import Checkbox from 'primevue/checkbox'
@@ -169,7 +169,7 @@ async function send(): Promise<void> {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" :header="props.header" modal :style="{ width: '640px' }" :breakpoints="{ '700px': '95vw' }">
+  <FormDialog v-model:visible="visible" :header="props.header" modal :style="{ width: '640px' }" :breakpoints="{ '700px': '95vw' }">
     <form :id="formId" class="form-grid" @submit.prevent="send">
       <Message v-if="error" class="form-field--full" severity="error" :closable="false">{{ error }}</Message>
 
@@ -248,17 +248,17 @@ async function send(): Promise<void> {
       </div>
       <div class="form-field form-field--full">
         <label for="e-signature">Signature</label>
-        <Select id="e-signature" v-model="signatureId" :options="signatureOptions" option-label="name" option-value="id" />
+        <Select id="e-signature" v-model="signatureId" :options="signatureOptions" option-label="name" option-value="id" placeholder="Sans signature" />
         <div v-if="selectedSignature" class="signature">
           <pre>{{ signaturePreview }}</pre>
-          <img v-if="selectedSignature.image_url" :src="selectedSignature.image_url" :style="{ width: `${Math.min(selectedSignature.image_width, 300)}px` }" alt="" />
+          <img v-if="selectedSignature.image_url" :src="selectedSignature.image_url" :style="{ width: `${Math.min(selectedSignature.image_width, 300)}px` }" alt="" loading="lazy" />
         </div>
         <small class="muted">
           Vos signatures se gèrent dans <RouterLink :to="{ name: 'profile' }" @click="visible = false">Mon profil</RouterLink>.
         </small>
       </div>
       <div class="form-field form-field--full">
-        <span v-for="name in props.attachments" :key="name" class="muted"><i class="pi pi-paperclip" /> {{ name }}</span>
+        <span v-for="name in props.attachments" :key="name" class="muted"><i class="pi pi-paperclip" aria-hidden="true" /> {{ name }}</span>
         <label v-if="props.proposal != null" class="suggestion">
           <Checkbox v-model="attachProposal" binary :disabled="!hasProposal" />
           Joindre aussi la proposition technique<span v-if="!hasProposal" class="muted"> (aucun texte de proposition)</span>
@@ -270,7 +270,7 @@ async function send(): Promise<void> {
       <Button label="Annuler" severity="secondary" text @click="visible = false" />
       <Button label="Envoyer" icon="pi pi-send" type="submit" :form="formId" :loading="sending" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>
 
 <style scoped>

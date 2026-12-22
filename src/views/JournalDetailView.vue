@@ -19,7 +19,6 @@ import { useConfirm } from 'primevue/useconfirm'
 import { ApiError, JOURNAL_TYPES } from '@dash4/shared'
 import type { Assignee, Contact, Document, Journal, JournalParticipantPayload, JournalPayload, JournalType } from '@dash4/shared'
 import { api } from '@/services/api'
-import { useAuthStore } from '@/stores/auth'
 import AttachmentsPanel from '@/components/AttachmentsPanel.vue'
 import CommentsPanel from '@/components/CommentsPanel.vue'
 import SectionPhotos from '@/components/journals/SectionPhotos.vue'
@@ -31,7 +30,6 @@ import PrintButton from '@/components/printing/PrintButton.vue'
 
 /** Journal d'intervention : en-tête, résumé, sections, intervenants, photos, PDF. */
 const props = defineProps<{ id: string }>()
-const auth = useAuthStore()
 const toast = useToast()
 const confirm = useConfirm()
 const router = useRouter()
@@ -260,7 +258,7 @@ function remove(): void {
             <template #content>
               <ul class="participants">
                 <li v-for="p in journal.participants" :key="p.id">
-                  <i :class="p.kind === 'team' ? 'pi pi-user' : p.kind === 'contact' ? 'pi pi-id-card' : 'pi pi-user-plus'" class="muted" />
+                  <i :class="p.kind === 'team' ? 'pi pi-user' : p.kind === 'contact' ? 'pi pi-id-card' : 'pi pi-user-plus'" class="muted" aria-hidden="true" />
                   <span class="grow">{{ p.name }}<small v-if="p.role" class="muted"> · {{ p.role }}</small></span>
                   <Button v-if="editable" icon="pi pi-times" text rounded size="small" severity="secondary" aria-label="Retirer" @click="removeParticipant(p.id)" />
                 </li>
@@ -281,7 +279,7 @@ function remove(): void {
                 <dt>Projet</dt><dd><RouterLink v-if="journal.project" :to="{ name: 'project', params: { id: journal.project.id } }">{{ journal.project.name }}</RouterLink><template v-else>—</template></dd>
                 <dt>Client</dt><dd><RouterLink v-if="journal.client" :to="{ name: 'client', params: { id: journal.client.id } }">{{ journal.client.name }}</RouterLink><template v-else>—</template></dd>
                 <template v-if="journal.task"><dt>Tâche</dt><dd><RouterLink :to="{ name: 'task', params: { id: journal.task.id } }">{{ journal.task.title }}</RouterLink></dd></template>
-                <template v-if="mapUrl"><dt>Position</dt><dd><a :href="mapUrl" target="_blank" rel="noopener"><i class="pi pi-map-marker" /> Voir sur la carte</a></dd></template>
+                <template v-if="mapUrl"><dt>Position</dt><dd><a :href="mapUrl" target="_blank" rel="noopener"><i class="pi pi-map-marker" aria-hidden="true" /> Voir sur la carte</a></dd></template>
                 <dt>Rédigé par</dt><dd>{{ journal.creator?.full_name ?? '—' }}<div class="muted small">{{ formatDate(journal.created_at?.slice(0, 10) ?? null) }}</div></dd>
               </dl>
             </template>

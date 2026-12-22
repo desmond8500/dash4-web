@@ -223,7 +223,7 @@ function open(expense: Expense | null): void {
 }
 
 .negative {
-  color: var(--p-red-500);
+  color: var(--danger-text);
 }
 
 .layout {

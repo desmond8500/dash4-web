@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { latest, useListQuery } from '@/composables/useListQuery'
+import RowLink from '@/components/RowLink.vue'
 import PageHero from '@/components/PageHero.vue'
 import StatTile from '@/components/StatTile.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
@@ -59,6 +61,8 @@ const filters = reactive({
   page: 1,
   per_page: 50,
 })
+useListQuery(filters, () => load(), { defaults: { provider_id: undefined, withoutImage: false, used: false }, only: ['scope', 'search', 'category', 'provider_id', 'page', 'per_page'], numbers: ['provider_id'] })
+const last = latest()
 const showPrices = auth.can('prices.view')
 const showCosts = auth.can('costs.view')
 
@@ -82,6 +86,7 @@ const byDate = () => sort.value !== 'designation'
 
 async function load(): Promise<void> {
   loading.value = true
+  const current = last()
   try {
     const result = await api.articles.list({
       search: filters.search || undefined,
@@ -95,12 +100,14 @@ async function load(): Promise<void> {
       page: filters.page,
       per_page: filters.per_page,
     })
+    if (!current()) return
     articles.value = result.data
     total.value = result.meta.total
   } catch (e) {
+    if (!current()) return
     toast.add({ severity: 'error', summary: 'Chargement impossible', detail: e instanceof ApiError ? e.message : undefined, life: 5000 })
   } finally {
-    loading.value = false
+    if (current()) loading.value = false
   }
 }
 
@@ -161,9 +168,9 @@ onMounted(() => {
         option-value="v"
         :allow-empty="false"
       />
-      <Select v-model="filters.category" :options="categories" option-label="label" option-value="value" />
+      <Select v-model="filters.category" aria-label="Catégorie" :options="categories" option-label="label" option-value="value" placeholder="Toutes catégories" />
       <Select v-model="sort" :options="SORTS" option-label="label" option-value="value" aria-label="Trier les articles">
-        <template #value="{ value }"><i class="pi pi-sort-alt" /> {{ SORTS.find((s) => s.value === value)?.label }}</template>
+        <template #value="{ value }"><i class="pi pi-sort-alt" aria-hidden="true" /> {{ SORTS.find((s) => s.value === value)?.label }}</template>
       </Select>
       <ToggleButton
         v-model="filters.withoutImage"
@@ -203,7 +210,7 @@ onMounted(() => {
         <button v-for="a in articles" :key="a.id" type="button" class="article-card" @click="router.push({ name: 'article', params: { id: a.id } })">
           <div class="card-image">
             <img v-if="a.image_url" :src="a.image_url" :style="imagePaddingStyle(a.image_padding)" :alt="a.designation" loading="lazy" />
-            <i v-else class="pi pi-box" />
+            <i v-else class="pi pi-box" aria-hidden="true" />
           </div>
           <div class="card-body">
             <strong>{{ a.designation }}</strong>
@@ -219,7 +226,7 @@ onMounted(() => {
         </button>
       </div>
       <p v-if="!loading && !articles.length" class="muted">{{ filters.used ? "Aucun article d'occasion en stock." : filters.withoutImage ? 'Tous les articles ont une photo.' : 'Aucun article.' }}</p>
-      <Paginator v-if="total > filters.per_page" :rows="filters.per_page" :total-records="total" :rows-per-page-options="[50, 100]" @page="onPage" />
+      <Paginator v-if="total > filters.per_page" :rows="filters.per_page" :first="(filters.page - 1) * filters.per_page" :total-records="total" :rows-per-page-options="[50, 100]" @page="onPage" />
     </template>
 
     <DataTable
@@ -228,7 +235,7 @@ onMounted(() => {
       :loading="loading"
       lazy
       paginator
-      :rows="filters.per_page"
+      :rows="filters.per_page" :first="(filters.page - 1) * filters.per_page"
       :total-records="total"
       :rows-per-page-options="[50, 100]"
       data-key="id"
@@ -240,14 +247,14 @@ onMounted(() => {
       <template #empty>{{ filters.used ? "Aucun article d'occasion en stock." : filters.withoutImage ? 'Tous les articles ont une photo.' : 'Aucun article.' }}</template>
       <Column header="" style="width: 3.5rem">
         <template #body="{ data }">
-          <img v-if="data.image_url" :src="data.image_url" :style="imagePaddingStyle(data.image_padding)" alt="" class="thumb" />
-          <i v-else class="pi pi-box thumb-empty" />
+          <img v-if="data.image_url" :src="data.image_url" :style="imagePaddingStyle(data.image_padding)" alt="" class="thumb" loading="lazy" />
+          <i v-else class="pi pi-box thumb-empty" aria-hidden="true" />
         </template>
       </Column>
       <Column header="Article">
         <template #body="{ data }">
           <div class="title">
-            <strong>{{ data.designation }}</strong>
+            <strong><RowLink :to="{ name: 'article', params: { id: data.id } }">{{ data.designation }}</RowLink></strong>
             <span class="muted">
               {{ [data.reference, data.brand?.name, data.category.label].filter(Boolean).join(' · ') }}
             </span>
@@ -286,7 +293,7 @@ onMounted(() => {
 <style scoped>
 .used-qty {
   font-size: 0.8rem;
-  color: var(--p-orange-600);
+  color: var(--warning-text);
   font-weight: 600;
 }
 
@@ -324,7 +331,7 @@ button.kpi {
 }
 
 .kpi.alert strong {
-  color: var(--p-red-500);
+  color: var(--danger-text);
 }
 
 .filters {

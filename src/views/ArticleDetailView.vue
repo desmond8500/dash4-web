@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RecordPicker from '@/components/RecordPicker.vue'
 import RecordPracticalTools from '@/components/practicalTools/RecordPracticalTools.vue'
 import MarkdownView from '@/components/MarkdownView.vue'
 import { computed, reactive, ref, watch } from 'vue'
@@ -8,7 +9,6 @@ import Tag from 'primevue/tag'
 import Card from 'primevue/card'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
-import Select from 'primevue/select'
 import SelectButton from 'primevue/selectbutton'
 import Slider from 'primevue/slider'
 import Tabs from 'primevue/tabs'
@@ -20,7 +20,7 @@ import ProgressSpinner from 'primevue/progressspinner'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
 import { ApiError, EUR_XOF_RATE, formatMoney, importCostCfa, IMAGE_PADDING_MAX, imagePaddingStyle, locationLabel } from '@dash4/shared'
-import type { Article, ImportCostParameters, Project, StockMovementPayload, Tool, ToolOptions } from '@dash4/shared'
+import type { Article, ImportCostParameters, StockMovementPayload, Tool, ToolOptions } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { apiErrorMessage } from '@/utils/errors'
@@ -50,7 +50,7 @@ const purchaseOpen = ref(false)
 const duplicating = ref(false)
 const tab = ref(useRoute().query.onglet === 'commentaires' ? 'comments' : 'movements')
 const imageInput = ref<HTMLInputElement | null>(null)
-const projects = ref<Project[]>([])
+const canProjects = auth.canAny(['projects.view', 'projects.view.own'])
 
 const state = computed(() => (article.value ? stockState(article.value) : null))
 
@@ -131,9 +131,6 @@ function toolsSaved(list: Tool[]): void {
   toast.add({ severity: 'success', summary: list.length > 1 ? `${list.length} outils ajoutés à l'outillage` : "Ajouté à l'outillage", life: 3000 })
   if (list.length === 1) void router.push({ name: 'tool', params: { id: list[0]!.id } })
   else void loadTools()
-}
-if (auth.canAny(['projects.view', 'projects.view.own'])) {
-  api.projects.list({ per_page: 100 }).then((r) => (projects.value = r.data)).catch(() => undefined)
 }
 
 const errorDetail = (e: unknown) => (e instanceof ApiError ? (Object.values(e.errors)[0]?.[0] ?? e.message) : (e as Error).message)
@@ -328,8 +325,8 @@ function remove(): void {
             <template #content>
               <div class="identity">
                 <div class="image">
-                  <img v-if="article.image_url" :src="article.image_url" :style="imagePaddingStyle(imagePadding)" alt="" />
-                  <i v-else class="pi pi-box" />
+                  <img v-if="article.image_url" :src="article.image_url" :style="imagePaddingStyle(imagePadding)" alt="" loading="lazy" />
+                  <i v-else class="pi pi-box" aria-hidden="true" />
                   <div v-if="article.can.update" class="image-actions">
                     <Button v-if="article.image_url" label="Modifier" icon="pi pi-pencil" size="small" text :loading="loadingImage" @click="editImage" />
                     <Button :label="article.image_url ? 'Changer' : 'Ajouter une image'" size="small" text @click="imageInput?.click()" />
@@ -457,9 +454,9 @@ function remove(): void {
                     :placeholder="move.type === 'out' ? 'Chantier, casse…' : move.type === 'in' ? (move.condition === 'used' ? 'Dépose chantier, retour client…' : 'Retour chantier…') : 'Inventaire'"
                   />
                 </div>
-                <div v-if="projects.length && move.type !== 'inventory'" class="form-field">
+                <div v-if="canProjects && move.type !== 'inventory'" class="form-field">
                   <label for="m-project">Projet</label>
-                  <Select id="m-project" v-model="move.project_id" :options="[{ id: null, name: 'Aucun' }, ...projects]" option-label="name" option-value="id" filter />
+                  <RecordPicker v-model="move.project_id" kind="projects" input-id="m-project" placeholder="Aucun" />
                 </div>
                 <Button type="submit" label="Enregistrer" icon="pi pi-check" :loading="busy" :disabled="move.quantity === null || (move.type !== 'inventory' && !move.quantity)" />
               </form>
@@ -614,7 +611,7 @@ function remove(): void {
 }
 
 .quantity strong.alert {
-  color: var(--p-red-500);
+  color: var(--danger-text);
 }
 
 .stocks {
@@ -625,7 +622,7 @@ function remove(): void {
 
 .quantity.used strong {
   font-size: 1.6rem;
-  color: var(--p-orange-500);
+  color: var(--warning-text);
 }
 
 .move {

@@ -111,7 +111,7 @@ function setInput(kind: Kind, el: unknown): void {
       <div v-for="item in kinds" :key="item.kind" class="image-card">
         <strong>{{ item.label }}</strong>
         <div class="preview">
-          <img v-if="previews[item.kind]" :src="previews[item.kind]!" :alt="item.label" />
+          <img v-if="previews[item.kind]" :src="previews[item.kind]!" :alt="item.label" loading="lazy" />
           <span v-else class="muted">Aucune image</span>
         </div>
         <small class="muted">{{ item.hint }} PNG, 2 Mo au plus.</small>

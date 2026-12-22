@@ -260,11 +260,11 @@ async function move(task: Task, status: TaskStatus): Promise<void> {
 
 .chip--late {
   background: color-mix(in srgb, var(--p-red-500) 14%, transparent);
-  color: var(--p-red-700);
+  color: var(--danger-text);
 }
 
 :root.app-dark .chip--late {
-  color: var(--p-red-300);
+  color: var(--danger-text);
 }
 
 .chip--urgent {
@@ -275,7 +275,7 @@ async function move(task: Task, status: TaskStatus): Promise<void> {
 .who {
   width: 2rem;
   height: 2rem;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   border: 2px solid var(--p-content-background);
   font-weight: 700;
   background: var(--p-primary-color);

@@ -208,7 +208,7 @@ const canDelete = (s: Scan) => s.status.value !== 'attached' && (auth.can('print
           <Button label="Envoyer des fichiers" icon="pi pi-upload" severity="secondary" :loading="uploading" @click="fileInput?.click()" />
           <Button label="Relever maintenant" icon="pi pi-refresh" severity="secondary" :loading="fetching" :disabled="!configured" @click="fetchNow" />
           <RouterLink v-if="auth.can('printing.manage')" :to="{ name: 'printers' }" class="p-button p-button-text p-button-secondary">
-            <i class="pi pi-cog" /> Imprimantes
+            <i class="pi pi-cog" aria-hidden="true" /> Imprimantes
           </RouterLink>
           <input ref="fileInput" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,.webp,.heic" hidden @change="onFiles" />
         </div>
@@ -251,7 +251,7 @@ const canDelete = (s: Scan) => s.status.value !== 'attached' && (auth.can('print
           <Checkbox v-if="s.status.value === 'new'" v-model="checked" :value="s.id" :aria-label="`Choisir ${s.name}`" />
           <button type="button" class="item-body" @click="selected = s">
             <span class="row">
-              <strong class="name"><i :class="s.mime_type === 'application/pdf' ? 'pi pi-file-pdf' : 'pi pi-image'" /> {{ s.name }}</strong>
+              <strong class="name"><i :class="s.mime_type === 'application/pdf' ? 'pi pi-file-pdf' : 'pi pi-image'" aria-hidden="true" /> {{ s.name }}</strong>
               <small class="muted">{{ formatDateTime(s.received_at) }}</small>
             </span>
             <small class="muted">{{ s.printer?.name ?? s.source.label }} · {{ fileSizeLabel(s.size) }}</small>
@@ -281,7 +281,7 @@ const canDelete = (s: Scan) => s.status.value !== 'attached' && (auth.can('print
             · {{ formatDateTime(selected.received_at) }} · {{ fileSizeLabel(selected.size) }}
           </p>
           <p v-if="selected.attached_to">
-            <i class="pi pi-link" /> Rattaché à
+            <i class="pi pi-link" aria-hidden="true" /> Rattaché à
             <RouterLink v-if="attachedRoute(selected.attached_to)" :to="attachedRoute(selected.attached_to)!">{{ selected.attached_to.label }}</RouterLink>
             <strong v-else>{{ selected.attached_to.label }}</strong>
             <template v-if="selected.handler"> par {{ selected.handler.full_name }}</template>
@@ -299,7 +299,7 @@ const canDelete = (s: Scan) => s.status.value !== 'attached' && (auth.can('print
         </div>
         <div class="preview">
           <iframe v-if="previewUrl && selected.mime_type === 'application/pdf'" :src="previewUrl" :title="selected.name" />
-          <img v-else-if="previewUrl" :src="previewUrl" :alt="selected.name" />
+          <img v-else-if="previewUrl" :src="previewUrl" :alt="selected.name" loading="lazy" />
           <p v-else-if="!previewable" class="muted placeholder">Pas d'aperçu pour ce format : téléchargez le fichier pour l'ouvrir.</p>
           <p v-else class="muted placeholder">Chargement de l'aperçu…</p>
         </div>

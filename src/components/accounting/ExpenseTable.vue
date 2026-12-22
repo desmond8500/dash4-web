@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RowLink from '@/components/RowLink.vue'
 import DataTable, { type DataTablePageEvent, type DataTableRowClickEvent } from 'primevue/datatable'
 import Column from 'primevue/column'
 import Tag from 'primevue/tag'
@@ -11,7 +12,7 @@ import { searchOnly } from '@/utils/listSearch'
 import ListSearch from '@/components/ListSearch.vue'
 
 /** `searchable` : champ de recherche dans la liste chargée (listes non paginées). */
-const props = defineProps<{ expenses: Expense[]; loading?: boolean; lazy?: boolean; total?: number; rows?: number; hideSpace?: boolean; searchable?: boolean }>()
+const props = defineProps<{ expenses: Expense[]; loading?: boolean; lazy?: boolean; first?: number; total?: number; rows?: number; hideSpace?: boolean; searchable?: boolean }>()
 const query = ref('')
 const shown = computed(() =>
   props.searchable && !props.lazy
@@ -28,7 +29,7 @@ const emit = defineEmits<{ open: [expense: Expense]; page: [event: DataTablePage
     :loading="props.loading"
     :lazy="props.lazy"
     :paginator="props.lazy"
-    :rows="props.rows ?? 50"
+    :rows="props.rows ?? 50" :first="props.first ?? 0"
     :total-records="props.total"
     data-key="id"
     row-hover
@@ -40,7 +41,7 @@ const emit = defineEmits<{ open: [expense: Expense]; page: [event: DataTablePage
     <Column header="Date" style="width: 7rem"><template #body="{ data }">{{ formatDate(data.spent_at) }}</template></Column>
     <Column header="Dépense">
       <template #body="{ data }">
-        <strong>{{ data.label }}</strong>
+        <strong><RowLink @open="emit('open', data)">{{ data.label }}</RowLink></strong>
         <i v-if="data.document" class="pi pi-paperclip muted clip" title="Justificatif" />
         <div class="muted small">
           {{ [data.category?.name, data.project?.name, props.hideSpace ? null : data.space?.name, data.quote ? `Devis ${data.quote.number}` : null].filter(Boolean).join(' · ') }}

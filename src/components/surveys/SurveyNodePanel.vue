@@ -72,7 +72,7 @@ function pickArticle(a: Article): void {
     <div class="form-field">
       <label>Article du catalogue</label>
       <div v-if="node.article" class="article">
-        <i class="pi pi-box" />
+        <i class="pi pi-box" aria-hidden="true" />
         <span class="grow">{{ node.article.designation }}<small v-if="node.article.reference" class="muted"> · {{ node.article.reference }}</small></span>
         <Button icon="pi pi-times" text rounded size="small" severity="secondary" title="Retirer l'article" aria-label="Retirer l'article" @click="emit('change', { article_id: null, article: null })" />
       </div>

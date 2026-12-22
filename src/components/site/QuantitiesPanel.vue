@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import Select from 'primevue/select'
@@ -174,7 +174,7 @@ function remove(q: Quantity): void {
 
     <Menu id="qty-pdf-menu" ref="pdfMenu" :model="pdfItems" popup />
 
-    <Dialog v-model:visible="open" :header="current ? current.name : 'Nouveau quantitatif'" modal :style="{ width: '900px' }" :breakpoints="{ '940px': '96vw' }">
+    <FormDialog v-model:visible="open" :header="current ? current.name : 'Nouveau quantitatif'" modal :style="{ width: '900px' }" :breakpoints="{ '940px': '96vw' }">
       <form id="qty-form" class="form-grid" @submit.prevent="save">
         <Message v-if="error" class="form-field--full" severity="error" :closable="false">{{ error }}</Message>
         <div class="form-field"><label for="q-name">Nom</label><InputText id="q-name" v-model="form.name" placeholder="Détection incendie bâtiment A" /></div>
@@ -214,7 +214,7 @@ function remove(q: Quantity): void {
         <Button label="Annuler" text severity="secondary" @click="open = false" />
         <Button v-if="!current || props.site.can.manage" label="Enregistrer" icon="pi pi-check" type="submit" form="qty-form" :loading="saving" />
       </template>
-    </Dialog>
+    </FormDialog>
   </div>
 </template>
 

@@ -1,5 +1,3 @@
-import PhotoSwipe from 'photoswipe'
-import 'photoswipe/style.css'
 import type { Document } from '@dash4/shared'
 import { api } from '@/services/api'
 
@@ -43,6 +41,8 @@ export async function openLightbox(images: LightboxImage[], index = 0): Promise<
   const slides: Array<{ src: string; alt: string; width: number; height: number }> = await Promise.all(
     images.map(async (i) => ({ src: i.src, alt: i.caption ?? '', ...(await imageSize(i.src)) })),
   )
+  // Chargée à la première photo ouverte
+  const [{ default: PhotoSwipe }] = await Promise.all([import('photoswipe'), import('photoswipe/style.css')])
   const pswp = new PhotoSwipe({
     dataSource: slides,
     index: Math.min(Math.max(index, 0), slides.length - 1),

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { latest, useListQuery } from '@/composables/useListQuery'
 import PageHero from '@/components/PageHero.vue'
 import StatTile from '@/components/StatTile.vue'
 import ViewModeToggle from '@/components/ViewModeToggle.vue'
@@ -39,6 +40,8 @@ const total = ref(0)
 const loading = ref(false)
 const createOpen = ref(false)
 const filters = reactive({ scope: 'open' as Scope, search: '', page: 1 })
+useListQuery(filters, () => load())
+const last = latest()
 
 // Vue « Tableau » (Kanban par statut), gardée dans le navigateur
 const board = ref(readBoard())
@@ -61,6 +64,7 @@ watch(board, (on) => {
 
 async function load(): Promise<void> {
   loading.value = true
+  const current = last()
   try {
     const search = filters.search || undefined
     if (board.value) {
@@ -70,18 +74,21 @@ async function load(): Promise<void> {
         api.tasks.list({ ...FILTER[filters.scope], search, page: 1, per_page: 200 }),
         withDone ? api.tasks.list({ ...FILTER[filters.scope], open: undefined, status: 'done', search, page: 1, per_page: 20 }) : Promise.resolve(null),
       ])
+      if (!current()) return
       const seen = new Set(main.data.map((t) => t.id))
       tasks.value = [...main.data, ...(done?.data ?? []).filter((t) => !seen.has(t.id))]
       total.value = main.meta.total
     } else {
       const result = await api.tasks.list({ ...FILTER[filters.scope], search, page: filters.page, per_page: 50 })
+      if (!current()) return
       tasks.value = result.data
       total.value = result.meta.total
     }
   } catch (e) {
+    if (!current()) return
     toast.add({ severity: 'error', summary: 'Chargement impossible', detail: e instanceof ApiError ? e.message : undefined, life: 5000 })
   } finally {
-    loading.value = false
+    if (current()) loading.value = false
   }
 }
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -154,7 +161,7 @@ onMounted(() => {
     </div>
 
     <TaskBoard v-if="board" :tasks="tasks" :loading="loading" @changed="api.tasks.summary().then((s) => (summary = s)).catch(() => undefined)" />
-    <TaskTable v-else :cards="viewMode === 'cards'" :tasks="tasks" :loading="loading" lazy :total="total" @page="onPage" />
+    <TaskTable v-else :cards="viewMode === 'cards'" :tasks="tasks" :loading="loading" lazy :first="(filters.page - 1) * 50" :total="total" @page="onPage" />
     <TaskDialog v-model:visible="createOpen" @saved="(t) => router.push({ name: 'task', params: { id: t.id } })" />
   </div>
 </template>
@@ -193,7 +200,7 @@ button.kpi {
 }
 
 .kpi.alert strong {
-  color: var(--p-red-500);
+  color: var(--danger-text);
 }
 
 .filters {

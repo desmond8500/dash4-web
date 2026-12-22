@@ -27,7 +27,7 @@ const emit = defineEmits<{ click: [] }>()
     :aria-pressed="props.clickable ? props.active : undefined"
     @click="props.clickable && emit('click')"
   >
-    <span v-if="props.icon" class="stat-icon" aria-hidden="true"><i :class="props.icon" /></span>
+    <span v-if="props.icon" class="stat-icon" aria-hidden="true"><i :class="props.icon" aria-hidden="true" /></span>
     <span class="stat-text">
       <span class="stat-value" :class="{ long: String(props.value).length > 8 }">{{ props.value }}</span>
       <span class="stat-label">{{ props.label }}</span>

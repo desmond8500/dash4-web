@@ -173,7 +173,7 @@ const clientName = (t: Task) => t.client?.name ?? t.project?.client?.name ?? nul
         </div>
         <Button icon="pi pi-chevron-right" text rounded aria-label="Semaine suivante" @click="shift(1)" />
         <Button v-if="!isCurrentWeek" label="Aujourd'hui" icon="pi pi-calendar" size="small" outlined @click="anchor = new Date()" />
-        <i v-if="loading" class="pi pi-spin pi-spinner muted" />
+        <i v-if="loading" class="pi pi-spin pi-spinner muted" aria-hidden="true" />
       </div>
       <div class="stats">
         <span class="stat"><b>{{ stats.total }}</b> tâche{{ stats.total > 1 ? 's' : '' }}</span>
@@ -230,12 +230,15 @@ const clientName = (t: Task) => t.client?.name ?? t.project?.client?.name ?? nul
                       :title="[t.title, t.project?.name, clientName(t)].filter(Boolean).join(' · ')"
                       @dragstart="onDragStart(t, row.person?.id ?? null)"
                       @dragend="onDragEnd"
-                      @click="open(t)"
+                      tabindex="0"
+                      role="link"
+            @click="open(t)"
+            @keydown.enter="open(t)"
                     >
                       <span class="card-top">
                         <small class="time">{{ timeRange(t, d) || 'Sans heure' }}</small>
-                        <i v-if="t.priority.value === 'high'" class="pi pi-flag-fill flag" aria-label="Priorité haute" />
-                        <i v-if="t.is_overdue && t.status.value !== 'done'" class="pi pi-clock late-icon" aria-label="En retard" />
+                        <i v-if="t.priority.value === 'high'" class="pi pi-flag-fill flag" aria-label="Priorité haute" role="img" />
+                        <i v-if="t.is_overdue && t.status.value !== 'done'" class="pi pi-clock late-icon" aria-label="En retard" role="img" />
                       </span>
                       <span class="name">{{ t.title }}</span>
                       <small v-if="t.project || clientName(t)" class="meta">{{ t.project?.name ?? clientName(t) }}</small>
@@ -245,9 +248,12 @@ const clientName = (t: Task) => t.client?.name ?? t.project?.client?.name ?? nul
                       :key="`j${j.id}`"
                       class="card journal"
                       :title="j.title"
+                      tabindex="0"
+                      role="link"
                       @click="router.push({ name: 'journal', params: { id: j.id } })"
+                      @keydown.enter="router.push({ name: 'journal', params: { id: j.id } })"
                     >
-                      <small class="time"><i class="pi pi-book" /> Journal</small>
+                      <small class="time"><i class="pi pi-book" aria-hidden="true" /> Journal</small>
                       <span class="name">{{ j.title }}</span>
                     </div>
                     <button
@@ -257,7 +263,7 @@ const clientName = (t: Task) => t.client?.name ?? t.project?.client?.name ?? nul
                       :aria-label="`Nouvelle tâche le ${weekdayLabel(d)} ${dayNumber(d)}`"
                       @click="create(d, row.person?.id ?? null)"
                     >
-                      <i class="pi pi-plus" />
+                      <i class="pi pi-plus" aria-hidden="true" />
                     </button>
                   </div>
                 </td>
@@ -275,7 +281,7 @@ const clientName = (t: Task) => t.client?.name ?? t.project?.client?.name ?? nul
                 >
                   <div class="cell">
                     <button v-if="auth.can('tasks.create')" type="button" class="add" :aria-label="`Nouvelle tâche le ${weekdayLabel(d)} ${dayNumber(d)}`" @click="create(d, null)">
-                      <i class="pi pi-plus" />
+                      <i class="pi pi-plus" aria-hidden="true" />
                     </button>
                   </div>
                 </td>
@@ -290,8 +296,8 @@ const clientName = (t: Task) => t.client?.name ?? t.project?.client?.name ?? nul
           <span><i class="dot blocked" /> Bloquée</span>
           <span><i class="dot done" /> Terminée</span>
           <span><i class="dot journal" /> Journal d'intervention</span>
-          <span><i class="pi pi-flag-fill flag" /> Priorité haute</span>
-          <span class="hint">Glissez une tâche pour la déplacer ou la confier à quelqu'un d'autre ; <i class="pi pi-plus" /> dans une case pour en créer une ce jour-là.</span>
+          <span><i class="pi pi-flag-fill flag" aria-hidden="true" /> Priorité haute</span>
+          <span class="hint">Glissez une tâche pour la déplacer ou la confier à quelqu'un d'autre ; <i class="pi pi-plus" aria-hidden="true" /> dans une case pour en créer une ce jour-là.</span>
         </div>
       </div>
 
@@ -302,7 +308,7 @@ const clientName = (t: Task) => t.client?.name ?? t.project?.client?.name ?? nul
         </div>
         <input v-if="unscheduled.length > 5" v-model="unscheduledQuery" class="filter" type="search" placeholder="Filtrer (titre, client, projet…)" aria-label="Filtrer les tâches non planifiées" />
         <p class="muted small drag-hint">Glissez-les sur un jour pour les planifier.</p>
-        <div class="unscheduled-list">
+        <div class="unscheduled-list" tabindex="0" role="region" aria-label="Tâches non planifiées">
           <div
             v-for="t in filteredUnscheduled"
             :key="t.id"
@@ -311,14 +317,17 @@ const clientName = (t: Task) => t.client?.name ?? t.project?.client?.name ?? nul
             :draggable="t.can.update"
             @dragstart="onDragStart(t, t.assignees?.[0]?.id ?? null)"
             @dragend="onDragEnd"
+            tabindex="0"
+            role="link"
             @click="open(t)"
+            @keydown.enter="open(t)"
           >
             <span class="card-top">
               <span class="name">{{ t.title }}</span>
-              <i v-if="t.priority.value === 'high'" class="pi pi-flag-fill flag" aria-label="Priorité haute" />
+              <i v-if="t.priority.value === 'high'" class="pi pi-flag-fill flag" aria-label="Priorité haute" role="img" />
             </span>
-            <small v-if="clientName(t)" class="client"><i class="pi pi-building" /> {{ clientName(t) }}</small>
-            <small v-if="t.project" class="project"><i class="pi pi-briefcase" /> {{ t.project.name }}</small>
+            <small v-if="clientName(t)" class="client"><i class="pi pi-building" aria-hidden="true" /> {{ clientName(t) }}</small>
+            <small v-if="t.project" class="project"><i class="pi pi-briefcase" aria-hidden="true" /> {{ t.project.name }}</small>
             <small class="meta">
               {{ t.assignees?.map((a) => a.full_name).join(', ') || 'Non affectée' }}
               <template v-if="t.due_date">
@@ -326,7 +335,7 @@ const clientName = (t: Task) => t.client?.name ?? t.project?.client?.name ?? nul
               </template>
             </small>
           </div>
-          <p v-if="!unscheduled.length" class="empty"><i class="pi pi-check-circle" /> Tout est planifié.</p>
+          <p v-if="!unscheduled.length" class="empty"><i class="pi pi-check-circle" aria-hidden="true" /> Tout est planifié.</p>
           <p v-else-if="!filteredUnscheduled.length" class="muted small">Aucune tâche ne correspond.</p>
         </div>
       </aside>
@@ -413,10 +422,10 @@ const clientName = (t: Task) => t.client?.name ?? t.project?.client?.name ?? nul
   border: 1px solid var(--p-content-border-color);
 }
 
-.stat.in_progress { color: color-mix(in srgb, var(--st-progress) 75%, var(--p-text-color)); }
+.stat.in_progress { color: color-mix(in srgb, var(--st-progress) 45%, var(--p-text-color)); }
 .stat.blocked,
-.stat.late { color: color-mix(in srgb, var(--st-blocked) 80%, var(--p-text-color)); }
-.stat.done { color: color-mix(in srgb, var(--st-done) 80%, var(--p-text-color)); }
+.stat.late { color: color-mix(in srgb, var(--st-blocked) 60%, var(--p-text-color)); }
+.stat.done { color: color-mix(in srgb, var(--st-done) 50%, var(--p-text-color)); }
 
 /* --- Mise en page --- */
 .layout {
@@ -502,7 +511,7 @@ const clientName = (t: Task) => t.client?.name ?? t.project?.client?.name ?? nul
   min-width: 1.25rem;
   padding: 0 0.35rem;
   border-radius: 999px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.25rem;
   background: var(--p-content-hover-background);
@@ -582,7 +591,7 @@ thead .person-col.corner {
 }
 
 .person-text small {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 400;
 }
 
@@ -680,10 +689,6 @@ thead .person-col.corner {
 .card.done { --st: var(--st-done); }
 .card.journal { --st: var(--st-journal); }
 
-.card.done {
-  opacity: 0.7;
-}
-
 .card.done .name {
   text-decoration: line-through;
   text-decoration-color: color-mix(in srgb, var(--p-text-color) 45%, transparent);
@@ -713,7 +718,7 @@ thead .person-col.corner {
 
 .time,
 .meta {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--p-text-muted-color);
 }
 
@@ -724,17 +729,17 @@ thead .person-col.corner {
 }
 
 .flag {
-  font-size: 0.7rem;
-  color: var(--st-blocked);
+  font-size: 0.75rem;
+  color: var(--danger-text);
 }
 
 .late-icon {
-  font-size: 0.7rem;
-  color: var(--st-blocked);
+  font-size: 0.75rem;
+  color: var(--danger-text);
 }
 
 .late-text {
-  color: var(--st-blocked);
+  color: var(--danger-text);
   font-weight: 600;
 }
 
@@ -760,7 +765,7 @@ thead .person-col.corner {
 }
 
 .legend .hint i {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .dot {
@@ -870,7 +875,7 @@ thead .person-col.corner {
 
 .unscheduled .client i,
 .unscheduled .project i {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   margin-right: 0.25rem;
 }
 

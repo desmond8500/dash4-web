@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import Select from 'primevue/select'
@@ -80,7 +80,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" :header="props.share ? 'Modifier l\'information' : 'Nouvelle information temporaire'" modal :style="{ width: '600px' }" :breakpoints="{ '640px': '95vw' }">
+  <FormDialog v-model:visible="visible" :header="props.share ? 'Modifier l\'information' : 'Nouvelle information temporaire'" modal :style="{ width: '600px' }" :breakpoints="{ '640px': '95vw' }">
     <form id="tech-share" class="form-grid" @submit.prevent="save">
       <Message v-if="error" class="form-field--full" severity="error" :closable="false">{{ error }}</Message>
       <div class="form-field"><label for="ts-cat">Catégorie</label><Select id="ts-cat" v-model="form.category" :options="TECH_SHARE_CATEGORIES" option-label="label" option-value="value" /></div>
@@ -116,5 +116,5 @@ async function save(): Promise<void> {
       <Button label="Annuler" severity="secondary" text @click="visible = false" />
       <Button :label="props.share ? 'Enregistrer' : 'Envoyer'" icon="pi pi-send" type="submit" form="tech-share" :loading="saving" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>

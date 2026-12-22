@@ -369,8 +369,8 @@ const fieldError = (k: string) => errors.value[k]?.[0] ?? Object.entries(errors.
         <h3>Éléments ({{ side === 'front' ? 'recto' : 'verso' }})</h3>
         <ul>
           <li v-for="(e, i) in [...elements].reverse()" :key="e.id" :class="{ active: e.id === selectedId }" @click="selectedId = e.id">
-            <i :class="typeIcon(e.type)" />
-            <span class="name">{{ elementName(e) }}</span>
+            <i :class="typeIcon(e.type)" aria-hidden="true" />
+            <span class="name" tabindex="0" role="button" :aria-pressed="e.id === selectedId" @keydown.enter="selectedId = e.id">{{ elementName(e) }}</span>
             <template v-if="!readonly">
               <Button icon="pi pi-angle-up" text rounded size="small" aria-label="Devant" title="Mettre devant" :disabled="i === 0" @click.stop="reorder(e.id, 1)" />
               <Button icon="pi pi-angle-down" text rounded size="small" aria-label="Derrière" title="Mettre derrière" :disabled="i === elements.length - 1" @click.stop="reorder(e.id, -1)" />
@@ -415,7 +415,7 @@ const fieldError = (k: string) => errors.value[k]?.[0] ?? Object.entries(errors.
       <!-- Propriétés de l'élément choisi, ou réglages du modèle -->
       <aside class="props">
         <template v-if="selected">
-          <h3><i :class="typeIcon(selected.type)" /> {{ elementName(selected) }}</h3>
+          <h3><i :class="typeIcon(selected.type)" aria-hidden="true" /> {{ elementName(selected) }}</h3>
           <div class="grid4">
             <label>X <InputNumber :model-value="selected.x" :min-fraction-digits="0" :max-fraction-digits="1" suffix=" mm" :disabled="readonly" @update:model-value="(v) => patch({ x: v ?? 0 })" /></label>
             <label>Y <InputNumber :model-value="selected.y" :max-fraction-digits="1" suffix=" mm" :disabled="readonly" @update:model-value="(v) => patch({ y: v ?? 0 })" /></label>
@@ -440,7 +440,7 @@ const fieldError = (k: string) => errors.value[k]?.[0] ?? Object.entries(errors.
               <label>Taille <InputNumber :model-value="selected.font_size ?? 7" :min="3" :max="40" :max-fraction-digits="1" suffix=" pt" show-buttons :disabled="readonly" @update:model-value="(v) => patch({ font_size: v ?? 7 })" /></label>
               <label>Alignement
                 <SelectButton :model-value="selected.align ?? 'left'" :options="alignOptions" option-value="value" :allow-empty="false" :disabled="readonly" @update:model-value="(v) => patch({ align: v })">
-                  <template #option="{ option }"><i :class="option.icon" /></template>
+                  <template #option="{ option }"><i :class="option.icon" aria-hidden="true" /></template>
                 </SelectButton>
               </label>
             </div>
@@ -496,7 +496,7 @@ const fieldError = (k: string) => errors.value[k]?.[0] ?? Object.entries(errors.
           <h3>Images</h3>
           <div class="images">
             <div v-for="img in [{ kind: 'logo', label: 'Logo', url: template.logo_url }, { kind: 'background', label: 'Fond du recto', url: template.background_url }, ...(settings.has_back ? [{ kind: 'back_background', label: 'Fond du verso', url: template.back_background_url }] : [])]" :key="img.kind" class="image">
-              <span class="thumb"><img v-if="img.url" :src="img.url" alt="" /><i v-else class="pi pi-image" /></span>
+              <span class="thumb"><img v-if="img.url" :src="img.url" alt="" /><i v-else class="pi pi-image" aria-hidden="true" /></span>
               <span class="grow">{{ img.label }}</span>
               <template v-if="!readonly">
                 <Button :label="img.url ? 'Changer' : 'Choisir'" text size="small" @click="pickImage(img.kind as BadgeImageKind)" />

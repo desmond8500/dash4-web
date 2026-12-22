@@ -326,7 +326,7 @@ async function save(): Promise<void> {
           <div v-if="isCropped" class="crop" :style="cropStyle"><span class="crop-size">{{ outputLabel }}</span></div>
         </div>
         <div v-else class="empty">
-          <i class="pi pi-image" />
+          <i class="pi pi-image" aria-hidden="true" />
           <p v-if="imageError" class="error">{{ imageError }}</p>
           <p v-else>Choisissez, collez (Ctrl+V) ou déposez une image.</p>
           <Button label="Choisir une image" icon="pi pi-upload" @click="fileInput?.click()" />
@@ -386,7 +386,7 @@ async function save(): Promise<void> {
               @click="pickBorderColor(c)"
             />
             <label class="swatch custom" :class="{ active: !(BORDER_COLORS as readonly string[]).includes(borderColor) }" title="Autre couleur">
-              <i class="pi pi-palette" />
+              <i class="pi pi-palette" aria-hidden="true" />
               <input type="color" :value="borderColor" :disabled="!image" aria-label="Autre couleur de contour" @input="pickBorderColor(($event.target as HTMLInputElement).value)" />
             </label>
           </div>
@@ -533,7 +533,7 @@ async function save(): Promise<void> {
   bottom: 0.25rem;
   padding: 0.1rem 0.35rem;
   border-radius: 0.25rem;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   line-height: 1.3;
   background: rgb(0 0 0 / 60%);
   color: #fff;
@@ -610,6 +610,6 @@ async function save(): Promise<void> {
 }
 
 .error {
-  color: var(--p-red-500);
+  color: var(--danger-text);
 }
 </style>

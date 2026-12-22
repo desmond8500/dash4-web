@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { latest, useListQuery } from '@/composables/useListQuery'
 import PageHero from '@/components/PageHero.vue'
 import StatTile from '@/components/StatTile.vue'
 import ViewModeToggle from '@/components/ViewModeToggle.vue'
@@ -44,6 +45,8 @@ const quotes = ref<Quote[]>([])
 const total = ref(0)
 const loading = ref(false)
 const filters = reactive({ scope: 'open' as Scope, search: '', page: 1, per_page: 25 })
+useListQuery(filters, () => load())
+const last = latest()
 const createOpen = ref(false)
 
 // Chiffres de l'en-tête : un appel léger par statut (seul le total est lu)
@@ -60,6 +63,7 @@ async function loadStats(): Promise<void> {
 
 async function load(): Promise<void> {
   loading.value = true
+  const current = last()
   try {
     const result = await api.quotes.list({
       status: STATUS[filters.scope],
@@ -67,12 +71,14 @@ async function load(): Promise<void> {
       page: filters.page,
       per_page: filters.per_page,
     })
+    if (!current()) return
     quotes.value = result.data
     total.value = result.meta.total
   } catch (e) {
+    if (!current()) return
     toast.add({ severity: 'error', summary: 'Chargement impossible', detail: e instanceof ApiError ? e.message : undefined, life: 5000 })
   } finally {
-    loading.value = false
+    if (current()) loading.value = false
   }
 }
 
@@ -147,7 +153,7 @@ onMounted(() => {
       :show-prices="auth.can('prices.view')"
       :loading="loading"
       :total="total"
-      :rows="filters.per_page"
+      :rows="filters.per_page" :first="(filters.page - 1) * filters.per_page"
       lazy
       @page="onPage"
     />

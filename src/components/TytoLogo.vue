@@ -64,7 +64,7 @@ const props = withDefaults(
 }
 
 .subtitle {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   opacity: 0.8;
 }

@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import SelectButton from 'primevue/selectbutton'
 import InputText from 'primevue/inputtext'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
-import Dialog from 'primevue/dialog'
 import Tag from 'primevue/tag'
 import Message from 'primevue/message'
 import { useToast } from 'primevue/usetoast'
@@ -147,7 +147,7 @@ const statusOptions = computed(() => [
       <div class="list">
         <button v-for="e in emails" :key="e.id" type="button" class="item" :class="{ active: selected?.id === e.id }" @click="open(e)">
           <span class="row"><strong>{{ from(e) }}</strong><small class="muted">{{ formatDateTime(e.received_at) }}</small></span>
-          <span class="subject">{{ e.subject }}<i v-if="e.attachments.length" class="pi pi-paperclip muted" /></span>
+          <span class="subject">{{ e.subject }}<i v-if="e.attachments.length" class="pi pi-paperclip muted" aria-hidden="true" /></span>
           <small class="muted">{{ e.preview }}</small>
           <Tag v-if="e.client" :value="e.client.name" severity="info" class="client" />
         </button>
@@ -161,7 +161,7 @@ const statusOptions = computed(() => [
             De <strong>{{ from(selected) }}</strong><template v-if="selected.from_name"> &lt;{{ selected.from_email }}&gt;</template>
             · {{ formatDateTime(selected.received_at) }}
           </p>
-          <p v-if="selected.client"><i class="pi pi-building" /> Client reconnu : <RouterLink :to="{ name: 'client', params: { id: selected.client.id } }">{{ selected.client.name }}</RouterLink></p>
+          <p v-if="selected.client"><i class="pi pi-building" aria-hidden="true" /> Client reconnu : <RouterLink :to="{ name: 'client', params: { id: selected.client.id } }">{{ selected.client.name }}</RouterLink></p>
           <div class="actions">
             <template v-if="selected.status.value === 'new'">
               <Button label="Transformer en demande" icon="pi pi-inbox" @click="openConvert" />
@@ -185,7 +185,7 @@ const statusOptions = computed(() => [
       <div v-else class="reader muted placeholder">Choisissez un e-mail à lire.</div>
     </div>
 
-    <Dialog v-model:visible="convertOpen" header="Transformer en demande" modal :style="{ width: '560px' }" :breakpoints="{ '600px': '95vw' }">
+    <FormDialog v-model:visible="convertOpen" header="Transformer en demande" modal :style="{ width: '560px' }" :breakpoints="{ '600px': '95vw' }">
       <div class="form-grid">
         <div class="form-field form-field--full">
           <label for="c-client">Client</label>
@@ -205,7 +205,7 @@ const statusOptions = computed(() => [
         <Button label="Annuler" severity="secondary" text @click="convertOpen = false" />
         <Button label="Créer la demande" icon="pi pi-check" :loading="converting" :disabled="!convert.body.trim()" @click="doConvert" />
       </template>
-    </Dialog>
+    </FormDialog>
   </div>
 </template>
 

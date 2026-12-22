@@ -1,10 +1,10 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import PageHero from '@/components/PageHero.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
-import Dialog from 'primevue/dialog'
 import SelectButton from 'primevue/selectbutton'
 import Menu from 'primevue/menu'
 import Tabs from 'primevue/tabs'
@@ -137,8 +137,8 @@ function remove(t: BadgeTemplate): void {
 
     <Tabs v-model:value="tab">
       <TabList>
-        <Tab value="templates"><i class="pi pi-id-card" /> Modèles ({{ templates.length }})</Tab>
-        <Tab value="people"><i class="pi pi-users" /> Personnes</Tab>
+        <Tab value="templates"><i class="pi pi-id-card" aria-hidden="true" /> Modèles ({{ templates.length }})</Tab>
+        <Tab value="people"><i class="pi pi-users" aria-hidden="true" /> Personnes</Tab>
       </TabList>
       <TabPanels>
         <TabPanel value="templates">
@@ -146,7 +146,7 @@ function remove(t: BadgeTemplate): void {
             <InputText v-model="search" placeholder="Rechercher un modèle ou un client" class="search" />
           </div>
           <div class="grid">
-            <article v-for="t in templates" :key="t.id" class="tpl" @click="router.push({ name: 'badge-template', params: { id: t.id } })">
+            <article v-for="t in templates" :key="t.id" class="tpl" tabindex="0" role="link" :aria-label="t.name" @click="router.push({ name: 'badge-template', params: { id: t.id } })" @keydown.enter.self="router.push({ name: 'badge-template', params: { id: t.id } })">
               <div class="thumb">
                 <BadgeCard
                   :elements="t.front_layout"
@@ -184,7 +184,7 @@ function remove(t: BadgeTemplate): void {
       </TabPanels>
     </Tabs>
 
-    <Dialog v-model:visible="createOpen" header="Nouveau modèle de badge" modal :style="{ width: '460px' }" :breakpoints="{ '500px': '96vw' }">
+    <FormDialog v-model:visible="createOpen" header="Nouveau modèle de badge" modal :style="{ width: '460px' }" :breakpoints="{ '500px': '96vw' }">
       <div class="form-grid">
         <div class="form-field form-field--full"><label for="nt-name">Nom</label><InputText id="nt-name" v-model="newName" placeholder="Badge chantier CBAO, Visiteur…" autofocus @keyup.enter="newName.trim() && create()" /></div>
         <div class="form-field form-field--full"><label for="nt-client">Client (facultatif)</label><ClientPicker v-model="newClient" input-id="nt-client" placeholder="Tous les clients" /></div>
@@ -197,7 +197,7 @@ function remove(t: BadgeTemplate): void {
         <Button label="Annuler" severity="secondary" text @click="createOpen = false" />
         <Button label="Créer et dessiner" icon="pi pi-arrow-right" :loading="creating" :disabled="!newName.trim()" @click="create" />
       </template>
-    </Dialog>
+    </FormDialog>
   </div>
 </template>
 

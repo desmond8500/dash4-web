@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { useUnsaved } from '@/utils/unsaved'
 import { onMounted, ref, watch } from 'vue'
-import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Tabs from 'primevue/tabs'
 import TabList from 'primevue/tablist'
 import Tab from 'primevue/tab'
@@ -53,7 +54,7 @@ function onImages(t: BadgeTemplate): void {
   if (template.value) template.value = { ...template.value, logo_url: t.logo_url, background_url: t.background_url, back_background_url: t.back_background_url }
 }
 
-onBeforeRouteLeave(() => !dirty.value || window.confirm('Le dessin du modèle n\'est pas enregistré. Quitter quand même ?'))
+useUnsaved(dirty)
 </script>
 
 <template>
@@ -73,9 +74,9 @@ onBeforeRouteLeave(() => !dirty.value || window.confirm('Le dessin du modèle n\
 
     <Tabs v-model:value="tab">
       <TabList>
-        <Tab value="design"><i class="pi pi-palette" /> Dessin<span v-if="dirty" class="dot" title="Modifications non enregistrées" /></Tab>
+        <Tab value="design"><i class="pi pi-palette" aria-hidden="true" /> Dessin<span v-if="dirty" class="dot" title="Modifications non enregistrées" /></Tab>
         <Tab value="people">
-          <i class="pi pi-users" /> Personnes ({{ template.active_badges_count ?? 0 }})
+          <i class="pi pi-users" aria-hidden="true" /> Personnes ({{ template.active_badges_count ?? 0 }})
           <Tag v-if="template.to_print_count" :value="`${template.to_print_count} à imprimer`" severity="warn" class="count" />
         </Tab>
       </TabList>

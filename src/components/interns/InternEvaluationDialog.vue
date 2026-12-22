@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 import Textarea from 'primevue/textarea'
 import InputNumber from 'primevue/inputnumber'
@@ -90,7 +90,7 @@ const fieldError = (k: string) => errors.value[`evaluation.${k}`]?.[0]
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" header="Évaluation du stage" modal :style="{ width: '900px' }" :breakpoints="{ '940px': '96vw' }">
+  <FormDialog v-model:visible="visible" header="Évaluation du stage" modal :style="{ width: '900px' }" :breakpoints="{ '940px': '96vw' }">
     <div class="form-grid">
       <div class="form-field">
         <label>L'entreprise possède-t-elle son rapport ?</label>
@@ -144,7 +144,7 @@ const fieldError = (k: string) => errors.value[`evaluation.${k}`]?.[0]
       <Button label="Annuler" severity="secondary" text @click="visible = false" />
       <Button label="Enregistrer" icon="pi pi-check" :loading="saving" @click="save" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>
 
 <style scoped>

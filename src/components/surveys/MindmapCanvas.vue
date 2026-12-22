@@ -214,9 +214,9 @@ watch(
       </g>
     </svg>
     <div class="zoom">
-      <button type="button" title="Zoom avant" aria-label="Zoom avant" @click="zoom(1.25)"><i class="pi pi-plus" /></button>
-      <button type="button" title="Zoom arrière" aria-label="Zoom arrière" @click="zoom(0.8)"><i class="pi pi-minus" /></button>
-      <button type="button" title="Toute la carte" aria-label="Toute la carte" @click="fit"><i class="pi pi-expand" /></button>
+      <button type="button" title="Zoom avant" aria-label="Zoom avant" @click="zoom(1.25)"><i class="pi pi-plus" aria-hidden="true" /></button>
+      <button type="button" title="Zoom arrière" aria-label="Zoom arrière" @click="zoom(0.8)"><i class="pi pi-minus" aria-hidden="true" /></button>
+      <button type="button" title="Toute la carte" aria-label="Toute la carte" @click="fit"><i class="pi pi-expand" aria-hidden="true" /></button>
     </div>
   </div>
 </template>

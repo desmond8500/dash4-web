@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
 import Select from 'primevue/select'
@@ -105,7 +105,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" header="Créer les appareils du chantier" modal :style="{ width: '760px', maxWidth: '96vw' }">
+  <FormDialog v-model:visible="visible" header="Créer les appareils du chantier" modal :style="{ width: '760px', maxWidth: '96vw' }">
     <div v-if="!props.quoteId && choices.length > 1" class="chooser">
       <label for="qs-quote">Devis</label>
       <Select
@@ -186,7 +186,7 @@ async function submit(): Promise<void> {
         @click="submit"
       />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>
 
 <style scoped>

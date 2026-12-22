@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 import Textarea from 'primevue/textarea'
 import Select from 'primevue/select'
@@ -77,7 +77,7 @@ async function run(): Promise<void> {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" header="Importer une liste de personnes" modal :style="{ width: '860px' }" :breakpoints="{ '900px': '96vw' }">
+  <FormDialog v-model:visible="visible" header="Importer une liste de personnes" modal :style="{ width: '860px' }" :breakpoints="{ '900px': '96vw' }">
     <div class="import">
       <p class="muted small">
         Copiez les lignes dans Excel ou Google Sheets (avec la ligne des titres de colonnes si vous l'avez) et collez-les ici.
@@ -136,7 +136,7 @@ async function run(): Promise<void> {
         @click="run"
       />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>
 
 <style scoped>

@@ -254,7 +254,7 @@ const removeDocument = (doc: Document) =>
       <article v-for="note in shownNotes" :key="note.id" class="note" :class="{ pinned: note.is_pinned }">
         <header>
           <span class="muted">
-            <i v-if="note.is_pinned" class="pi pi-thumbtack" aria-label="Épinglée" />
+            <i v-if="note.is_pinned" class="pi pi-thumbtack" aria-label="Épinglée" role="img" />
             {{ note.creator?.full_name ?? '—' }} · <span :title="formatDateTime(note.created_at)">{{ ageLabel(note.created_at) }}</span>
           </span>
           <span v-if="canChange(note)" class="item-actions">
@@ -284,7 +284,7 @@ const removeDocument = (doc: Document) =>
       <p v-if="!loading && !links.length" class="muted">Aucun lien.</p>
       <p v-else-if="query && !shownLinks.length" class="muted">Aucun lien ne correspond à la recherche.</p>
       <div v-for="link in shownLinks" :key="link.id" class="line">
-        <i class="pi pi-link muted" />
+        <i class="pi pi-link muted" aria-hidden="true" />
         <a :href="link.url" target="_blank" rel="noopener noreferrer" class="grow">{{ link.label || link.url }}</a>
         <span v-if="link.label" class="muted url">{{ link.url }}</span>
         <Button v-if="canChange(link)" icon="pi pi-trash" text rounded size="small" severity="danger" aria-label="Supprimer" @click="removeLink(link)" />
@@ -303,12 +303,12 @@ const removeDocument = (doc: Document) =>
       <p v-else-if="query && !shownDocuments.length" class="muted">Aucun document ne correspond à la recherche.</p>
       <div v-if="shownImages.length" class="thumbs">
         <button v-for="doc in shownImages" :key="doc.id" type="button" class="thumb" :title="doc.name" @click="view(doc)">
-          <img v-if="thumbs[doc.id]" :src="thumbs[doc.id]" :alt="doc.name" />
-          <i v-else class="pi pi-image" />
+          <img v-if="thumbs[doc.id]" :src="thumbs[doc.id]" :alt="doc.name" loading="lazy" />
+          <i v-else class="pi pi-image" aria-hidden="true" />
         </button>
       </div>
       <div v-for="doc in shownDocuments" :key="doc.id" class="line">
-        <i :class="fileIcon(doc.name)" class="muted" />
+        <i :class="fileIcon(doc.name)" class="muted" aria-hidden="true" />
         <button type="button" class="link grow" @click="isImageDocument(doc) ? view(doc) : download(doc)">{{ doc.name }}</button>
         <Button v-if="isImageDocument(doc)" icon="pi pi-download" text rounded size="small" severity="secondary" aria-label="Télécharger" @click="download(doc)" />
         <span class="muted">{{ fileSize(doc.size) }} · {{ doc.creator?.full_name ?? '—' }} · {{ ageLabel(doc.created_at) }}</span>

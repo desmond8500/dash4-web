@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import RecordPicker from '@/components/RecordPicker.vue'
+import FormDialog from '@/components/FormDialog.vue'
 import { computed, ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import Select from 'primevue/select'
@@ -9,7 +10,7 @@ import Button from 'primevue/button'
 import Message from 'primevue/message'
 import { useToast } from 'primevue/usetoast'
 import { ApiError, formatMoney } from '@dash4/shared'
-import type { Article, Project, Provider, Purchase } from '@dash4/shared'
+import type { Article, Purchase } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { apiErrorMessage } from '@/utils/errors'
@@ -28,8 +29,7 @@ const toast = useToast()
 const canCreate = computed(() => auth.can('purchases.create'))
 const showCost = computed(() => props.article.unit_cost !== undefined)
 
-const providers = ref<Provider[]>([])
-const projects = ref<Project[]>([])
+const canProjects = computed(() => auth.canAny(['projects.view', 'projects.view.own']))
 const drafts = ref<Purchase[]>([])
 const loadingDrafts = ref(false)
 
@@ -61,12 +61,6 @@ watch(visible, async (open) => {
   projectId.value = null
   title.value = ''
   draftId.value = null
-  const [p, pr] = await Promise.allSettled([
-    api.providers.list({ per_page: 100 }),
-    auth.canAny(['projects.view', 'projects.view.own']) ? api.projects.list({ per_page: 100 }) : Promise.reject(new Error()),
-  ])
-  providers.value = p.status === 'fulfilled' ? p.value.data : []
-  projects.value = pr.status === 'fulfilled' ? pr.value.data : []
   await loadDrafts()
 })
 
@@ -145,7 +139,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" header="Commander l'article" modal :style="{ width: '560px' }" :breakpoints="{ '600px': '95vw' }">
+  <FormDialog v-model:visible="visible" header="Commander l'article" modal :style="{ width: '560px' }" :breakpoints="{ '600px': '95vw' }">
     <form id="article-purchase" class="form-grid" @submit.prevent="save">
       <Message v-if="error" class="form-field--full" severity="error" :closable="false">{{ error }}</Message>
       <p class="form-field--full summary">
@@ -170,7 +164,7 @@ async function save(): Promise<void> {
 
       <div class="form-field form-field--full">
         <label for="ap-provider">Fournisseur</label>
-        <Select id="ap-provider" v-model="providerId" :options="providers" option-label="name" option-value="id" filter placeholder="Choisir" :loading="loadingDrafts" />
+        <RecordPicker v-model="providerId" kind="providers" input-id="ap-provider" :loading="loadingDrafts" />
         <small v-if="!props.article.provider_id" class="muted">Cet article n'a pas de fournisseur habituel.</small>
       </div>
 
@@ -185,9 +179,9 @@ async function save(): Promise<void> {
         </div>
       </template>
       <template v-else>
-        <div v-if="projects.length" class="form-field form-field--full">
+        <div v-if="canProjects" class="form-field form-field--full">
           <label for="ap-project">Projet (facultatif)</label>
-          <Select id="ap-project" v-model="projectId" :options="[{ id: null, name: 'Aucun projet' }, ...projects]" option-label="name" option-value="id" filter />
+          <RecordPicker v-model="projectId" kind="projects" input-id="ap-project" placeholder="Aucun projet" />
         </div>
         <div class="form-field form-field--full">
           <label for="ap-title">Objet</label>
@@ -206,7 +200,7 @@ async function save(): Promise<void> {
         :loading="saving"
       />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>
 
 <style scoped>

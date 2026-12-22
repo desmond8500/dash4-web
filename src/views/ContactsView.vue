@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { latest, useListQuery } from '@/composables/useListQuery'
 import ViewModeToggle from '@/components/ViewModeToggle.vue'
 import CardGrid from '@/components/CardGrid.vue'
 import ContactCard from '@/components/ContactCard.vue'
@@ -28,20 +29,25 @@ const contacts = ref<Contact[]>([])
 const total = ref(0)
 const loading = ref(false)
 const filters = reactive({ search: '', page: 1, per_page: 25 })
+useListQuery(filters, () => load())
+const last = latest()
 const dialogOpen = ref(false)
 const edited = ref<Contact | null>(null)
 
 async function load(): Promise<void> {
   loading.value = true
+  const current = last()
   try {
     const result = await api.contacts.list({
       search: filters.search || undefined,
       page: filters.page,
       per_page: filters.per_page,
     })
+    if (!current()) return
     contacts.value = result.data
     total.value = result.meta.total
   } catch (e) {
+    if (!current()) return
     toast.add({
       severity: 'error',
       summary: 'Chargement impossible',
@@ -49,7 +55,7 @@ async function load(): Promise<void> {
       life: 5000,
     })
   } finally {
-    loading.value = false
+    if (current()) loading.value = false
   }
 }
 
@@ -109,7 +115,7 @@ onMounted(load)
       :loading="loading"
       lazy
       :total="total"
-      :rows="filters.per_page"
+      :rows="filters.per_page" :first="(filters.page - 1) * filters.per_page"
       :clickable="false"
       card-class="contact-card"
       min-width="19rem"
@@ -126,7 +132,7 @@ onMounted(load)
       :loading="loading"
       lazy
       paginator
-      :rows="filters.per_page"
+      :rows="filters.per_page" :first="(filters.page - 1) * filters.per_page"
       :total-records="total"
       :rows-per-page-options="[25, 50, 100]"
       data-key="id"

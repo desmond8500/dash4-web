@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { latest, useListQuery } from '@/composables/useListQuery'
 import PageHero from '@/components/PageHero.vue'
 import { openFile } from '@/utils/files'
 import { onMounted, reactive, ref, watch } from 'vue'
@@ -32,6 +33,8 @@ const filters = reactive({
   page: 1,
   per_page: 25,
 })
+useListQuery(filters, () => load())
+const last = latest()
 
 const dialogOpen = ref(false)
 const editedUser = ref<User | null>(null)
@@ -53,6 +56,7 @@ const roleOptions = [
 
 async function load(): Promise<void> {
   loading.value = true
+  const current = last()
   try {
     const result = await api.users.list({
       search: filters.search || undefined,
@@ -62,9 +66,11 @@ async function load(): Promise<void> {
       page: filters.page,
       per_page: filters.per_page,
     })
+    if (!current()) return
     users.value = result.data
     total.value = result.meta.total
   } catch (e) {
+    if (!current()) return
     toast.add({
       severity: 'error',
       summary: 'Chargement impossible',
@@ -72,7 +78,7 @@ async function load(): Promise<void> {
       life: 5000,
     })
   } finally {
-    loading.value = false
+    if (current()) loading.value = false
   }
 }
 
@@ -153,8 +159,8 @@ onMounted(load)
         <InputIcon class="pi pi-search" />
         <InputText v-model="filters.search" placeholder="Rechercher un nom ou un e-mail" />
       </IconField>
-      <Select v-model="filters.account_type" :options="accountTypeOptions" option-label="label" option-value="value" />
-      <Select v-model="filters.role" :options="roleOptions" option-label="label" option-value="value" />
+      <Select v-model="filters.account_type" :options="accountTypeOptions" option-label="label" option-value="value" placeholder="Tous les types" />
+      <Select v-model="filters.role" :options="roleOptions" option-label="label" option-value="value" placeholder="Tous les profils" />
       <Select v-model="filters.is_active" :options="statusOptions" option-label="label" option-value="value" />
     </div>
 
@@ -163,7 +169,7 @@ onMounted(load)
       :loading="loading"
       lazy
       paginator
-      :rows="filters.per_page"
+      :rows="filters.per_page" :first="(filters.page - 1) * filters.per_page"
       :total-records="total"
       :rows-per-page-options="[25, 50, 100]"
       data-key="id"

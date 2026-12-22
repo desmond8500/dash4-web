@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
@@ -78,7 +78,7 @@ const fieldError = (f: string) => errors.value[f]?.[0]
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" header="Client du devis" modal :style="{ width: '540px' }" :breakpoints="{ '600px': '95vw' }">
+  <FormDialog v-model:visible="visible" header="Client du devis" modal :style="{ width: '540px' }" :breakpoints="{ '600px': '95vw' }">
     <form id="quote-client" class="form-grid" @submit.prevent="save">
       <Message v-if="generalError" class="form-field--full" severity="error" :closable="false">{{ generalError }}</Message>
       <div class="form-field form-field--full">
@@ -117,5 +117,5 @@ const fieldError = (f: string) => errors.value[f]?.[0]
       <Button label="Annuler" severity="secondary" text @click="visible = false" />
       <Button type="submit" form="quote-client" label="Enregistrer" icon="pi pi-check" :loading="saving" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>

@@ -31,7 +31,7 @@ const fontSize = computed(() => codeFontSize(code.value, symbolKey.value))
 </script>
 
 <template>
-  <img v-if="url" :src="url" alt="" class="glyph" :class="{ mirrored: props.mirrored }" draggable="false" />
+  <img v-if="url" :src="url" alt="" class="glyph" :class="{ mirrored: props.mirrored }" draggable="false" loading="lazy" />
   <svg v-else class="glyph" viewBox="-1 -1 26 26" aria-hidden="true">
     <!-- Miroir : seule la forme est retournée (autour de x = 12), le code reste lisible -->
     <g :transform="props.mirrored ? 'matrix(-1 0 0 1 24 0)' : undefined">

@@ -99,7 +99,7 @@ function onKeydown(e: KeyboardEvent): void {
     <div v-if="!props.disabled" class="md-toolbar" role="toolbar" aria-label="Mise en forme">
       <template v-if="!preview">
         <button v-for="t in tools" :key="t.action" type="button" class="md-tool" :title="t.title" :aria-label="t.title" @mousedown.prevent @click="apply(t.action)">
-          <i v-if="t.icon" :class="t.icon" />
+          <i v-if="t.icon" :class="t.icon" aria-hidden="true" />
           <span v-else :class="{ b: t.action === 'bold', i: t.action === 'italic' }">{{ t.text }}</span>
         </button>
       </template>
@@ -114,7 +114,7 @@ function onKeydown(e: KeyboardEvent): void {
         @mousedown.prevent
         @click="setLiveMarkdownPreview(!liveMarkdownPreview)"
       >
-        <i class="pi pi-eye" /> En direct
+        <i class="pi pi-eye" aria-hidden="true" /> En direct
       </button>
       <button type="button" class="md-tool md-preview-toggle" :aria-pressed="preview" @click="preview = !preview">
         {{ preview ? 'Modifier' : 'Aperçu' }}

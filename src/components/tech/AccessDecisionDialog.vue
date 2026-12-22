@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
 import { ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
 import Textarea from 'primevue/textarea'
 import InputText from 'primevue/inputtext'
@@ -58,7 +58,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" :header="props.decision === 'approved' ? 'Accepter la demande' : 'Refuser la demande'" modal :style="{ width: '540px' }" :breakpoints="{ '580px': '95vw' }">
+  <FormDialog v-model:visible="visible" :header="props.decision === 'approved' ? 'Accepter la demande' : 'Refuser la demande'" modal :style="{ width: '540px' }" :breakpoints="{ '580px': '95vw' }">
     <form v-if="props.request" id="access-decision" class="form-grid" @submit.prevent="save">
       <Message v-if="error" class="form-field--full" severity="error" :closable="false">{{ error }}</Message>
       <p class="form-field--full">
@@ -82,5 +82,5 @@ async function save(): Promise<void> {
       <Button label="Annuler" severity="secondary" text @click="visible = false" />
       <Button :label="props.decision === 'approved' ? 'Accepter' : 'Refuser'" :severity="props.decision === 'approved' ? 'success' : 'danger'" type="submit" form="access-decision" :loading="saving" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RowLink from '@/components/RowLink.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import DataTable, { type DataTableRowClickEvent } from 'primevue/datatable'
@@ -47,13 +48,13 @@ const open = (e: DataTableRowClickEvent) => router.push({ name: 'article', param
     <template #empty>{{ query ? 'Aucun article ne correspond.' : 'Aucun article.' }}</template>
     <Column header="" style="width: 3.5rem">
       <template #body="{ data }">
-        <img v-if="data.image_url" :src="data.image_url" :style="imagePaddingStyle(data.image_padding)" alt="" class="thumb" />
-        <i v-else class="pi pi-box muted" />
+        <img v-if="data.image_url" :src="data.image_url" :style="imagePaddingStyle(data.image_padding)" alt="" class="thumb" loading="lazy" />
+        <i v-else class="pi pi-box muted" aria-hidden="true" />
       </template>
     </Column>
     <Column header="Article">
       <template #body="{ data }">
-        <strong>{{ data.designation }}</strong>
+        <strong><RowLink :to="{ name: 'article', params: { id: data.id } }">{{ data.designation }}</RowLink></strong>
         <div class="muted small">{{ [data.reference, data.category.label, data.is_active ? null : 'inactif'].filter(Boolean).join(' · ') }}</div>
       </template>
     </Column>

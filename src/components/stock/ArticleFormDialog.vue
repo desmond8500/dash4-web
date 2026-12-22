@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import FormDialog from '@/components/FormDialog.vue'
+import RecordPicker from '@/components/RecordPicker.vue'
 import { computed, reactive, ref, watch } from 'vue'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
@@ -11,7 +12,7 @@ import InputGroup from 'primevue/inputgroup'
 import InputGroupAddon from 'primevue/inputgroupaddon'
 import Message from 'primevue/message'
 import { ApiError, EUR_XOF_RATE, formatMoney, importCostCfa, QUOTE_LINE_CATEGORY_LABELS } from '@dash4/shared'
-import type { Article, ArticlePayload, Brand, ForeignCurrency, ImportCostParameters, Provider, QuoteLineCategory, StorageLocation } from '@dash4/shared'
+import type { Article, ArticlePayload, Brand, ForeignCurrency, ImportCostParameters, QuoteLineCategory, StorageLocation } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { usePlanIconsStore } from '@/stores/planIcons'
@@ -25,7 +26,6 @@ const auth = useAuthStore()
 
 const categories = (Object.entries(QUOTE_LINE_CATEGORY_LABELS) as Array<[QuoteLineCategory, string]>).map(([value, label]) => ({ value, label }))
 const brands = ref<Brand[]>([])
-const providers = ref<Provider[]>([])
 const locations = ref<StorageLocation[]>([])
 const planIcons = usePlanIconsStore()
 const errors = ref<Record<string, string[]>>({})
@@ -78,9 +78,8 @@ watch(visible, async (open) => {
     is_active: a?.is_active ?? true,
     initial_quantity: null,
   })
-  const [b, p, l] = await Promise.allSettled([api.brands.list(), api.providers.list({ per_page: 100 }), api.storageLocations.list()])
+  const [b, l] = await Promise.allSettled([api.brands.list(), api.storageLocations.list()])
   brands.value = b.status === 'fulfilled' ? b.value : []
-  providers.value = p.status === 'fulfilled' ? p.value.data : []
   locations.value = l.status === 'fulfilled' ? l.value : []
   void planIcons.load()
   if (canCosts.value && !importParams.value) {
@@ -162,7 +161,7 @@ const fieldError = (f: string) => errors.value[f]?.[0]
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" :header="props.article ? 'Modifier l\'article' : 'Nouvel article'" modal :style="{ width: '780px' }" :breakpoints="{ '820px': '95vw' }">
+  <FormDialog v-model:visible="visible" :header="props.article ? 'Modifier l\'article' : 'Nouvel article'" modal :style="{ width: '780px' }" :breakpoints="{ '820px': '95vw' }">
     <form id="article-form" class="form-grid" @submit.prevent="save">
       <Message v-if="generalError" class="form-field--full" severity="error" :closable="false">{{ generalError }}</Message>
       <div class="form-field form-field--full">
@@ -211,7 +210,7 @@ const fieldError = (f: string) => errors.value[f]?.[0]
       <div class="form-field--full form-row">
         <div class="form-field">
           <label for="a-provider">Fournisseur habituel</label>
-          <Select id="a-provider" v-model="form.provider_id" :options="[{ id: null, name: 'Aucun' }, ...providers]" option-label="name" option-value="id" filter />
+          <RecordPicker v-model="form.provider_id" kind="providers" input-id="a-provider" placeholder="Aucun" />
         </div>
         <template v-if="canCosts">
           <div class="form-field">
@@ -272,7 +271,7 @@ const fieldError = (f: string) => errors.value[f]?.[0]
       <Button label="Annuler" severity="secondary" text @click="visible = false" />
       <Button :label="creating ? 'Créer l\'article' : 'Enregistrer'" icon="pi pi-check" type="submit" form="article-form" :loading="saving" />
     </template>
-  </Dialog>
+  </FormDialog>
 </template>
 
 <style scoped>

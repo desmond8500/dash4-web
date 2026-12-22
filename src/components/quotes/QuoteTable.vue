@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RowLink from '@/components/RowLink.vue'
 import { useRouter } from 'vue-router'
 import DataTable, { type DataTablePageEvent, type DataTableRowClickEvent } from 'primevue/datatable'
 import Column from 'primevue/column'
@@ -16,6 +17,8 @@ const props = defineProps<{
   showPrices: boolean
   loading?: boolean
   lazy?: boolean
+  /** Première ligne affichée (page courante). */
+  first?: number
   total?: number
   rows?: number
   hideClient?: boolean
@@ -40,7 +43,7 @@ function openQuote(quote: Quote): void {
     :loading="props.loading"
     :lazy="props.lazy"
     :total="props.total"
-    :rows="props.rows ?? 25"
+    :rows="props.rows ?? 25" :first="props.first ?? 0"
     empty-text="Aucun devis."
     @open="openQuote"
     @page="emit('page', $event)"
@@ -48,7 +51,7 @@ function openQuote(quote: Quote): void {
     <template #card="{ item }">
       <div class="card-head">
         <div>
-          <span class="card-title">{{ item.number }} <i v-if="item.is_favorite" class="pi pi-star-fill favorite" aria-label="Favori" /></span>
+          <span class="card-title">{{ item.number }} <i v-if="item.is_favorite" class="pi pi-star-fill favorite" aria-label="Favori" role="img" /></span>
           <span class="card-sub">{{ [props.hideClient ? null : item.client?.name, item.project?.name].filter(Boolean).join(' · ') }}</span>
         </div>
       </div>
@@ -67,7 +70,7 @@ function openQuote(quote: Quote): void {
     :loading="props.loading"
     :lazy="props.lazy"
     :paginator="props.lazy"
-    :rows="props.rows ?? 25"
+    :rows="props.rows ?? 25" :first="props.first ?? 0"
     :total-records="props.total"
     :rows-per-page-options="[25, 50, 100]"
     data-key="id"
@@ -79,10 +82,10 @@ function openQuote(quote: Quote): void {
     <template #empty>Aucun devis.</template>
     <Column header="Numéro" style="width: 10rem">
       <template #body="{ data }">
-        <strong>{{ data.number }}</strong>
-        <i v-if="data.is_favorite" class="pi pi-star-fill favorite" aria-label="Favori" />
-        <i v-if="data.kind?.value === 'grouped'" class="pi pi-clone kind" title="Devis groupé" aria-label="Devis groupé" />
-        <i v-else-if="data.group_quote_id" class="pi pi-link kind" title="Regroupé dans un devis groupé" aria-label="Regroupé dans un devis groupé" />
+        <strong><RowLink :to="{ name: 'quote', params: { id: data.id } }">{{ data.number }}</RowLink></strong>
+        <i v-if="data.is_favorite" class="pi pi-star-fill favorite" aria-label="Favori" role="img" />
+        <i v-if="data.kind?.value === 'grouped'" class="pi pi-clone kind" title="Devis groupé" aria-label="Devis groupé" role="img" />
+        <i v-else-if="data.group_quote_id" class="pi pi-link kind" title="Regroupé dans un devis groupé" aria-label="Regroupé dans un devis groupé" role="img" />
       </template>
     </Column>
     <Column header="Objet">
@@ -132,7 +135,7 @@ function openQuote(quote: Quote): void {
 }
 
 .signed {
-  color: var(--p-green-500);
+  color: var(--success-text);
   margin-left: 0.375rem;
 }
 

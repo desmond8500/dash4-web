@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import RowLink from '@/components/RowLink.vue'
+import FormDialog from '@/components/FormDialog.vue'
 import { openFile, saveFile } from '@/utils/files'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -45,7 +47,6 @@ import QuoteSiteDialog from '@/components/quotes/QuoteSiteDialog.vue'
 import QuotePurchaseDialog from '@/components/quotes/QuotePurchaseDialog.vue'
 import QuoteClientDialog from '@/components/quotes/QuoteClientDialog.vue'
 import { invoiceStatusSeverity } from '@/utils/invoices'
-import Dialog from 'primevue/dialog'
 import Menu from 'primevue/menu'
 import SplitButton from 'primevue/splitbutton'
 import { formatDate, fromApiDate, toApiDate } from '@/utils/projects'
@@ -680,7 +681,7 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
                     <thead><tr><th>Numéro</th><th>Titre</th><th>Statut</th><th class="num">Hors taxes</th><th class="num">Total</th><th class="num">Réglé</th></tr></thead>
                     <tbody>
                       <tr v-for="i in quote.invoices" :key="i.id" class="clickable" @click="router.push({ name: 'invoice', params: { id: i.id } })">
-                        <td><strong v-if="i.number">{{ i.number }}</strong><span v-else class="muted">Brouillon</span></td>
+                        <td><RowLink :to="{ name: 'invoice', params: { id: i.id } }">{{ i.number ?? 'Brouillon' }}</RowLink></td>
                         <td>{{ i.title }}</td>
                         <td><Tag :value="i.status.label" :severity="invoiceStatusSeverity(i.status.value)" /></td>
                         <td class="num">{{ money(i.subtotal) }}</td>
@@ -812,7 +813,7 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
         @created="(i) => router.push({ name: 'invoice', params: { id: i.id } })"
       />
       <QuoteTemplatePicker v-model:visible="pickerOpen" :sections="sections" :currency="currency" :show-prices="showPrices" @insert="insertTemplate" />
-      <Dialog v-model:visible="templateDialog" header="Enregistrer la section comme modèle" modal :style="{ width: '460px' }">
+      <FormDialog v-model:visible="templateDialog" header="Enregistrer la section comme modèle" modal :style="{ width: '460px' }">
         <div class="form-grid">
           <div class="form-field form-field--full">
             <label for="tpl-name">Nom du modèle</label>
@@ -828,7 +829,7 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
           <Button label="Annuler" severity="secondary" text @click="templateDialog = false" />
           <Button label="Enregistrer" icon="pi pi-check" :disabled="!templateName.trim()" @click="saveTemplate" />
         </template>
-      </Dialog>
+      </FormDialog>
     </template>
   </div>
 </template>
@@ -955,7 +956,7 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
 }
 
 .negative {
-  color: var(--p-red-500);
+  color: var(--danger-text);
 }
 
 tr.clickable {
