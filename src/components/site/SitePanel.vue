@@ -580,7 +580,7 @@ async function removeCatalog(id: number): Promise<void> {
           />
         </div>
         <label class="switch form-field--full"><ToggleSwitch v-model="synoptic.equipment" /> Avec les équipements (par pièce, couleur du système et état)</label>
-        <label class="switch form-field--full"><ToggleSwitch v-model="synoptic.anonymous" /> Anonyme (sans projet, client, adresse ni nom de bâtiment), pour le montrer à un tiers</label>
+        <label class="switch form-field--full"><ToggleSwitch v-model="synoptic.anonymous" /> Anonyme : sans les informations de l'entreprise (logo, nom, coordonnées, mentions)</label>
         <p class="muted small form-field--full">
           Niveaux du plus haut au plus bas, ligne du sol avant les sous-sols, pièces de chaque niveau. A4 paysage, sans aucun prix.
         </p>
