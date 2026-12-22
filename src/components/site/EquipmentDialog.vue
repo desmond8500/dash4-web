@@ -5,6 +5,7 @@ import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
 import Select from 'primevue/select'
+import MultiSelect from 'primevue/multiselect'
 import ArticleOption from '@/components/stock/ArticleOption.vue'
 import AutoComplete from 'primevue/autocomplete'
 import Button from 'primevue/button'
@@ -15,7 +16,7 @@ import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { applyArticle, equipmentForm, equipmentPayload, type EquipmentForm } from '@/utils/site'
 
-/** Ajout ou modification d'un équipement : article du stock (sans prix), emplacement, caractéristiques. */
+/** Ajout ou modification d'un équipement : article du stock (sans prix), emplacement(s), caractéristiques. À la création, plusieurs niveaux ou pièces : un équipement par emplacement. */
 const props = defineProps<{ site: Site; system: InstalledSystem | null; equipment?: Equipment | null; parentId?: number | null }>()
 const visible = defineModel<boolean>('visible', { required: true })
 const emit = defineEmits<{ saved: [site: Site] }>()
@@ -45,10 +46,14 @@ const placeKey = computed({
   },
 })
 
+/** Création : plusieurs emplacements d'un coup (un équipement par emplacement). */
+const placeKeys = ref<string[]>([])
+
 watch(visible, (open) => {
   if (!open) return
   error.value = null
   form.value = equipmentForm(props.equipment, props.parentId ?? null)
+  placeKeys.value = []
   article.value = props.equipment?.article ?? null
   lastArticle = props.equipment?.article ?? null
 })
@@ -72,16 +77,36 @@ async function save(): Promise<void> {
     error.value = "Donnez un nom à l'équipement ou choisissez un article."
     return
   }
+  const targets = props.equipment ? [] : places.value.filter((p) => placeKeys.value.includes(p.key))
+  if (targets.length > 1 && form.value.serial_number?.trim()) {
+    error.value = 'Un n° de série ne va qu’à un seul appareil : videz-le ou ne choisissez qu’un emplacement.'
+    return
+  }
   saving.value = true
+  let created = 0
+  let site: Site | null = null
   try {
-    const payload = equipmentPayload(form.value)
-    const site = props.equipment
-      ? await api.sites.updateEquipment(props.equipment.id, payload)
-      : await api.sites.addEquipment(props.system.id, { ...payload, client_uuid: crypto.randomUUID() })
+    if (props.equipment) {
+      site = await api.sites.updateEquipment(props.equipment.id, equipmentPayload(form.value))
+    } else {
+      // Un équipement par emplacement choisi (aucun : un seul, non placé)
+      for (const place of targets.length ? targets : [null]) {
+        const payload = equipmentPayload({ ...form.value, level_id: place?.level_id ?? null, room_id: place?.room_id ?? null })
+        site = await api.sites.addEquipment(props.system.id, { ...payload, client_uuid: crypto.randomUUID() })
+        created++
+      }
+    }
     visible.value = false
-    emit('saved', site)
+    emit('saved', site!)
   } catch (e) {
-    error.value = e instanceof ApiError ? (Object.values(e.errors)[0]?.[0] ?? e.message) : (e as Error).message
+    const message = e instanceof ApiError ? (Object.values(e.errors)[0]?.[0] ?? e.message) : (e as Error).message
+    error.value = created ? `${created} équipement(s) créé(s), puis erreur : ${message}` : message
+    if (site) emit('saved', site)
+    // Ceux déjà créés sont retirés : « Enregistrer » ne crée que les manquants
+    if (created) {
+      const done = new Set(targets.slice(0, created).map((p) => p.key))
+      placeKeys.value = placeKeys.value.filter((k) => !done.has(k))
+    }
   } finally {
     saving.value = false
   }
@@ -104,9 +129,14 @@ async function save(): Promise<void> {
       <div class="form-field"><label for="eq-serial">N° de série</label><InputText id="eq-serial" v-model="form.serial_number" /></div>
       <div class="form-field"><label for="eq-qty">Quantité</label><InputNumber v-model="form.quantity" input-id="eq-qty" :min="1" show-buttons /></div>
       <div class="form-field"><label for="eq-status">État</label><Select id="eq-status" v-model="form.status" :options="EQUIPMENT_STATUSES" option-label="label" option-value="value" /></div>
-      <div v-if="places.length" class="form-field">
+      <div v-if="places.length && props.equipment" class="form-field">
         <label for="eq-place">Emplacement</label>
         <Select id="eq-place" v-model="placeKey" :options="[{ key: null, label: '—' }, ...places]" option-label="label" option-value="key" filter />
+      </div>
+      <div v-else-if="places.length" class="form-field">
+        <label for="eq-places">Emplacements</label>
+        <MultiSelect id="eq-places" v-model="placeKeys" :options="places" option-label="label" option-value="key" filter display="chip" :max-selected-labels="3" selected-items-label="{0} emplacements" placeholder="Non placé" />
+        <small v-if="placeKeys.length > 1" class="muted">{{ placeKeys.length }} équipements seront créés, un par emplacement.</small>
       </div>
       <div v-if="parents.length" class="form-field">
         <label for="eq-parent">Rattaché à</label>
@@ -125,7 +155,7 @@ async function save(): Promise<void> {
     </form>
     <template #footer>
       <Button label="Annuler" severity="secondary" text @click="visible = false" />
-      <Button label="Enregistrer" icon="pi pi-check" type="submit" form="equipment-form" :loading="saving" />
+      <Button :label="!props.equipment && placeKeys.length > 1 ? `Créer ${placeKeys.length} équipements` : 'Enregistrer'" icon="pi pi-check" type="submit" form="equipment-form" :loading="saving" />
     </template>
   </Dialog>
 </template>

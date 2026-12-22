@@ -2,7 +2,7 @@
 
 Menu **Projets › Projets**. Un projet suit une affaire de la demande à la réception : devis, tâches, rapports, chantier technique, PV et badges.
 
-<!-- mots-clés : affaire, chantier, bâtiment, niveau, pièce, local, locaux, générer des locaux, ajouter des locaux, local technique, numérotation, équipement, baie, rack, quantitatif, pv de réception, photo article, avancement, résumé pdf -->
+<!-- mots-clés : affaire, chantier, bâtiment, niveau, pièce, local, locaux, générer des locaux, ajouter des locaux, local technique, numérotation, équipement, baie, rack, quantitatif, plusieurs emplacements, plusieurs niveaux, plusieurs locaux, pv de réception, photo article, avancement, résumé pdf -->
 
 ## Liste des projets
 
@@ -37,6 +37,7 @@ L'onglet **Chantier** décrit l'installation : bâtiments, niveaux, pièces, fic
   - **Locaux numérotés** (interrupteur) : nom (Bureau, Chambre… ou vide pour le numéro seul), nombre par niveau, premier numéro et numérotation **par niveau** (001, 002 au RDC ; 101, 102 au R+1 ; S101 au SS1 ; M01 en mezzanine ; T01 en terrasse) ou **simple** (1, 2, 3).
   - L'aperçu montre les locaux de chaque niveau ; ceux qui existent déjà sont gardés.
 - Les équipements se rattachent à un emplacement et, s'il existe, à l'article du stock (documentation de l'article accessible). La **photo de l'article** s'affiche dans la liste des équipements, en grand sur la fiche de l'équipement, et à côté des articles choisis dans un quantitatif.
+- **Plusieurs emplacements d'un coup** : dans **Nouvel équipement**, le champ **Emplacements** accepte plusieurs niveaux ou pièces ; un équipement est créé par emplacement, avec la même fiche (sans n° de série, propre à un seul appareil). Dans un **quantitatif**, la colonne **Emplacement(s)** d'une ligne accepte aussi plusieurs niveaux ou pièces : à l'enregistrement, la ligne devient une ligne par emplacement, avec la même quantité ; le total en tient compte.
 - Depuis un devis accepté, **Vers le chantier** crée les appareils du chantier à partir des lignes du devis.
 - Les plans s'ouvrent dans l'éditeur de plans (voir la page *Plans*).
 

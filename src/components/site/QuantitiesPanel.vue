@@ -6,6 +6,7 @@ import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import Select from 'primevue/select'
+import MultiSelect from 'primevue/multiselect'
 import AutoComplete from 'primevue/autocomplete'
 import Message from 'primevue/message'
 import { useToast } from 'primevue/usetoast'
@@ -15,15 +16,16 @@ import type { Article, Quantity, QuantityRow, Site } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import ArticleThumb from '@/components/stock/ArticleThumb.vue'
+import { expandPlaces, placeKeyOf, placeOptions } from '@/utils/quantityPlaces'
 
-/** Quantitatifs du chantier : lignes par pièce, totaux par article, transformation en devis brouillon. */
+/** Quantitatifs du chantier : lignes par niveau ou pièce (plusieurs d'un coup : une ligne par emplacement), totaux par article, transformation en devis brouillon. */
 const props = defineProps<{ site: Site }>()
 const auth = useAuthStore()
 const router = useRouter()
 const toast = useToast()
 const confirm = useConfirm()
 
-type Row = Omit<QuantityRow, 'id' | 'position'> & { articleRef: Article | NonNullable<QuantityRow['article']> | null }
+type Row = Omit<QuantityRow, 'id' | 'position' | 'level_id' | 'room_id'> & { articleRef: Article | NonNullable<QuantityRow['article']> | null; places: string[] }
 const list = ref<Quantity[]>([])
 const open = ref(false)
 const current = ref<Quantity | null>(null)
@@ -33,8 +35,9 @@ const error = ref<string | null>(null)
 const saving = ref(false)
 const converting = ref<number | null>(null)
 
-const rooms = computed(() => props.site.buildings.flatMap((b) => b.levels.flatMap((l) => l.rooms.map((r) => ({ id: r.id, label: `${b.name} › ${l.name} › ${r.name}` })))))
-const roomName = (id: number | null) => rooms.value.find((r) => r.id === id)?.label ?? ''
+const places = computed(() => placeOptions(props.site))
+/** Lignes telles qu'elles seront enregistrées : une par emplacement coché. */
+const expandedRows = computed(() => expandPlaces(form.value.rows, places.value))
 const errorDetail = (e: unknown) => (e instanceof ApiError ? (Object.values(e.errors)[0]?.[0] ?? e.message) : (e as Error).message)
 
 async function load(): Promise<void> {
@@ -42,7 +45,7 @@ async function load(): Promise<void> {
 }
 watch(() => props.site.project.id, load, { immediate: true })
 
-const blankRow = (): Row => ({ article_id: null, articleRef: null, designation: '', unit: null, quantity: 1, level_id: null, room_id: null, description: null })
+const blankRow = (): Row => ({ article_id: null, articleRef: null, designation: '', unit: null, quantity: 1, places: [], description: null })
 function edit(q: Quantity | null): void {
   current.value = q
   error.value = null
@@ -51,7 +54,7 @@ function edit(q: Quantity | null): void {
     description: q?.description ?? '',
     building_id: q?.building_id ?? null,
     installed_system_id: q?.installed_system_id ?? null,
-    rows: q?.rows?.map((r) => ({ ...r, articleRef: r.article ?? null })) ?? [blankRow()],
+    rows: q?.rows?.map(({ level_id, room_id, ...r }) => ({ ...r, articleRef: r.article ?? null, places: [placeKeyOf({ level_id, room_id })].filter((k): k is string => !!k) })) ?? [blankRow()],
   }
   open.value = true
 }
@@ -70,7 +73,7 @@ function pickArticle(row: Row, a: Article | null): void {
 async function save(): Promise<void> {
   const f = form.value
   if (!f.name.trim()) return void (error.value = 'Donnez un nom au quantitatif.')
-  const rows = f.rows.filter((r) => r.article_id || r.designation.trim()).map((r) => ({
+  const rows = expandPlaces(f.rows.filter((r) => r.article_id || r.designation.trim()), places.value).map((r) => ({
     article_id: r.article_id, designation: r.designation.trim(), unit: r.unit, quantity: r.quantity || 0, level_id: r.level_id, room_id: r.room_id, description: r.description,
   }))
   saving.value = true
@@ -142,7 +145,7 @@ function remove(q: Quantity): void {
         </div>
         <div class="form-field form-field--full">
           <table class="list rows">
-            <thead><tr><th>Article / désignation</th><th style="width:110px">Quantité</th><th style="width:80px">Unité</th><th style="width:240px">Pièce</th><th /></tr></thead>
+            <thead><tr><th>Article / désignation</th><th style="width:110px">Quantité</th><th style="width:80px">Unité</th><th style="width:260px">Emplacement(s)</th><th /></tr></thead>
             <tbody>
               <tr v-for="(r, i) in form.rows" :key="i">
                 <td>
@@ -154,15 +157,18 @@ function remove(q: Quantity): void {
                 </td>
                 <td><InputNumber v-model="r.quantity" :min="0" :max-fraction-digits="2" fluid /></td>
                 <td><InputText v-model="r.unit" placeholder="u, m…" fluid /></td>
-                <td><Select v-model="r.room_id" :options="[{ id: null, label: '—' }, ...rooms]" option-label="label" option-value="id" filter fluid /></td>
+                <td>
+                  <MultiSelect v-model="r.places" :options="places" option-label="label" option-value="key" filter fluid display="comma" :max-selected-labels="2" selected-items-label="{0} emplacements" placeholder="—" aria-label="Niveaux ou pièces" />
+                  <small v-if="r.places.length > 1" class="muted">{{ r.places.length }} lignes, une par emplacement</small>
+                </td>
                 <td><Button icon="pi pi-times" text rounded severity="secondary" aria-label="Retirer" @click="form.rows.splice(i, 1)" /></td>
               </tr>
             </tbody>
           </table>
           <Button label="Ajouter une ligne" icon="pi pi-plus" text size="small" @click="form.rows.push(blankRow())" />
         </div>
-        <p v-if="form.rows.some((r) => r.room_id)" class="form-field--full small muted">
-          Total : <template v-for="(t, i) in quantityTotals(form.rows)" :key="i">{{ i ? ' · ' : '' }}{{ t.quantity }} {{ t.designation || '—' }}</template>
+        <p v-if="form.rows.some((r) => r.places.length)" class="form-field--full small muted">
+          Total : <template v-for="(t, i) in quantityTotals(expandedRows)" :key="i">{{ i ? ' · ' : '' }}{{ t.quantity }} {{ t.designation || '—' }}</template>
         </p>
       </form>
       <template #footer>
