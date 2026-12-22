@@ -17,8 +17,8 @@ import ProgressBar from 'primevue/progressbar'
 import ProgressSpinner from 'primevue/progressspinner'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
-import { ApiError, equipmentProgress, equipmentTotals, equipmentTree, placeLabel } from '@dash4/shared'
-import type { Equipment, InstalledSystem, Site, SiteSystem } from '@dash4/shared'
+import { ApiError, QUANTITY_PDF_MODES, equipmentProgress, equipmentTotals, equipmentTree, placeLabel } from '@dash4/shared'
+import type { Equipment, InstalledSystem, QuantityPdfMode, Site, SiteSystem } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { formatDate, toApiDate } from '@/utils/projects'
@@ -65,6 +65,22 @@ async function downloadSynoptic(): Promise<void> {
     toast.add({ severity: 'error', summary: 'Synoptique impossible', detail: errorDetail(e), life: 5000 })
   } finally {
     synoptic.value.loading = false
+  }
+}
+// Systèmes du chantier (PDF) : tous ou un seul, fusionnés et/ou détaillés par niveau
+const systemsPdf = ref({ open: false, systemId: null as number | null, mode: 'both' as QuantityPdfMode, loading: false })
+function openSystemsPdf(systemId: number | null = null): void {
+  systemsPdf.value = { ...systemsPdf.value, open: true, systemId }
+}
+async function downloadSystemsPdf(): Promise<void> {
+  systemsPdf.value.loading = true
+  try {
+    openFile(await api.systemsPdf(props.projectId, { mode: systemsPdf.value.mode, systemId: systemsPdf.value.systemId }))
+    systemsPdf.value.open = false
+  } catch (e) {
+    toast.add({ severity: 'error', summary: 'PDF impossible', detail: errorDetail(e), life: 5000 })
+  } finally {
+    systemsPdf.value.loading = false
   }
 }
 const doeLoading = ref(false)
@@ -344,6 +360,7 @@ async function removeCatalog(id: number): Promise<void> {
       <div class="systems">
         <div class="systems-head">
           <h3>Systèmes installés</h3>
+          <Button v-if="site!.systems.length" label="PDF" icon="pi pi-file-pdf" size="small" severity="secondary" text title="Systèmes du chantier en PDF : fusionnés et/ou détaillés par niveau" @click="openSystemsPdf()" />
           <Button v-if="canFromQuote" label="Depuis un devis" icon="pi pi-file-import" size="small" severity="secondary" outlined @click="fromQuoteOpen = true" />
           <Button v-if="can.create" label="Ajouter un système" icon="pi pi-plus" size="small" @click="openSystem(null)" />
         </div>
@@ -375,6 +392,7 @@ async function removeCatalog(id: number): Promise<void> {
                 @click="openSystemDocs(s)"
               />
               <Button v-if="can.manage" label="Avancement" icon="pi pi-chart-line" text size="small" @click="openProgress(s)" />
+              <Button v-if="(s.equipment ?? []).length" icon="pi pi-file-pdf" text rounded size="small" aria-label="Système en PDF" title="Ce système en PDF (fusionné et/ou par niveau)" @click="openSystemsPdf(s.id)" />
               <Button v-if="can.manage" icon="pi pi-pencil" text rounded size="small" aria-label="Modifier le système" @click="openSystem(s)" />
               <Button v-if="can.delete" icon="pi pi-trash" text rounded size="small" severity="danger" aria-label="Supprimer le système" @click="confirmDelete(`le système « ${s.name} » et ses équipements`, () => api.sites.removeSystem(s.id))" />
             </div>
@@ -565,6 +583,32 @@ async function removeCatalog(id: number): Promise<void> {
         <InputText v-model="newCatalog" placeholder="Nouveau système" class="grow" />
         <Button type="submit" icon="pi pi-plus" aria-label="Ajouter" :disabled="!newCatalog.trim()" />
       </form>
+    </Dialog>
+
+    <Dialog v-model:visible="systemsPdf.open" header="Systèmes du chantier (PDF)" modal :style="{ width: '460px' }">
+      <div class="form-grid">
+        <div class="form-field form-field--full">
+          <label for="sys-pdf-system">Système</label>
+          <Select
+            v-model="systemsPdf.systemId"
+            input-id="sys-pdf-system"
+            :options="[{ id: null, name: 'Tous les systèmes' }, ...site!.systems]"
+            option-label="name"
+            option-value="id"
+          />
+        </div>
+        <div class="form-field form-field--full">
+          <label for="sys-pdf-mode">Présentation</label>
+          <Select v-model="systemsPdf.mode" input-id="sys-pdf-mode" :options="QUANTITY_PDF_MODES" option-label="label" option-value="value" />
+        </div>
+        <p class="muted small form-field--full">
+          Fusionné : par système, une ligne par article avec la quantité totale. Détaillé par niveau : chaque équipement avec sa pièce, son système, son état et son n° de série, puis le total du niveau. Sans les équipements retirés, sans aucun prix.
+        </p>
+      </div>
+      <template #footer>
+        <Button label="Annuler" text severity="secondary" @click="systemsPdf.open = false" />
+        <Button label="Ouvrir le PDF" icon="pi pi-file-pdf" :loading="systemsPdf.loading" @click="downloadSystemsPdf" />
+      </template>
     </Dialog>
 
     <Dialog v-model:visible="synoptic.open" header="Synoptique des bâtiments" modal :style="{ width: '440px' }">
