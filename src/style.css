@@ -1010,3 +1010,8 @@ body.no-scroll {
 .parent-chip:hover {
   text-decoration: underline;
 }
+
+/* Au-dessus du nom, sur une carte de projet */
+.card-head .parent-chip {
+  margin: 0 0 0.2rem;
+}

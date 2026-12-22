@@ -163,9 +163,9 @@ onMounted(() => {
         <div class="card-head">
           <ClientLogo :name="item.name" :url="item.logo_url" :size="44" />
           <div>
+            <RouterLink v-if="item.parent" :to="{ name: 'project', params: { id: item.parent.id } }" class="parent-chip" title="Projet parent" @click.stop><i class="pi pi-sitemap" aria-hidden="true" /> {{ item.parent.name }}</RouterLink>
             <span class="card-title"><i v-if="item.is_favorite" class="pi pi-star-fill favorite" aria-label="Favori" /> {{ item.name }}</span>
             <span v-if="item.client" class="card-sub">{{ item.client.name }}</span>
-            <RouterLink v-if="item.parent" :to="{ name: 'project', params: { id: item.parent.id } }" class="parent-chip" title="Projet parent" @click.stop><i class="pi pi-sitemap" aria-hidden="true" /> {{ item.parent.name }}</RouterLink>
           </div>
         </div>
         <ul v-if="childrenInScope(item.children, filters.scope).length" class="children">
