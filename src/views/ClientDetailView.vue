@@ -572,9 +572,9 @@ const moreItems = computed<MenuItem[]>(() =>
                   <div>
                     <span class="card-title">{{ item.name }}</span>
                     <span v-if="item.address" class="card-sub">{{ item.address }}</span>
+                    <RouterLink v-if="item.parent" :to="{ name: 'project', params: { id: item.parent.id } }" class="parent-chip" title="Projet parent" @click.stop><i class="pi pi-sitemap" aria-hidden="true" /> {{ item.parent.name }}</RouterLink>
                   </div>
                 </div>
-                <RouterLink v-if="item.parent" :to="{ name: 'project', params: { id: item.parent.id } }" class="parent-chip" title="Projet parent" @click.stop><i class="pi pi-sitemap" aria-hidden="true" /> {{ item.parent.name }}</RouterLink>
                 <div v-if="periodLabel(item.start_date, item.end_date)" class="card-meta">
                   <span><i class="pi pi-calendar" /> {{ periodLabel(item.start_date, item.end_date) }}</span>
                 </div>
