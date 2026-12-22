@@ -51,15 +51,15 @@ const views = [
   { value: 'quantities', label: 'Quantitatifs' },
   { value: 'sheets', label: 'Fiches' },
 ]
-// Synoptique des bâtiments (PDF) : un bâtiment ou tous, avec ou sans les équipements
-const synoptic = ref({ open: false, buildingId: null as number | null, equipment: true, loading: false })
+// Synoptique des bâtiments (PDF) : un bâtiment ou tous, avec ou sans les équipements, anonyme ou non
+const synoptic = ref({ open: false, buildingId: null as number | null, equipment: true, anonymous: false, loading: false })
 function openSynoptic(buildingId: number | null = null): void {
   synoptic.value = { ...synoptic.value, open: true, buildingId }
 }
 async function downloadSynoptic(): Promise<void> {
   synoptic.value.loading = true
   try {
-    openFile(await api.synoptic(props.projectId, { buildingId: synoptic.value.buildingId, equipment: synoptic.value.equipment }))
+    openFile(await api.synoptic(props.projectId, { buildingId: synoptic.value.buildingId, equipment: synoptic.value.equipment, anonymous: synoptic.value.anonymous }))
     synoptic.value.open = false
   } catch (e) {
     toast.add({ severity: 'error', summary: 'Synoptique impossible', detail: errorDetail(e), life: 5000 })
@@ -580,6 +580,7 @@ async function removeCatalog(id: number): Promise<void> {
           />
         </div>
         <label class="switch form-field--full"><ToggleSwitch v-model="synoptic.equipment" /> Avec les équipements (par pièce, couleur du système et état)</label>
+        <label class="switch form-field--full"><ToggleSwitch v-model="synoptic.anonymous" /> Anonyme (sans projet, client, adresse ni nom de bâtiment), pour le montrer à un tiers</label>
         <p class="muted small form-field--full">
           Niveaux du plus haut au plus bas, ligne du sol avant les sous-sols, pièces de chaque niveau. A4 paysage, sans aucun prix.
         </p>
