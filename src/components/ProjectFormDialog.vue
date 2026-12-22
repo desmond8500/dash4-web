@@ -9,15 +9,18 @@ import DatePicker from 'primevue/datepicker'
 import ToggleSwitch from 'primevue/toggleswitch'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
-import { ApiError, PROJECT_STATUS_LABELS } from '@dash4/shared'
+import { ApiError, PROJECT_STATUS_LABELS, parentProjectOptions } from '@dash4/shared'
 import type { Assignee, Project, ProjectPayload, ProjectStatus } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { fromApiDate, toApiDate } from '@/utils/projects'
 import ClientPicker, { type ClientOption } from '@/components/ClientPicker.vue'
 
-/** Création (project = null) ou modification d'un projet. `clientId` pré-remplit le client. */
-const props = defineProps<{ project: Project | null; clientId?: number | null }>()
+/**
+ * Création (project = null) ou modification d'un projet. `clientId` pré-remplit le client ;
+ * `parentId` crée un sous-projet (client du parent par défaut).
+ */
+const props = defineProps<{ project: Project | null; clientId?: number | null; parentId?: number | null }>()
 const visible = defineModel<boolean>('visible', { required: true })
 const emit = defineEmits<{ saved: [project: Project] }>()
 
@@ -36,7 +39,16 @@ const form = reactive({
   longitude: null as number | null,
   description: '',
   is_favorite: false,
+  parent_id: null as number | null,
+  client_branding: false,
 })
+/** Projets principaux, candidats comme parent d'un sous-projet. */
+const topProjects = ref<Project[]>([])
+const parentOptions = computed(() => [
+  { id: null, name: 'Aucun (projet principal)' },
+  ...parentProjectOptions(topProjects.value, props.project).map((p) => ({ id: p.id, name: p.client ? `${p.name} — ${p.client.name}` : p.name })),
+])
+const parentProject = computed(() => topProjects.value.find((p) => p.id === form.parent_id) ?? (props.project?.parent?.id === form.parent_id ? props.project?.parent : null) ?? null)
 const assignees = ref<Assignee[]>([])
 const errors = ref<Record<string, string[]>>({})
 const generalError = ref<string | null>(null)
@@ -67,7 +79,25 @@ watch(visible, async (open) => {
     longitude: p?.longitude ?? null,
     description: p?.description ?? '',
     is_favorite: p?.is_favorite ?? false,
+    parent_id: p?.parent_id ?? props.parentId ?? null,
+    client_branding: p?.client_branding ?? false,
   })
+  try {
+    // Tous les projets principaux (100 par page)
+    const all: Project[] = []
+    for (let page = 1; page <= 20; page++) {
+      const res = await api.projects.list({ top_level: true, per_page: 100, page })
+      all.push(...res.data)
+      if (page >= res.meta.last_page) break
+    }
+    topProjects.value = all
+  } catch {
+    // le parent reste celui du projet
+  }
+  // Sous-projet : même client que le projet parent, sauf choix contraire
+  if (!p && !props.clientId && parentProject.value && 'client' in parentProject.value && parentProject.value.client) {
+    form.client = { id: parentProject.value.client.id, name: parentProject.value.client.name }
+  }
   if (!p && props.clientId) {
     try {
       const c = await api.clients.get(props.clientId)
@@ -118,6 +148,8 @@ async function save(): Promise<void> {
     longitude: form.longitude,
     description: form.description.trim() || null,
     is_favorite: form.is_favorite,
+    parent_id: form.parent_id,
+    client_branding: form.parent_id ? form.client_branding : false,
   }
   if (!client) {
     errors.value = { client_id: ['Choisissez le client du projet.'] }
@@ -147,7 +179,7 @@ async function save(): Promise<void> {
 <template>
   <Dialog
     v-model:visible="visible"
-    :header="isEdit ? 'Modifier le projet' : 'Nouveau projet'"
+    :header="isEdit ? 'Modifier le projet' : form.parent_id ? 'Nouveau sous-projet' : 'Nouveau projet'"
     modal
     :style="{ width: '720px' }"
     :breakpoints="{ '780px': '95vw' }"
@@ -167,6 +199,30 @@ async function save(): Promise<void> {
         <label for="project-client">Client</label>
         <ClientPicker v-model="form.client" input-id="project-client" :invalid="!!fieldError('client_id')" />
         <small v-if="fieldError('client_id')" class="field-error">{{ fieldError('client_id') }}</small>
+      </div>
+
+      <div class="form-field">
+        <label for="project-parent">Projet parent</label>
+        <Select
+          id="project-parent"
+          v-model="form.parent_id"
+          :options="parentOptions"
+          option-label="name"
+          option-value="id"
+          filter
+          :disabled="!!props.project?.children_count"
+          :invalid="!!fieldError('parent_id')"
+        />
+        <small v-if="fieldError('parent_id')" class="field-error">{{ fieldError('parent_id') }}</small>
+        <small v-else-if="props.project?.children_count" class="muted">A des sous-projets : reste un projet principal.</small>
+      </div>
+
+      <div v-if="form.parent_id" class="form-field form-field--full switch">
+        <ToggleSwitch v-model="form.client_branding" input-id="project-branding" />
+        <label for="project-branding">
+          Documents au nom du client du projet parent<template v-if="parentProject && 'client' in parentProject && parentProject.client"> ({{ parentProject.client.name }})</template>
+          à la place de l'entreprise
+        </label>
       </div>
 
       <div class="form-field">

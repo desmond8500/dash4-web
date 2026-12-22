@@ -203,6 +203,8 @@ onMounted(() => {
                 {{ data.name }}
               </strong>
               <span class="muted">{{ data.client?.name }}</span>
+              <span v-if="data.parent" class="muted small"><i class="pi pi-sitemap" /> Sous-projet de {{ data.parent.name }}</span>
+              <span v-else-if="data.children_count" class="muted small"><i class="pi pi-sitemap" /> {{ data.children_count }} sous-projet{{ data.children_count > 1 ? 's' : '' }}</span>
             </div>
           </div>
         </template>

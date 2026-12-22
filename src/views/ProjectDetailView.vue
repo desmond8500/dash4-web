@@ -23,6 +23,7 @@ import { searchOnly } from '@/utils/listSearch'
 import ProgressSpinner from 'primevue/progressspinner'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
+import { apiErrorMessage } from '@/utils/errors'
 import { ApiError, newSiteSurveyDraft } from '@dash4/shared'
 import { useSiteSurveysStore } from '@/stores/siteSurveys'
 import type { Journal, Project, Quote, Site, Task } from '@dash4/shared'
@@ -66,6 +67,8 @@ const contactsCount = ref(0)
 const loading = ref(true)
 const notFound = ref(false)
 const editOpen = ref(false)
+/** Nouveau sous-projet de ce projet. */
+const subOpen = ref(false)
 const route = useRoute()
 // Onglets dans l'ordre d'usage : le travail du projet, le chantier, puis les pièces et échanges
 const TAB_SLUGS: Record<string, string> = {
@@ -170,6 +173,8 @@ function newSurvey(): void {
 }
 const createItems = computed<MenuItem[]>(() =>
   [
+    // Sous-projet : un seul niveau, donc seulement depuis un projet principal
+    !project.value?.parent_id && auth.can('projects.create') && { label: 'Sous-projet', icon: 'pi pi-sitemap', command: () => (subOpen.value = true) },
     canSeeQuotes.value && auth.can('quotes.create') && { label: 'Devis', icon: 'pi pi-file-edit', command: () => ((tab.value = 'quotes'), (quoteDialog.value = true)) },
     canSeeTasks.value && auth.can('tasks.create') && { label: 'Tâche', icon: 'pi pi-check-square', command: () => ((tab.value = 'tasks'), (taskDialog.value = true)) },
     canSeeJournals.value && auth.can('journals.create') && { label: "Rapport d'intervention", icon: 'pi pi-book', command: () => ((tab.value = 'journals'), (journalDialog.value = true)) },
@@ -181,11 +186,33 @@ const createItems = computed<MenuItem[]>(() =>
   ].filter(Boolean) as MenuItem[],
 )
 const photo = ref<InstanceType<typeof RecordPhoto> | null>(null)
+
+/** Sous-projet → projet principal (ses documents repassent au nom de l'entreprise). */
+function detachFromParent(): void {
+  const p = project.value
+  if (!p?.parent) return
+  confirm.require({
+    header: 'Redevenir un projet principal',
+    message: `« ${p.name} » ne sera plus un sous-projet de « ${p.parent.name} » ; ses documents seront au nom de l'entreprise.`,
+    acceptLabel: 'Confirmer',
+    rejectLabel: 'Annuler',
+    accept: async () => {
+      try {
+        await api.projects.update(p.id, { parent_id: null, client_branding: false })
+        await load()
+      } catch (e) {
+        toast.add({ severity: 'error', summary: 'Modification impossible', detail: apiErrorMessage(e), life: 5000 })
+      }
+    },
+  })
+}
 const moreItems = computed<MenuItem[]>(() =>
   [
     canUpdate.value && { label: project.value?.photo_url ? 'Changer la photo' : 'Ajouter une photo', icon: 'pi pi-camera', command: () => photo.value?.pick() },
     canUpdate.value && project.value?.photo_url && { label: 'Retirer la photo', icon: 'pi pi-times', command: () => photo.value?.clear() },
     canUpdate.value && project.value?.photo_url && { label: project.value.logo_url ? 'Changer le logo' : 'Ajouter un logo', icon: 'pi pi-image', command: () => logoInput.value?.click() },
+    canUpdate.value && !project.value?.parent_id && !project.value?.children_count && { label: 'Basculer en sous-projet…', icon: 'pi pi-arrow-down-right', command: () => (editOpen.value = true) },
+    canUpdate.value && project.value?.parent_id && { label: 'Redevenir un projet principal', icon: 'pi pi-arrow-up-left', command: detachFromParent },
     canUpdate.value && { separator: true },
     { label: 'Discussion du projet', icon: 'pi pi-comments', command: () => router.push({ name: 'messages', query: { project: project.value!.id } }) },
     { label: 'Résumé PDF', icon: 'pi pi-file-pdf', command: openSummary },
@@ -340,6 +367,10 @@ const shownJournals = computed(() => searchOnly(journals.value, search.journals,
             </div>
             <h1>{{ project.name }}</h1>
             <div class="facts">
+              <RouterLink v-if="project.parent" :to="{ name: 'project', params: { id: project.parent.id } }" title="Projet parent"><i class="pi pi-sitemap" /> Sous-projet de {{ project.parent.name }}</RouterLink>
+              <span v-if="project.parent && project.client_branding" class="branding" title="Ses documents portent le client du projet parent à la place de l'entreprise">
+                <i class="pi pi-id-card" /> Documents au nom de {{ project.parent.client?.name ?? 'client du parent' }}
+              </span>
               <RouterLink v-if="project.client" :to="{ name: 'client', params: { id: project.client.id } }" title="Client"><i class="pi pi-building" /> {{ project.client.name }}</RouterLink>
               <span v-if="project.manager" title="Chef de projet"><i class="pi pi-user" /> {{ project.manager.full_name }}</span>
               <span v-if="project.address" title="Adresse du chantier"><i class="pi pi-map-marker" /> {{ project.address }}</span>
@@ -348,6 +379,12 @@ const shownJournals = computed(() => searchOnly(journals.value, search.journals,
               <span v-if="!project.manager && !project.address && !periodLabel(project.start_date, project.end_date)" class="muted">
                 Ni chef de projet, ni période, ni adresse<template v-if="canUpdate"> — <a href="#" @click.prevent="editOpen = true">compléter</a></template>
               </span>
+            </div>
+            <div v-if="project.children?.length" class="children">
+              <span class="muted"><i class="pi pi-sitemap" /> Sous-projets :</span>
+              <RouterLink v-for="c in project.children" :key="c.id" :to="{ name: 'project', params: { id: c.id } }">
+                {{ c.name }}<i v-if="c.client_branding" class="pi pi-id-card" title="Documents au nom du client" />
+              </RouterLink>
             </div>
             <div class="actions">
               <Button v-if="canUpdate" label="Modifier" icon="pi pi-pencil" severity="secondary" outlined size="small" @click="editOpen = true" />
@@ -464,6 +501,7 @@ const shownJournals = computed(() => searchOnly(journals.value, search.journals,
       </Tabs>
 
       <ProjectFormDialog v-model:visible="editOpen" :project="project" @saved="load" />
+      <ProjectFormDialog v-model:visible="subOpen" :project="null" :parent-id="project.id" @saved="(p) => router.push({ name: 'project', params: { id: p.id } })" />
       <QuoteCreateDialog v-model:visible="quoteDialog" :project-id="project.id" @created="(q) => router.push({ name: 'quote', params: { id: q.id } })" />
       <TaskDialog v-model:visible="taskDialog" :project-id="project.id" @saved="(t) => router.push({ name: 'task', params: { id: t.id } })" />
       <JournalCreateDialog v-model:visible="journalDialog" :project-id="project.id" @created="(j) => router.push({ name: 'journal', params: { id: j.id } })" />
@@ -530,6 +568,25 @@ const shownJournals = computed(() => searchOnly(journals.value, search.journals,
 
 .facts i {
   color: var(--p-text-muted-color);
+}
+
+.children {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.9rem;
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+}
+
+.children a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.branding {
+  color: var(--p-primary-color);
 }
 
 .description {

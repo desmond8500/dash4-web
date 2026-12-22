@@ -2,7 +2,7 @@
 
 Menu **Projets › Projets**. Un projet suit une affaire de la demande à la réception : devis, tâches, rapports, chantier technique, PV et badges.
 
-<!-- mots-clés : affaire, chantier, bâtiment, niveau, pièce, local, locaux, générer des locaux, ajouter des locaux, local technique, numérotation, équipement, baie, rack, quantitatif, plusieurs emplacements, plusieurs niveaux, plusieurs locaux, pv de réception, synoptique, synoptique anonyme, photo article, avancement, résumé pdf -->
+<!-- mots-clés : affaire, chantier, bâtiment, niveau, pièce, local, locaux, générer des locaux, ajouter des locaux, local technique, numérotation, équipement, baie, rack, quantitatif, plusieurs emplacements, plusieurs niveaux, plusieurs locaux, pv de réception, synoptique, synoptique anonyme, photo article, avancement, résumé pdf, sous-projet, projet parent, basculer, rattacher, documents au nom du client, marque blanche -->
 
 ## Liste des projets
 
@@ -26,6 +26,17 @@ Onglets (selon vos droits) :
 Le bouton **Nouveau** crée un devis, une tâche, un rapport d'intervention, une visite de chantier, une note, un document ou un lien.
 
 **Autres actions** : photo et logo du chantier, **Discussion du projet** (messagerie), **Résumé PDF**, suppression.
+
+## Sous-projets
+
+Un projet peut avoir des **sous-projets** (un seul niveau : un sous-projet n'en a pas d'autres).
+
+- **Créer** : sur la fiche d'un projet principal, **Nouveau › Sous-projet**. Le client du projet parent est repris (modifiable, par exemple pour le client final).
+- **Basculer un projet existant** : **⋮ › Basculer en sous-projet…** (ou **Modifier**), puis choisir le **Projet parent**. Un projet qui a déjà des sous-projets ne peut pas devenir un sous-projet.
+- **Redevenir un projet principal** : **⋮ › Redevenir un projet principal** sur la fiche du sous-projet.
+- La fiche du sous-projet affiche son projet parent ; celle du parent liste ses sous-projets. Dans la liste des projets, chaque sous-projet indique son parent.
+
+**Documents au nom du client** : dans le formulaire d'un sous-projet, l'option **Documents au nom du client du projet parent** remplace l'entreprise par ce client sur tous les documents du sous-projet : devis, proposition technique, quantitatifs, factures, avoirs, bons de livraison, PV de réception, contrats, rapports d'intervention, fiches, plans, baies, synoptique, DOE, résumé du projet et liste de remise des badges. L'en-tête et le pied de page montrent le nom, l'adresse, le premier téléphone, le premier e-mail et le logo du client ; la signature, le cachet, les coordonnées bancaires, les mentions légales et les conditions générales de l'entreprise n'apparaissent pas. Les bons de commande et demandes de prix aux fournisseurs restent au nom de l'entreprise.
 
 ## Chantier
 
