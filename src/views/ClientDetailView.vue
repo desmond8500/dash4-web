@@ -574,6 +574,7 @@ const moreItems = computed<MenuItem[]>(() =>
                     <span v-if="item.address" class="card-sub">{{ item.address }}</span>
                   </div>
                 </div>
+                <RouterLink v-if="item.parent" :to="{ name: 'project', params: { id: item.parent.id } }" class="parent-chip" title="Projet parent" @click.stop><i class="pi pi-sitemap" aria-hidden="true" /> {{ item.parent.name }}</RouterLink>
                 <div v-if="periodLabel(item.start_date, item.end_date)" class="card-meta">
                   <span><i class="pi pi-calendar" /> {{ periodLabel(item.start_date, item.end_date) }}</span>
                 </div>
@@ -601,6 +602,7 @@ const moreItems = computed<MenuItem[]>(() =>
                 <template #body="{ data }">
                   <RouterLink :to="{ name: 'project', params: { id: data.id } }" class="row-link" @click.stop>{{ data.name }}</RouterLink>
                   <div v-if="data.address" class="muted small">{{ data.address }}</div>
+                  <RouterLink v-if="data.parent" :to="{ name: 'project', params: { id: data.parent.id } }" class="parent-chip" title="Projet parent" @click.stop><i class="pi pi-sitemap" aria-hidden="true" /> {{ data.parent.name }}</RouterLink>
                 </template>
               </Column>
               <Column header="Statut" style="width: 9rem">
