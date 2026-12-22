@@ -1,4 +1,4 @@
-import type { ProjectStatus } from '@dash4/shared'
+import type { ProjectChild, ProjectStatus } from '@dash4/shared'
 import type { Severity } from './clientRequests'
 
 export function projectStatusSeverity(status: ProjectStatus): Severity {
@@ -108,4 +108,20 @@ export function dueLabel(due: string, today = new Date()): { text: string; tone:
   if (day === iso(tomorrow)) return { text: 'Demain', tone: 'soon' }
   const [y, m, d] = day.split('-').map(Number)
   return { text: new Date(y!, m! - 1, d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }), tone: '' }
+}
+
+/**
+ * Liste des projets : sans recherche ni filtre personnel, les sous-projets sont listés sous leur
+ * parent (projets principaux seulement, avec leurs sous-projets) ; sinon liste à plat.
+ */
+export function nestedProjects(filters: { search: string; mine: boolean; favorite: boolean }): boolean {
+  return !filters.search.trim() && !filters.mine && !filters.favorite
+}
+
+/** Sous-projets affichés sous leur parent : mêmes statuts que l'onglet choisi. */
+export function childrenInScope(children: ProjectChild[] | undefined, scope: 'active' | 'completed' | 'all' | string): ProjectChild[] {
+  const list = children ?? []
+  if (scope === 'active') return list.filter((c) => ['planned', 'in_progress', 'on_hold'].includes(c.status.value))
+  if (scope === 'completed') return list.filter((c) => ['completed', 'cancelled'].includes(c.status.value))
+  return list
 }

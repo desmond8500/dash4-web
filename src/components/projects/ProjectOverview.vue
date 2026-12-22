@@ -2,10 +2,11 @@
 import { computed, ref, watch } from 'vue'
 import ProgressBar from 'primevue/progressbar'
 import Button from 'primevue/button'
+import Tag from 'primevue/tag'
 import type { Document, Journal, Project, Quote, Site, Task } from '@dash4/shared'
 import { api } from '@/services/api'
 import { documentUrl, isImageDocument, openDocuments } from '@/utils/lightbox'
-import { dueLabel, upcomingTasks } from '@/utils/projects'
+import { dueLabel, periodLabel, projectStatusSeverity, upcomingTasks } from '@/utils/projects'
 
 /**
  * Onglet « Résumé » de la fiche projet (vue 360°, style TYTO) : indicateurs, avancement par système,
@@ -87,6 +88,24 @@ const view = (doc: Document) => openDocuments(photos.value, doc)
         </div>
       </section>
 
+      <!-- Sous-projets listés dans le projet parent -->
+      <section v-if="props.project.children?.length" class="box">
+        <h2>Sous-projets ({{ props.project.children.length }})</h2>
+        <ul class="subs">
+          <li v-for="c in props.project.children" :key="c.id">
+            <i class="pi pi-sitemap" aria-hidden="true" />
+            <div class="sub-main">
+              <RouterLink :to="{ name: 'project', params: { id: c.id } }" class="sub-name">{{ c.name }}</RouterLink>
+              <span class="muted small">
+                {{ [c.client?.name, c.manager?.full_name, periodLabel(c.start_date, c.end_date)].filter(Boolean).join(' · ') }}
+                <template v-if="c.client_branding"> · documents au nom de {{ props.project.client?.name ?? 'client' }}</template>
+              </span>
+            </div>
+            <Tag :value="c.status.label" :severity="projectStatusSeverity(c.status.value)" />
+          </li>
+        </ul>
+      </section>
+
       <!-- Prochaines échéances -->
       <section v-if="props.canSeeTasks" class="box">
         <h2>Prochaines échéances</h2>
@@ -159,6 +178,32 @@ const view = (doc: Document) => openDocuments(photos.value, doc)
   display: flex;
   flex-direction: column;
   gap: 1rem;
+}
+
+.subs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.subs li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.sub-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sub-name {
+  font-weight: 600;
 }
 
 .box {

@@ -11,6 +11,8 @@ import {
   periodLabel,
   projectStatusSeverity,
   toApiDate,
+  childrenInScope,
+  nestedProjects,
 } from '../src/utils/projects'
 
 describe('projets', () => {
@@ -85,5 +87,24 @@ describe('résumé du projet', () => {
     expect(dueLabel('2026-12-12', today)).toEqual({ text: "Aujourd'hui", tone: 'soon' })
     expect(dueLabel('2026-12-13', today)).toEqual({ text: 'Demain', tone: 'soon' })
     expect(dueLabel('2027-01-15', today).text).toBe('15 janv.')
+  })
+})
+
+describe('sous-projets dans la liste', () => {
+  const child = (id: number, status: string) => ({ id, name: `S${id}`, status: { value: status, label: status }, client_branding: false, client: null, manager: null, start_date: null, end_date: null }) as never
+
+  it('liste les sous-projets sous leur parent, sauf pendant une recherche ou un filtre personnel', () => {
+    expect(nestedProjects({ search: '', mine: false, favorite: false })).toBe(true)
+    expect(nestedProjects({ search: 'hôtel', mine: false, favorite: false })).toBe(false)
+    expect(nestedProjects({ search: '', mine: true, favorite: false })).toBe(false)
+    expect(nestedProjects({ search: '', mine: false, favorite: true })).toBe(false)
+  })
+
+  it('garde les sous-projets du même onglet que la liste', () => {
+    const list = [child(1, 'in_progress'), child(2, 'completed'), child(3, 'on_hold'), child(4, 'cancelled')]
+    expect(childrenInScope(list, 'active').map((c) => c.id)).toEqual([1, 3])
+    expect(childrenInScope(list, 'completed').map((c) => c.id)).toEqual([2, 4])
+    expect(childrenInScope(list, 'all')).toHaveLength(4)
+    expect(childrenInScope(undefined, 'all')).toEqual([])
   })
 })

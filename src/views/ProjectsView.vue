@@ -22,7 +22,7 @@ import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import ClientLogo from '@/components/ClientLogo.vue'
 import ProjectFormDialog from '@/components/ProjectFormDialog.vue'
-import { periodLabel, projectStatusSeverity } from '@/utils/projects'
+import { childrenInScope, nestedProjects, periodLabel, projectStatusSeverity } from '@/utils/projects'
 
 const viewMode = useViewMode('projects')
 const auth = useAuthStore()
@@ -57,6 +57,8 @@ async function load(): Promise<void> {
       search: filters.search || undefined,
       manager: filters.mine ? 'me' : undefined,
       favorite: filters.favorite || undefined,
+      // Sous-projets listés sous leur parent (liste à plat pendant une recherche ou un filtre personnel)
+      ...(nestedProjects(filters) ? { top_level: true, include: 'children' } : {}),
       page: filters.page,
       per_page: filters.per_page,
     })
@@ -162,9 +164,18 @@ onMounted(() => {
           <ClientLogo :name="item.name" :url="item.logo_url" :size="44" />
           <div>
             <span class="card-title"><i v-if="item.is_favorite" class="pi pi-star-fill favorite" aria-label="Favori" /> {{ item.name }}</span>
-            <span class="card-sub">{{ item.client?.name }}</span>
+            <span class="card-sub">{{ item.client?.name }}<template v-if="item.parent"> · sous-projet de {{ item.parent.name }}</template></span>
           </div>
         </div>
+        <ul v-if="childrenInScope(item.children, filters.scope).length" class="children">
+          <li v-for="c in childrenInScope(item.children, filters.scope)" :key="c.id">
+            <RouterLink :to="{ name: 'project', params: { id: c.id } }" @click.stop>
+              <i class="pi pi-angle-right" aria-hidden="true" />
+              <span class="child-name">{{ c.name }}</span>
+            </RouterLink>
+            <Tag :value="c.status.label" :severity="projectStatusSeverity(c.status.value)" class="child-tag" />
+          </li>
+        </ul>
         <div class="card-meta">
           <span><i class="pi pi-user" /> {{ item.manager?.full_name ?? 'Pas de chef de projet' }}</span>
           <span v-if="periodLabel(item.start_date, item.end_date)"><i class="pi pi-calendar" /> {{ periodLabel(item.start_date, item.end_date) }}</span>
@@ -204,7 +215,19 @@ onMounted(() => {
               </strong>
               <span class="muted">{{ data.client?.name }}</span>
               <span v-if="data.parent" class="muted small"><i class="pi pi-sitemap" /> Sous-projet de {{ data.parent.name }}</span>
-              <span v-else-if="data.children_count" class="muted small"><i class="pi pi-sitemap" /> {{ data.children_count }} sous-projet{{ data.children_count > 1 ? 's' : '' }}</span>
+              <span v-else-if="data.children_count && !data.children" class="muted small"><i class="pi pi-sitemap" /> {{ data.children_count }} sous-projet{{ data.children_count > 1 ? 's' : '' }}</span>
+              <!-- Sous-projets listés dans leur projet parent -->
+              <ul v-if="childrenInScope(data.children, filters.scope).length" class="children">
+                <li v-for="c in childrenInScope(data.children, filters.scope)" :key="c.id">
+                  <RouterLink :to="{ name: 'project', params: { id: c.id } }" @click.stop>
+                    <i class="pi pi-angle-right" aria-hidden="true" />
+                    <span class="child-name">{{ c.name }}</span>
+                  </RouterLink>
+                  <Tag :value="c.status.label" :severity="projectStatusSeverity(c.status.value)" class="child-tag" />
+                  <span v-if="c.client && c.client.id !== data.client?.id" class="muted small">{{ c.client.name }}</span>
+                  <i v-if="c.client_branding" class="pi pi-id-card muted" title="Documents au nom du client du projet parent" />
+                </li>
+              </ul>
             </div>
           </div>
         </template>
@@ -253,6 +276,35 @@ onMounted(() => {
 .name {
   display: flex;
   flex-direction: column;
+}
+
+.children {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0 0 0 0.25rem;
+  border-left: 2px solid var(--p-content-border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.children li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+}
+
+.children a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.child-tag {
+  font-size: 0.7rem;
+  padding: 0.05rem 0.4rem;
 }
 
 .favorite {
