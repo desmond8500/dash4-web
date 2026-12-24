@@ -7,7 +7,7 @@ const L = (value: string, label: string) => ({ value, label })
 
 export const permissions = [
   'dashboard.view', 'clients.view', 'clients.create', 'clients.update', 'client_requests.view', 'client_requests.create', 'projects.view', 'projects.create',
-  'quotes.view', 'quotes.create', 'prices.view', 'costs.view', 'tasks.view', 'tasks.create', 'tasks.assign', 'stock.view', 'purchases.view', 'invoices.view', 'journals.view',
+  'quotes.view', 'quotes.create', 'prices.view', 'costs.view', 'tasks.view', 'tasks.create', 'tasks.assign', 'stock.view', 'purchases.view', 'invoices.view', 'journals.view', 'sites.view',
 ]
 const user = {
   ...base, id: 1, firstname: 'Awa', lastname: 'Test', full_name: 'Awa Test', email: 'awa@example.test', phone: null, job_title: 'Gérante', avatar_url: null, is_active: true,
@@ -34,6 +34,19 @@ const tasks = range(20, (i) => ({
 }))
 const lists: Record<string, Array<{ id: number }>> = { projects, quotes, clients, tasks }
 
+/** Chantier du projet 1 : trois niveaux, un système de vidéosurveillance. */
+const equipment = (id: number, name: string, level_id: number | null, quantity: number) => ({
+  ...base, id, installed_system_id: 1, parent_id: null, name, type: null, model: null, serial_number: null, quantity, status: L('planned', 'Prévu'), characteristics: [], description: null, position: id, article_id: null, article: null, level_id, room_id: null,
+})
+const site = {
+  project: { id: 1, name: 'Chantier 001' },
+  buildings: [{ id: 1, name: 'Bâtiment A', description: null, position: 0, levels: ['SS1', 'RDC', 'R+1'].map((name, i) => ({ id: i + 1, name, description: null, position: i, rooms: [] })) }],
+  systems: [{ id: 1, project_id: 1, building_id: null, system_id: null, system: null, name: 'Vidéosurveillance', description: null, position: 0, progress: 0, progress_entries: [], updated_at: now, equipment: [
+    equipment(1, 'NVR 16 voies', 2, 1), equipment(2, 'Switch PoE', 3, 1), equipment(3, 'Caméra dôme', 3, 3), equipment(4, 'Caméra tube', 1, 4), equipment(5, 'Caméra dôme', null, 2),
+  ] }],
+  racks: [], progress: 0, equipment_count: 11, reception_reports_count: 0, can: { manage: false, create: false, delete: false }, updated_at: now,
+}
+
 export interface MockApi {
   /** Panne simulée : toutes les réponses deviennent des coupures. */
   down: boolean
@@ -58,6 +71,7 @@ export async function mockApi(page: Page): Promise<MockApi> {
       return json({ data: { ...base, id: 999, ...body } }, 201)
     }
     if (path === 'auth/me') return json({ data: user })
+    if (path === 'projects/1/site') return json({ data: site })
     if (path === 'conversations/unread') return json({ data: { count: 0 } })
     if (path === 'dashboard') return json({ data: { layout: { order: [], hidden: [] }, widgets: {} } })
     if (/(summary|options|settings|company)$/.test(path)) return json({ data: {} })

@@ -31,6 +31,7 @@ import PlansPanel from './PlansPanel.vue'
 import QuantitiesPanel from './QuantitiesPanel.vue'
 import SheetsPanel from './SheetsPanel.vue'
 import RacksPanel from './RacksPanel.vue'
+import SynopticPanel from './SynopticPanel.vue'
 import SelectButton from 'primevue/selectbutton'
 import AttachmentsPanel from '@/components/AttachmentsPanel.vue'
 import QuoteSiteDialog from '@/components/quotes/QuoteSiteDialog.vue'
@@ -44,9 +45,10 @@ const toast = useToast()
 const confirm = useConfirm()
 
 const site = ref<Site | null>(null)
-const view = ref<'installation' | 'plans' | 'racks' | 'quantities' | 'sheets'>('installation')
+const view = ref<'installation' | 'synoptic' | 'plans' | 'racks' | 'quantities' | 'sheets'>('installation')
 const views = [
   { value: 'installation', label: 'Installation' },
+  { value: 'synoptic', label: 'Synoptique' },
   { value: 'plans', label: 'Plans' },
   { value: 'racks', label: 'Baies' },
   { value: 'quantities', label: 'Quantitatifs' },
@@ -292,7 +294,7 @@ async function removeCatalog(id: number): Promise<void> {
       <div class="big">
         <span class="muted">Avancement global</span>
         <strong>{{ site!.progress }} %</strong>
-        <ProgressBar :value="site!.progress" :show-value="false" class="bar" :pt="{ value: { style: { background: progressColor(site!.progress) } } }" />
+        <ProgressBar :value="site!.progress" :show-value="false" class="bar" aria-label="Avancement global" :pt="{ value: { style: { background: progressColor(site!.progress) } } }" />
       </div>
       <div><span class="muted">Systèmes</span><strong>{{ site!.systems.length }}</strong></div>
       <div><span class="muted">Équipements</span><strong>{{ site!.equipment_count }}</strong></div>
@@ -304,7 +306,8 @@ async function removeCatalog(id: number): Promise<void> {
     </div>
 
     <SelectButton v-model="view" :options="views" option-label="label" option-value="value" :allow-empty="false" />
-    <PlansPanel v-if="view === 'plans'" :site="site!" />
+    <SynopticPanel v-if="view === 'synoptic'" :site="site!" />
+    <PlansPanel v-else-if="view === 'plans'" :site="site!" />
     <RacksPanel v-else-if="view === 'racks'" :site="site!" :can="can" @updated="set" />
     <QuantitiesPanel v-else-if="view === 'quantities'" :site="site!" />
     <SheetsPanel v-else-if="view === 'sheets'" :site="site!" />

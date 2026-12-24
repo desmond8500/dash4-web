@@ -2,7 +2,7 @@
 
 Menu **Projets › Projets**. Un projet suit une affaire de la demande à la réception : devis, tâches, rapports, chantier technique, PV et badges.
 
-<!-- mots-clés : affaire, chantier, bâtiment, niveau, pièce, local, locaux, générer des locaux, ajouter des locaux, local technique, numérotation, équipement, baie, rack, quantitatif, quantitatif pdf, systèmes pdf, fusionné, par niveau, plusieurs emplacements, plusieurs niveaux, plusieurs locaux, pv de réception, synoptique, synoptique anonyme, photo article, avancement, résumé pdf, sous-projet, projet parent, basculer, rattacher, documents au nom du client, marque blanche -->
+<!-- mots-clés : affaire, chantier, bâtiment, niveau, pièce, local, locaux, générer des locaux, ajouter des locaux, local technique, numérotation, équipement, baie, rack, quantitatif, quantitatif pdf, systèmes pdf, fusionné, par niveau, plusieurs emplacements, plusieurs niveaux, plusieurs locaux, pv de réception, synoptique, synoptique anonyme, synoptique imagé, synoptique vertical, schéma, boucle, étoile, photo article, avancement, résumé pdf, sous-projet, projet parent, basculer, rattacher, documents au nom du client, marque blanche -->
 
 ## Liste des projets
 
@@ -54,6 +54,11 @@ L'onglet **Chantier** décrit l'installation : bâtiments, niveaux, pièces, fic
 - **Systèmes en PDF** : bouton **PDF** à côté de *Systèmes installés* (tous les systèmes) ou icône PDF d'un système (lui seul). Au choix **Fusionné** (par système, une ligne par article avec la quantité totale), **Détaillé par niveau** (bâtiment › niveau, chaque équipement avec sa pièce ou « Sur le niveau », son système, son état et son n° de série, puis le total du niveau ; les équipements sans emplacement à la fin) ou **les deux**. Sans les équipements retirés, aucun prix.
 - Depuis un devis accepté, **Vers le chantier** crée les appareils du chantier à partir des lignes du devis.
 - **Synoptique (PDF)** (en haut de l'onglet, ou icône sur un bâtiment) : niveaux du plus haut au plus bas, pièces de chaque niveau, avec ou sans les équipements, sans aucun prix. L'option **Anonyme** enlève toutes les informations de l'entreprise (en-tête avec logo, nom et coordonnées, pied de page avec les mentions légales) ; le projet, le client, l'adresse, les bâtiments et les équipements restent.
+- **Synoptique** (vue du chantier, à côté d'*Installation*) : schéma vertical imagé d'un système dans un bâtiment. Un étage par bande, une vignette dessinée par genre d'appareil avec sa quantité (« Dôme x2 »), l'appareil central (enregistreur, centrale…) et les liaisons entre les étages. Il se dessine tout seul à partir des niveaux et des équipements du chantier.
+  - **Liaisons** : **Étoile** (chaque étage relié à l'appareil central), **Boucle** (proposée pour la détection incendie : les détecteurs en boucle, les sirènes sur leur propre ligne) ou **Aucune**. Le câblage n'est pas saisi dans Dash4 : c'est un tracé de principe, à contrôler avant de le remettre.
+  - **Nom des liaisons** : ce qui s'affiche dans la légende, par exemple *Fibre optique* et *Cat 6*. Ce choix, comme le format et l'indice, est gardé sur cet ordinateur.
+  - **Imprimer / PDF** : feuille A4 ou A3, en portrait ou en paysage selon le bâtiment ; choisissez *Enregistrer au format PDF* dans la fenêtre d'impression. **Image** enregistre un PNG, **SVG** un dessin modifiable dans un logiciel vectoriel.
+  - Le dessin est choisi d'après le **nom**, puis le **type** de l'équipement (dôme, tube, PTZ, switch, NVR, sirène, déclencheur, lecteur…) ; un appareil non reconnu garde son type et une vignette neutre. Les sous-équipements et les appareils déposés n'y figurent pas ; ceux sans niveau sont signalés au-dessus du dessin.
 - Les plans s'ouvrent dans l'éditeur de plans (voir la page *Plans*).
 
 ## PV de réception
