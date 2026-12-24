@@ -14,7 +14,7 @@ Types : Intervention, Installation, Maintenance, Dépannage, Visite technique, A
 
 - **Ajouter une section**, puis la monter ou la descendre ; chaque section a son texte et ses **photos**.
 - Indiquer les **intervenants**.
-- Les journaux saisis sur le mobile par les techniciens arrivent ici avec leurs photos et leur position GPS.
+- Les journaux saisis sur le mobile par les techniciens arrivent ici avec leurs photos et leur position GPS, qui s'ouvre dans Google Maps.
 
 ## Envoyer
 

@@ -48,7 +48,7 @@ const newPerson = ref<number | null>(null)
 const newContact = ref<number | null>(null)
 const newName = ref('')
 const editable = computed(() => !!journal.value?.can.update)
-const mapUrl = computed(() => (journal.value?.latitude != null ? `https://www.openstreetmap.org/?mlat=${journal.value.latitude}&mlon=${journal.value.longitude}#map=17/${journal.value.latitude}/${journal.value.longitude}` : null))
+const mapUrl = computed(() => (journal.value?.latitude != null ? `https://www.google.com/maps/search/?api=1&query=${journal.value.latitude},${journal.value.longitude}` : null))
 
 const errorDetail = (e: unknown) => (e instanceof ApiError ? (Object.values(e.errors)[0]?.[0] ?? e.message) : (e as Error).message)
 

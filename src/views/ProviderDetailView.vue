@@ -45,7 +45,7 @@ const tab = ref(useRoute().query.onglet === 'commentaires' ? 'comments' : 'artic
 const canPurchases = computed(() => auth.canAny(['purchases.view', 'purchases.view.own']))
 const mapUrl = computed(() =>
   provider.value?.latitude != null && provider.value.longitude != null
-    ? `https://www.openstreetmap.org/?mlat=${provider.value.latitude}&mlon=${provider.value.longitude}#map=17/${provider.value.latitude}/${provider.value.longitude}`
+    ? `https://www.google.com/maps/search/?api=1&query=${provider.value.latitude},${provider.value.longitude}`
     : null,
 )
 const directionsUrl = computed(() =>
