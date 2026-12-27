@@ -10,7 +10,7 @@ import Button from 'primevue/button'
 import Message from 'primevue/message'
 import { useToast } from 'primevue/usetoast'
 import { ApiError, formatMoney } from '@dash4/shared'
-import type { Article, Purchase } from '@dash4/shared'
+import type { Article, ArticleOffer, Purchase } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { apiErrorMessage } from '@/utils/errors'
@@ -20,7 +20,7 @@ import { formatQty, suggestedOrderQuantity } from '@/utils/stock'
  * Commander un article depuis sa fiche : quantité (et prix d'achat avec costs.view), puis
  * ajout à un brouillon d'achat existant du fournisseur ou nouvel achat (brouillon) créé avec cette ligne.
  */
-const props = defineProps<{ article: Article }>()
+const props = defineProps<{ article: Article; initialProviderId?: number | null }>()
 const visible = defineModel<boolean>('visible', { required: true })
 const emit = defineEmits<{ done: [purchase: Purchase] }>()
 const auth = useAuthStore()
@@ -57,16 +57,33 @@ watch(visible, async (open) => {
   error.value = null
   quantity.value = suggestedOrderQuantity(props.article)
   unitCost.value = props.article.unit_cost ?? null
-  providerId.value = props.article.provider_id
+  await loadOffers()
+  providerId.value = props.initialProviderId ?? props.article.provider_id
+  if (showCost.value) unitCost.value = offer.value?.unit_cost ?? props.article.unit_cost ?? null
   projectId.value = null
   title.value = ''
   draftId.value = null
   await loadDrafts()
 })
 
-// Brouillons du fournisseur choisi que l'on peut encore modifier
+// Fournisseurs de l'article (offres) : prix proposé selon le fournisseur choisi
+const offers = ref<ArticleOffer[]>([])
+async function loadOffers(): Promise<void> {
+  try {
+    offers.value = await api.articleOffers.list(props.article.id)
+  } catch (e) {
+    offers.value = []
+    toast.add({ severity: 'error', summary: "Fournisseurs de l'article indisponibles", detail: apiErrorMessage(e), life: 5000 })
+  }
+}
+const offer = computed(() => offers.value.find((o) => o.provider_id === providerId.value) ?? null)
+const otherOffers = computed(() => offers.value.filter((o) => o.is_active && o.provider_id !== providerId.value))
+
+// Brouillons du fournisseur choisi que l'on peut encore modifier ; prix de son offre
 watch(providerId, () => {
-  if (visible.value) void loadDrafts()
+  if (!visible.value) return
+  if (showCost.value) unitCost.value = offer.value?.unit_cost ?? props.article.unit_cost ?? null
+  void loadDrafts()
 })
 
 async function loadDrafts(): Promise<void> {
@@ -165,7 +182,23 @@ async function save(): Promise<void> {
       <div class="form-field form-field--full">
         <label for="ap-provider">Fournisseur</label>
         <RecordPicker v-model="providerId" kind="providers" input-id="ap-provider" :loading="loadingDrafts" />
-        <small v-if="!props.article.provider_id" class="muted">Cet article n'a pas de fournisseur habituel.</small>
+        <small v-if="offer?.provider_reference || offer?.lead_time_days != null" class="muted">
+          <template v-if="offer?.provider_reference">Réf. chez ce fournisseur : {{ offer.provider_reference }}</template>
+          <template v-if="offer?.provider_reference && offer?.lead_time_days != null"> · </template>
+          <template v-if="offer?.lead_time_days != null">délai {{ offer.lead_time_days }} j</template>
+        </small>
+        <div v-if="otherOffers.length" class="other-offers">
+          <span class="muted small">Autres fournisseurs :</span>
+          <Button
+            v-for="o in otherOffers"
+            :key="o.id"
+            size="small"
+            text
+            :label="showCost && o.unit_cost != null ? `${o.provider?.name ?? ''} · ${formatMoney(o.unit_cost)}` : (o.provider?.name ?? '')"
+            @click="providerId = o.provider_id"
+          />
+        </div>
+        <small v-if="!props.article.provider_id" class="muted">Cet article n'a pas de fournisseur principal : celui de l'achat le deviendra à la réception.</small>
       </div>
 
       <div v-if="providerId" class="form-field form-field--full">
@@ -204,6 +237,13 @@ async function save(): Promise<void> {
 </template>
 
 <style scoped>
+.other-offers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
 .summary {
   margin: 0;
   line-height: 1.5;

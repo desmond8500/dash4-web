@@ -2,11 +2,11 @@
 
 Menu **Stock et achats › Achats**. Demandes de prix, bons de commande, réceptions et paiements des fournisseurs.
 
-<!-- mots-clés : commande, bon de commande, fournisseur, réception, réceptionner, fusionner, demande de prix, devis fournisseur, DP, paiement, payer, règlement, reste à payer, purchase -->
+<!-- mots-clés : commande, bon de commande, fournisseur, réception, réceptionner, fusionner, demande de prix, devis fournisseur, DP, paiement, payer, dernier prix payé, prix fournisseur, règlement, reste à payer, purchase -->
 
 ## Créer un achat
 
-- **Nouvel achat** : fournisseur, puis lignes (articles du stock ou lignes libres).
+- **Nouvel achat** : fournisseur, puis lignes (articles du stock ou lignes libres). Une ligne d'article reprend la **référence et le prix de ce fournisseur** (onglet Fournisseurs de la fiche article), sinon la référence et le coût de l'article.
 - Depuis un article : **Commander** ; depuis un devis : **Commander** (articles du devis).
 - **Fusionner** réunit plusieurs achats brouillons du même fournisseur.
 - Sur une petite fenêtre, le tableau des lignes défile horizontalement dans sa carte.
@@ -26,7 +26,9 @@ L'onglet **Demandes de prix** de la liste regroupe celles qui attendent une rép
 1. **Commander** : l'achat passe en commandé ; **Bon de commande** génère le PDF, **Envoyer** l'envoie par e-mail au fournisseur.
 2. À l'arrivée du matériel : **Réceptionner**, saisir les quantités reçues, **Enregistrer la réception**. Les quantités entrent en stock.
 
-Une réception peut être partielle ; le reste attend une prochaine réception. L'onglet **Envois** garde la trace des e-mails envoyés au fournisseur.
+Une réception peut être partielle ; le reste attend une prochaine réception.
+
+À la réception, le prix payé est enregistré comme **dernier prix payé** à ce fournisseur et devient le prix de son offre. Le **coût de l'article** ne change que si ce fournisseur est son **fournisseur principal** ; un article sans fournisseur prend celui de l'achat comme principal. Décocher la mise à jour des coûts garde les prix et le coût tels quels (seul le dernier prix payé est noté). L'onglet **Envois** garde la trace des e-mails envoyés au fournisseur.
 
 ## Payer le fournisseur
 

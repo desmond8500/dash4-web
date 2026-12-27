@@ -209,7 +209,7 @@ const fieldError = (f: string) => errors.value[f]?.[0]
       </div>
       <div class="form-field--full form-row">
         <div class="form-field">
-          <label for="a-provider">Fournisseur habituel</label>
+          <label for="a-provider">Fournisseur principal</label>
           <RecordPicker v-model="form.provider_id" kind="providers" input-id="a-provider" placeholder="Aucun" />
         </div>
         <template v-if="canCosts">

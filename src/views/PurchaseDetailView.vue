@@ -553,7 +553,7 @@ async function receive(): Promise<void> {
           <div class="form-field"><label for="r-date">Date</label><DatePicker id="r-date" v-model="reception.date" date-format="dd/mm/yy" :max-date="new Date()" /></div>
           <div class="form-field"><label for="r-note">Remarque</label><InputText id="r-note" v-model="reception.note" placeholder="Carton abîmé, reliquat…" /></div>
           <label v-if="showCosts" class="form-field--full check">
-            <Checkbox v-model="reception.updateCosts" binary /> Mettre le coût des articles au prix de cet achat
+            <Checkbox v-model="reception.updateCosts" binary /> Mettre les prix de ce fournisseur à jour (et le coût des articles dont il est le fournisseur principal)
           </label>
         </div>
         <template #footer>

@@ -32,6 +32,7 @@ import MovementTable from '@/components/stock/MovementTable.vue'
 import ImageEditorDialog from '@/components/ImageEditorDialog.vue'
 import ToolFormDialog from '@/components/tools/ToolFormDialog.vue'
 import ArticlePurchaseDialog from '@/components/stock/ArticlePurchaseDialog.vue'
+import ArticleOffersPanel from '@/components/stock/ArticleOffersPanel.vue'
 import { formatQty, stockState } from '@/utils/stock'
 
 const props = defineProps<{ id: string }>()
@@ -47,8 +48,22 @@ const notFound = ref(false)
 const busy = ref(false)
 const editOpen = ref(false)
 const purchaseOpen = ref(false)
+const purchaseProviderId = ref<number | null>(null)
+const offersCount = ref<number | null>(null)
+function orderFrom(providerId: number | null): void {
+  purchaseProviderId.value = providerId
+  purchaseOpen.value = true
+}
+/** Coût ou fournisseur principal changés depuis l'onglet Fournisseurs : fiche rechargée sans tout réafficher. */
+async function reloadArticle(): Promise<void> {
+  try {
+    article.value = await api.articles.get(Number(props.id))
+  } catch (e) {
+    toast.add({ severity: 'error', summary: 'Rechargement impossible', detail: apiErrorMessage(e), life: 5000 })
+  }
+}
 const duplicating = ref(false)
-const tab = ref(useRoute().query.onglet === 'commentaires' ? 'comments' : 'movements')
+const tab = ref(useRoute().query.onglet === 'commentaires' ? 'comments' : useRoute().query.onglet === 'fournisseurs' ? 'providers' : 'movements')
 const imageInput = ref<HTMLInputElement | null>(null)
 const canProjects = auth.canAny(['projects.view', 'projects.view.own'])
 
@@ -308,7 +323,7 @@ function remove(): void {
             v-if="auth.canAny(['purchases.create', 'purchases.update']) && article.is_active"
             label="Commander"
             icon="pi pi-shopping-cart"
-            @click="purchaseOpen = true"
+            @click="orderFrom(null)"
           />
           <Button v-if="auth.can('stock.create')" label="Dupliquer" icon="pi pi-copy" severity="secondary" :loading="duplicating" @click="duplicate" />
           <Button v-if="auth.can('tools.create')" label="Ajouter à l'outillage" icon="pi pi-wrench" severity="secondary" @click="openToolForm" />
@@ -376,6 +391,7 @@ function remove(): void {
           <Tabs v-model:value="tab">
             <TabList>
               <Tab value="movements">Mouvements</Tab>
+              <Tab value="providers">Fournisseurs <span v-if="offersCount ?? article.providers_count" class="count">{{ offersCount ?? article.providers_count }}</span></Tab>
               <Tab value="dependencies">Articles liés <span v-if="article.dependencies?.length" class="count">{{ article.dependencies.length }}</span></Tab>
               <Tab value="documents">Documents</Tab>
               <Tab value="links">Liens</Tab>
@@ -388,6 +404,9 @@ function remove(): void {
                 <RouterLink v-if="(article.movements?.length ?? 0) >= 50" :to="{ name: 'stock-movements', query: { article_id: article.id } }" class="small">
                   Voir tout l'historique
                 </RouterLink>
+              </TabPanel>
+              <TabPanel value="providers">
+                <ArticleOffersPanel :article="article" @changed="reloadArticle" @count="offersCount = $event" @order="orderFrom" />
               </TabPanel>
               <TabPanel value="dependencies">
                 <div class="panel">
@@ -481,7 +500,7 @@ function remove(): void {
       </div>
 
     <ToolFormDialog v-model:visible="toolOpen" :tool="null" :options="toolOptions" :article="article" @saved="toolsSaved" />
-    <ArticlePurchaseDialog v-model:visible="purchaseOpen" :article="article" @done="(p) => router.push({ name: 'purchase', params: { id: p.id } })" />
+    <ArticlePurchaseDialog v-model:visible="purchaseOpen" :article="article" :initial-provider-id="purchaseProviderId" @done="(p) => router.push({ name: 'purchase', params: { id: p.id } })" />
     <ArticleFormDialog v-model:visible="editOpen" :article="article" @saved="(a) => (article = { ...a })" />
 
       <ImageEditorDialog v-model:visible="editorOpen" :source="editorSource" :saving="busy" title="Image de l'article" @save="saveImage" />

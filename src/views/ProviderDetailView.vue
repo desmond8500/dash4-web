@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProviderOffersPanel from '@/components/stock/ProviderOffersPanel.vue'
 import RowLink from '@/components/RowLink.vue'
 import RecordPracticalTools from '@/components/practicalTools/RecordPracticalTools.vue'
 import MarkdownView from '@/components/MarkdownView.vue'
@@ -42,6 +43,7 @@ const notFound = ref(false)
 const editOpen = ref(false)
 const purchaseOpen = ref(false)
 const tab = ref(useRoute().query.onglet === 'commentaires' ? 'comments' : 'articles')
+const offersCount = ref<number | null>(null)
 const canPurchases = computed(() => auth.canAny(['purchases.view', 'purchases.view.own']))
 const mapUrl = computed(() =>
   provider.value?.latitude != null && provider.value.longitude != null
@@ -143,7 +145,8 @@ function remove(): void {
 
       <Tabs v-model:value="tab">
         <TabList>
-          <Tab value="articles">Articles <span class="count">{{ provider.articles_count }}</span></Tab>
+          <Tab value="articles">Articles (principal) <span class="count">{{ provider.articles_count }}</span></Tab>
+          <Tab value="offers">Tous les articles vendus <span v-if="offersCount" class="count">{{ offersCount }}</span></Tab>
           <Tab v-if="canPurchases" value="purchases">Achats <span class="count">{{ purchases.length }}</span></Tab>
           <Tab value="documents">Documents</Tab>
           <Tab value="links">Liens</Tab>
@@ -152,6 +155,7 @@ function remove(): void {
         </TabList>
         <TabPanels>
           <TabPanel value="articles"><ArticleList :filters="{ provider_id: provider.id }" /></TabPanel>
+          <TabPanel value="offers"><ProviderOffersPanel :provider-id="provider.id" @count="offersCount = $event" /></TabPanel>
           <TabPanel v-if="canPurchases" value="purchases">
             <table v-if="purchases.length" class="list">
               <thead><tr><th>Numéro</th><th>Objet</th><th>Commandé le</th><th>Statut</th><th v-if="auth.can('costs.view')" class="num">Total</th></tr></thead>
