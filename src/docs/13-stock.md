@@ -2,13 +2,13 @@
 
 Menu **Stock et achats**. Articles, quantités, seuils d'alerte et emplacements du magasin.
 
-<!-- mots-clés : crédit, flaticon, licence, auteur, article, produit, référence, code-barres, quantité, seuil, rupture, occasion, inventaire, entrée, sortie, emplacement, magasin, marque, fournisseur, icône, dupliquer, plusieurs fournisseurs, fournisseur principal, offre, prix fournisseur, référence fournisseur, délai, comparer, image, photo, recadrer, contour, bordure, cadre -->
+<!-- mots-clés : crédit, flaticon, licence, auteur, article, produit, référence, code-barres, quantité, seuil, rupture, occasion, inventaire, entrée, sortie, emplacement, magasin, marque, fournisseur, icône, dupliquer, plusieurs fournisseurs, coefficient, marge, fournisseur principal, offre, prix fournisseur, référence fournisseur, délai, comparer, image, photo, recadrer, contour, bordure, cadre -->
 
 ## Articles
 
 Page **Articles** : filtres **Articles actifs**, **Stock bas**, **En rupture**, **Occasion**, **Sans photo** ; tri ; affichage **liste ou cartes** (gardé d'une visite à l'autre). En haut, la **valeur du stock** au coût.
 
-**Nouvel article** : désignation, référence, marque, catégorie, unité, prix de vente, coût, seuil d'alerte, emplacement, code-barres.
+**Nouvel article** : désignation, référence, marque, catégorie, unité, prix de vente, coût, coefficient (**1,2 par défaut** : prix de vente = coût × 1,2), seuil d'alerte, emplacement, code-barres. L'extension Firefox crée aussi les articles avec ce coefficient.
 
 Fiche article :
 

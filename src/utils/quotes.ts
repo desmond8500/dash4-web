@@ -2,6 +2,9 @@ import { QUOTE_STATUS_LABELS, QUOTE_TRANSITIONS } from '@dash4/shared'
 import type { Quote, QuoteLine, QuoteLineCategory, QuoteStatus } from '@dash4/shared'
 import type { Severity } from './clientRequests'
 
+/** Coefficient proposé pour un nouvel article ou une nouvelle ligne libre (prix = coût × coefficient). */
+export const DEFAULT_COEFFICIENT = 1.2
+
 export function quoteStatusSeverity(status: QuoteStatus): Severity {
   switch (status) {
     case 'draft':

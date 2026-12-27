@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Quote } from '@dash4/shared'
 import { visibleMenu } from '../src/menu'
-import { coefficientLabel, hasQuantities, linePrice, quantitiesSections, parseEmails, quantitiesFilename, quoteStatusSeverity, sortedByCategory, statusActions, sectionSummary, loadCollapsedSections, saveCollapsedSections, hasPurchasableLines, purchaseSections } from '../src/utils/quotes'
+import { DEFAULT_COEFFICIENT, coefficientLabel, hasQuantities, linePrice, quantitiesSections, parseEmails, quantitiesFilename, quoteStatusSeverity, sortedByCategory, statusActions, sectionSummary, loadCollapsedSections, saveCollapsedSections, hasPurchasableLines, purchaseSections } from '../src/utils/quotes'
 
 const quote = (status: Quote['status']['value'], can: Partial<Quote['can']> = {}) =>
   ({
@@ -130,5 +130,12 @@ describe('section réduite', () => {
     expect(hasPurchasableLines({ lines: [line('service', 3)] })).toBe(false)
     expect(hasPurchasableLines({ lines: [line('service', 3), line('device', 0)] })).toBe(false)
     expect(hasPurchasableLines({ lines: [line('service', 3), line('device', 2)] })).toBe(true)
+  })
+})
+
+describe('coefficient par défaut', () => {
+  it('propose 1,2 : prix = coût × 1,2', () => {
+    expect(DEFAULT_COEFFICIENT).toBe(1.2)
+    expect(linePrice(10000, DEFAULT_COEFFICIENT, 2)).toEqual({ unitPrice: 12000, total: 24000 })
   })
 })

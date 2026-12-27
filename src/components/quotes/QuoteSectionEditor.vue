@@ -12,7 +12,7 @@ import Dialog from 'primevue/dialog'
 import { useRouter } from 'vue-router'
 import { formatMoney, imagePaddingStyle, QUOTE_LINE_CATEGORY_LABELS } from '@dash4/shared'
 import type { Currency, QuoteLine, QuoteLineCategory, QuoteLinePayload, QuoteSection } from '@dash4/shared'
-import { hasPurchasableLines, hasQuantities, linePrice, sectionSummary, sortedByCategory } from '@/utils/quotes'
+import { DEFAULT_COEFFICIENT, hasPurchasableLines, hasQuantities, linePrice, sectionSummary, sortedByCategory } from '@/utils/quotes'
 import { useAuthStore } from '@/stores/auth'
 import ArticlePicker from '@/components/stock/ArticlePicker.vue'
 import type { Article } from '@dash4/shared'
@@ -223,7 +223,7 @@ function addArticle(article: Article): void {
   emit('addLine', { article_id: article.id, quantity: newLine.value.quantity || 1 })
 }
 
-const newLine = ref({ designation: '', quantity: 1, unit_cost: 0, coefficient: 1, category: 'other' as QuoteLineCategory })
+const newLine = ref({ designation: '', quantity: 1, unit_cost: 0, coefficient: DEFAULT_COEFFICIENT, category: 'other' as QuoteLineCategory })
 function add(): void {
   if (!newLine.value.designation.trim()) return
   emit('addLine', {

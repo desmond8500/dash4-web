@@ -2,7 +2,7 @@
 
 Menu **Ventes › Devis**. Du brouillon à l'acceptation, avec PDF et envoi par e-mail.
 
-<!-- mots-clés : proposition, section, ligne, remise, acompte, bordereau, bon de livraison, pdf, signature, envoyer, accepter, refuser, dupliquer, quantitatif, commander, achat, commander une section, devis groupé -->
+<!-- mots-clés : proposition, section, ligne, remise, acompte, bordereau, bon de livraison, pdf, signature, envoyer, accepter, refuser, dupliquer, quantitatif, commander, achat, commander une section, devis groupé, coefficient -->
 
 ## Statuts
 
@@ -17,6 +17,7 @@ Filtres de la liste : **Brouillons**, **Envoyés**, **Acceptés**, **Refusés et
 Le devis est organisé en **sections**, chacune contenant des **lignes** (désignation, référence, quantité, unité, prix).
 
 - **Ajouter la section**, **Insérer un modèle** (section ou système prêt à l'emploi).
+- Ligne libre (sans article) : coefficient proposé **1,2**, modifiable ; même valeur pour une ligne libre d'un modèle de devis.
 - Lignes liées aux **articles du stock** : photo, prix et coût repris. **Lier aux articles du stock** rattache automatiquement les lignes sans article à l'article de même référence ou désignation.
 - **Tout réduire / Tout agrandir** : chaque section en carte résumé.
 - **Enregistrer la section comme modèle** pour la réutiliser.

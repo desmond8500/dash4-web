@@ -20,7 +20,7 @@ import type { Article, QuoteLineArticle, QuoteLineCategory, QuoteSystem, QuoteTe
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
-import { CATEGORY_ORDER, linePrice } from '@/utils/quotes'
+import { CATEGORY_ORDER, DEFAULT_COEFFICIENT, linePrice } from '@/utils/quotes'
 import ArticlePicker from '@/components/stock/ArticlePicker.vue'
 import { apiErrorMessage } from '@/utils/errors'
 
@@ -119,7 +119,7 @@ const templateId = ref<number | null>(null)
 const templateForm = ref({ name: '', description: '', system: null as number | null, lines: [] as Line[] })
 const errors = ref<Record<string, string[]>>({})
 
-const emptyLine = (): Line => ({ article_id: null, article: null, designation: '', reference: '', category: 'other', unit: '', quantity: 1, unit_cost: 0, coefficient: 1 })
+const emptyLine = (): Line => ({ article_id: null, article: null, designation: '', reference: '', category: 'other', unit: '', quantity: 1, unit_cost: 0, coefficient: DEFAULT_COEFFICIENT })
 
 /** Choix d'un article du stock pour une ligne : reprend sa désignation, sa catégorie, son unité et, avec costs.view, son coût et son coefficient. */
 function linkArticle(line: Line, article: Article): void {

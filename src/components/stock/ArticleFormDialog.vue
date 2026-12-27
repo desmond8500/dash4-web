@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { DEFAULT_COEFFICIENT } from '@/utils/quotes'
 import FormDialog from '@/components/FormDialog.vue'
 import RecordPicker from '@/components/RecordPicker.vue'
 import { computed, reactive, ref, watch } from 'vue'
@@ -43,7 +44,7 @@ const form = reactive({
   brand_id: null as number | null,
   provider_id: null as number | null,
   unit_cost: 0,
-  coefficient: 1,
+  coefficient: DEFAULT_COEFFICIENT,
   foreign_price: null as number | null,
   foreign_currency: 'EUR' as ForeignCurrency,
   min_quantity: null as number | null,
@@ -68,7 +69,7 @@ watch(visible, async (open) => {
     brand_id: a?.brand_id ?? null,
     provider_id: a?.provider_id ?? null,
     unit_cost: a?.unit_cost ?? 0,
-    coefficient: a?.coefficient ?? 1,
+    coefficient: a?.coefficient ?? DEFAULT_COEFFICIENT,
     foreign_price: a?.foreign_price ?? null,
     foreign_currency: a?.foreign_currency ?? 'EUR',
     min_quantity: a?.min_quantity ?? null,
