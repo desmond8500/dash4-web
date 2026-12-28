@@ -34,6 +34,15 @@ const dirty = ref(false)
 const saving = ref(false)
 const failed = ref<string | null>(null)
 const version = ref('')
+/** DashCAD chargé mais muet (page bloquée par le navigateur, adresse non autorisée par l'API) ou trop long à venir. */
+const blocked = ref(false)
+let silence: ReturnType<typeof setTimeout> | null = null
+function watchSilence(ms: number): void {
+  if (silence) clearTimeout(silence)
+  silence = setTimeout(() => {
+    if (!ready.value) blocked.value = true
+  }, ms)
+}
 useUnsaved(dirty)
 
 const readOnly = computed(() => !site.value?.can.manage)
@@ -125,6 +134,7 @@ function onMessage(event: MessageEvent): void {
   switch (msg.type) {
     case 'ready':
       ready.value = true
+      blocked.value = false
       version.value = msg.version
       opened.value = false
       openWhenReady()
@@ -143,9 +153,27 @@ function onMessage(event: MessageEvent): void {
 
 onMounted(() => {
   window.addEventListener('message', onMessage)
+  watchSilence(30_000)
   void load()
 })
-onBeforeUnmount(() => window.removeEventListener('message', onMessage))
+onBeforeUnmount(() => {
+  window.removeEventListener('message', onMessage)
+  if (silence) clearTimeout(silence)
+})
+
+const hostOrigin = window.location.origin
+const attempt = ref(0)
+/** Page chargée : DashCAD doit se signaler dans les secondes qui suivent, sinon elle est bloquée. */
+function onFrameLoad(): void {
+  if (!ready.value) watchSilence(8_000)
+}
+function retry(): void {
+  blocked.value = false
+  ready.value = false
+  opened.value = false
+  attempt.value++
+  watchSilence(30_000)
+}
 
 const back = () => router.push({ name: 'project', params: { id: props.projectId }, query: { onglet: 'chantier', vue: 'plans' } })
 </script>
@@ -165,8 +193,20 @@ const back = () => router.push({ name: 'project', params: { id: props.projectId 
     </header>
     <p v-if="failed" class="error">{{ failed }}</p>
     <div v-else class="cad-frame">
-      <div v-if="!opened" class="center"><ProgressSpinner /><span class="muted">Ouverture de DashCAD…</span></div>
-      <iframe ref="frame" :src="src" title="DashCAD" allow="fullscreen; clipboard-write" :class="{ hidden: !opened }" />
+      <div v-if="blocked && !ready" class="center blocked">
+        <i class="pi pi-exclamation-triangle big" aria-hidden="true" />
+        <strong>DashCAD ne répond pas.</strong>
+        <p class="muted small">
+          Le navigateur a bloqué son affichage : l'adresse de ce site ({{ hostOrigin }}) doit être autorisée par l'API
+          (<code>frame-ancestors</code> dans <code>public/dashcad/.htaccess</code>), ou l'API n'est pas joignable.
+        </p>
+        <div class="row">
+          <Button label="Réessayer" icon="pi pi-refresh" size="small" @click="retry" />
+          <a :href="src" target="_blank" rel="noopener" class="small">Ouvrir DashCAD seul pour vérifier</a>
+        </div>
+      </div>
+      <div v-else-if="!opened" class="center"><ProgressSpinner /><span class="muted">Ouverture de DashCAD…</span></div>
+      <iframe :key="attempt" ref="frame" :src="src" title="DashCAD" allow="fullscreen; clipboard-write" :class="{ hidden: !opened }" @load="onFrameLoad" />
     </div>
 
     <FormDialog v-model:visible="picker.open" header="Lier à un équipement du chantier" modal :style="{ width: '520px' }" :breakpoints="{ '640px': '95vw' }">
@@ -247,6 +287,25 @@ const back = () => router.push({ name: 'project', params: { id: props.projectId 
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+}
+
+.blocked {
+  text-align: center;
+  padding: 1.5rem;
+  max-width: 40rem;
+  margin: auto;
+}
+
+.blocked .row {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.big {
+  font-size: 2rem;
+  color: var(--warning-text);
 }
 
 .choices {
