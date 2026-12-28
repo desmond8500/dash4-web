@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useRoute } from 'vue-router'
 import FormDialog from '@/components/FormDialog.vue'
 import { openFile } from '@/utils/files'
 import { markdownToText } from '@dash4/shared'
@@ -45,7 +46,7 @@ const toast = useToast()
 const confirm = useConfirm()
 
 const site = ref<Site | null>(null)
-const view = ref<'installation' | 'synoptic' | 'plans' | 'racks' | 'quantities' | 'sheets'>('installation')
+const view = ref<'installation' | 'synoptic' | 'plans' | 'racks' | 'quantities' | 'sheets'>(useRoute().query.vue === 'plans' ? 'plans' : 'installation')
 const views = [
   { value: 'installation', label: 'Installation' },
   { value: 'synoptic', label: 'Synoptique' },

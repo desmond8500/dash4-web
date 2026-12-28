@@ -54,7 +54,8 @@ export interface MockApi {
   writes: Array<{ call: string; body: Record<string, unknown> }>
 }
 
-export async function mockApi(page: Page): Promise<MockApi> {
+/** `manageSite` : le compte peut modifier le chantier (plans DashCAD enregistrables). */
+export async function mockApi(page: Page, options: { manageSite?: boolean } = {}): Promise<MockApi> {
   const state: MockApi = { down: false, writes: [] }
   await page.addInitScript(() => localStorage.setItem('dash4.token', 'jeton'))
   await page.route('**/api/v1/**', async (route: Route) => {
@@ -71,7 +72,7 @@ export async function mockApi(page: Page): Promise<MockApi> {
       return json({ data: { ...base, id: 999, ...body } }, 201)
     }
     if (path === 'auth/me') return json({ data: user })
-    if (path === 'projects/1/site') return json({ data: site })
+    if (path === 'projects/1/site') return json({ data: options.manageSite ? { ...site, can: { manage: true, create: true, delete: true } } : site })
     if (path === 'conversations/unread') return json({ data: { count: 0 } })
     if (path === 'dashboard') return json({ data: { layout: { order: [], hidden: [] }, widgets: {} } })
     if (/(summary|options|settings|company)$/.test(path)) return json({ data: {} })

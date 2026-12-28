@@ -264,11 +264,18 @@ export const router = createRouter({
           meta: { title: 'Tâche', permissions: ['tasks.view', 'tasks.view.own'] },
         },
         {
+          // Plan DashCAD en pleine page
+          path: 'projets/:projectId(\\d+)/plans/:planId(\\d+)/dashcad',
+          name: 'plan-cad',
+          component: () => import('@/views/PlanCadView.vue'),
+          props: true,
+          meta: { title: 'Plan DashCAD', permissions: ['sites.view', 'sites.view.own'] },
+        },
+        {
+          // Ancien éditeur de plans (remplacé par DashCAD) : vers les plans du chantier
           path: 'projets/:projectId(\\d+)/plans/:planId(\\d+)?',
           name: 'plan-editor',
-          component: () => import('@/views/PlanEditorView.vue'),
-          props: true,
-          meta: { title: 'Plans', permissions: ['sites.view', 'sites.view.own'] },
+          redirect: (to) => ({ name: 'project', params: { id: to.params.projectId }, query: { onglet: 'chantier', vue: 'plans' } }),
         },
         {
           path: 'stock/icones',

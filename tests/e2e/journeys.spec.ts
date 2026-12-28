@@ -106,3 +106,50 @@ test('le synoptique imagé se dessine depuis le chantier et garde ses réglages'
   await expect(page.getByRole('textbox', { name: 'Indice' })).toHaveValue('B')
   await page.screenshot({ path: 'test-results/synoptique.png', fullPage: true })
 })
+
+test('un plan s’ouvre dans DashCAD, un symbole se lie à un équipement et le plan s’enregistre', async ({ page }) => {
+  const api = await mockApi(page, { manageSite: true })
+  // DashCAD est servi par l'API : copie du paquet @dash4/shared
+  const dist = new URL('../../node_modules/@dash4/shared/dist/dashcad/', import.meta.url)
+  await page.route('**/dashcad/**', (route) => {
+    const name = new URL(route.request().url()).pathname.split('/').pop()!
+    return route.fulfill({ status: 200, contentType: name.endsWith('.js') ? 'text/javascript' : 'text/html', path: decodeURIComponent(new URL(name, dist).pathname) })
+  })
+  const doc = JSON.stringify({ version: 2, data: [{ t: 5, p: [2, 2, 45, 75, 3], layer: 2 }], unitName: 'm' })
+  const cadPlan = { ...{ client_uuid: null, created_at: null, deleted_at: null }, id: 7, project_id: 1, building_id: null, level_id: null, name: 'RDC DashCAD', kind: 'cad', revision: 3, mime: 'application/vnd.dashcad+json', size: doc.length, position: 0, download_path: 'plans/7/file', settings: {}, renders: [], markers: [], updated_at: null }
+  await page.route('**/api/v1/plans/7/cad', async (route) => {
+    const json = (body: unknown) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, body: JSON.stringify(body) })
+    if (route.request().method() === 'OPTIONS') return json({})
+    if (route.request().method() === 'PUT') {
+      const body = route.request().postDataJSON() as { markers: Array<{ equipment_id: number; label: string }> }
+      api.writes.push({ call: 'PUT plans/7/cad', body })
+      return json({ data: { ...cadPlan, revision: 4, markers: body.markers.map((m, i) => ({ id: i + 1, page: 1, ...m })) }, meta: { conflict: false, copied: false } })
+    }
+    return json({ data: { id: 7, name: 'RDC DashCAD', revision: 3, doc } })
+  })
+  await page.route('**/api/v1/projects/1/plans', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, body: JSON.stringify({ data: [cadPlan] }) }))
+
+  await page.goto('/projets/1/plans/7/dashcad')
+  const cad = page.frameLocator('iframe[title="DashCAD"]')
+  await expect(cad.locator('#docname')).toHaveText('RDC DashCAD')
+  const frame = page.frames().find((f) => f.url().includes('/dashcad/'))!
+  // Fiche de la caméra (variables de DashCAD, hors de window)
+  await frame.evaluate('selected.clear(); selected.add(0); openCard()')
+  await cad.getByRole('button', { name: 'Choisir…' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Lier à un équipement du chantier' })
+  await dialog.getByRole('textbox', { name: 'Chercher un équipement' }).fill('dome')
+  await dialog.getByRole('button', { name: /Caméra dôme/ }).first().click()
+  await expect(cad.locator('#dash4LinkName')).toHaveText('Caméra dôme')
+  await frame.evaluate(() => (document.getElementById('card') as HTMLDialogElement).close())
+  await expect(page.getByText('Non enregistré')).toBeVisible()
+
+  await cad.getByRole('button', { name: 'Enregistrer dans Dash4' }).click()
+  await expect.poll(() => api.writes.find((w) => w.call === 'PUT plans/7/cad')).toBeTruthy()
+  const saved = api.writes.find((w) => w.call === 'PUT plans/7/cad')!.body as { base_revision: number; markers: Array<{ equipment_id: number }>; render: string; doc: string }
+  expect(saved.base_revision).toBe(3)
+  expect(saved.markers.map((m) => m.equipment_id)).toEqual([3])
+  expect(saved.render).toMatch(/^data:image\/jpeg;base64,/)
+  expect(JSON.parse(saved.doc).data[0].attrs.equipment).toBe('3')
+  await expect(page.getByText('Non enregistré')).toBeHidden()
+  await page.screenshot({ path: 'test-results/dashcad.png' })
+})

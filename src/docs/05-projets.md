@@ -59,7 +59,7 @@ L'onglet **Chantier** décrit l'installation : bâtiments, niveaux, pièces, fic
   - **Nom des liaisons** : ce qui s'affiche dans la légende, par exemple *Fibre optique* et *Cat 6*. Ce choix, comme le format et l'indice, est gardé sur cet ordinateur.
   - **Imprimer / PDF** : feuille A4 ou A3, en portrait ou en paysage selon le bâtiment ; choisissez *Enregistrer au format PDF* dans la fenêtre d'impression. **Image** enregistre un PNG, **SVG** un dessin modifiable dans un logiciel vectoriel.
   - Le dessin est choisi d'après le **nom**, puis le **type** de l'équipement (dôme, tube, PTZ, switch, NVR, sirène, déclencheur, lecteur…) ; un appareil non reconnu garde son type et une vignette neutre. Les sous-équipements et les appareils déposés n'y figurent pas ; ceux sans niveau sont signalés au-dessus du dessin.
-- Les plans s'ouvrent dans l'éditeur de plans (voir la page *Plans*).
+- Les plans se dessinent dans DashCAD, depuis l'onglet *Chantier › Plans* (voir la page *Plans*).
 
 ## PV de réception
 
