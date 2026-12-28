@@ -40,7 +40,7 @@ Les totaux (HT, taxes, total) sont recalculés à chaque modification. Les prix 
 - **Dépenses** liées au devis.
 - **Commander** : crée un achat avec les articles du devis (un brouillon par fournisseur). Pour une seule section : bouton **chariot** dans l'en-tête de la section, ou choix de la section en haut de la fenêtre ; cochez les articles voulus (**Tout cocher**, **Tout décocher**) et ajustez les quantités.
 - **Vers le chantier** : crée les appareils du chantier du projet.
-- **Proposition technique** : texte de présentation joint au devis.
+- **Proposition technique** : texte de présentation joint au devis. Toutes les sections visibles y figurent, chacune sur sa page, avec leur texte et leurs équipements : lignes **Centrale**, **Organe** et **Autre** (photo, description, fiche technique). Les câbles, accessoires et la main-d'œuvre n'y sont pas ; une section qui n'a que cela garde son titre, son texte et une mention. Pour qu'une ligne y apparaisse, choisissez sa catégorie dans le devis.
 
 **Dupliquer** crée une copie en brouillon.
 
