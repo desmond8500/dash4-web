@@ -2,7 +2,7 @@
 
 Menu **Ventes › Devis**. Du brouillon à l'acceptation, avec PDF et envoi par e-mail.
 
-<!-- mots-clés : proposition, section, ligne, remise, acompte, bordereau, bon de livraison, pdf, signature, envoyer, accepter, refuser, dupliquer, quantitatif, commander, achat, commander une section, devis groupé, coefficient -->
+<!-- mots-clés : proposition, section, ligne, remise, acompte, bordereau, bon de livraison, pdf, signature, envoyer, pièce jointe, document, fichier, accepter, refuser, dupliquer, quantitatif, commander, achat, commander une section, devis groupé, coefficient -->
 
 ## Statuts
 
@@ -30,6 +30,8 @@ Les totaux (HT, taxes, total) sont recalculés à chaque modification. Les prix 
 - **PDF** : devis mis en page, avec signature et cachet de l'entreprise. Options : sans le tableau des totaux, devis neutre, feuille de suivi « Déposé / Payé » (jamais jointe aux e-mails).
 - **Quantitatif** : matériel et quantités, sans prix ni forfaits.
 - **Envoyer** : e-mail au client ; l'historique est dans l'onglet **Envois**.
+- **Pièces jointes** : dans la fenêtre d'envoi (devis ou proposition technique), cochez les documents du devis à joindre, ou **Joindre un fichier** depuis l'ordinateur. **Garder aussi ces fichiers dans les documents du devis** les associe au devis ; décochez pour les joindre seulement à cet e-mail. 18 Mo au total, PDF compris.
+- **Documents** (onglet du devis) : associer des fichiers au devis sans les envoyer (PDF, images, Office, DWG/DXF, ZIP).
 - **Joindre la copie signée** par le client.
 
 ## Après l'acceptation

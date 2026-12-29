@@ -357,13 +357,18 @@ const templateName = ref('')
 const templateSystem = ref<number | null>(null)
 const systems = ref<QuoteSystem[]>([])
 
+// Fichiers gardés à l'envoi d'un e-mail : l'onglet Documents se recharge
+const documentsKey = ref(0)
+
 function onSent(q: Quote): void {
   setQuote(q)
+  documentsKey.value++
   toast.add({ severity: 'success', summary: 'Devis envoyé', detail: q.emails?.[0]?.to.join(', '), life: 4000 })
 }
 
 function onProposalSent(q: Quote): void {
   setQuote(q)
+  documentsKey.value++
   toast.add({ severity: 'success', summary: 'Proposition technique envoyée', detail: q.emails?.[0]?.to.join(', '), life: 4000 })
 }
 
@@ -719,7 +724,7 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
               </TabPanel>
               <TabPanel value="comments"><CommentsPanel type="quotes" :id="quote.id" @changed="commentsCount = $event" /></TabPanel>
               <TabPanel v-for="kind in (['notes', 'documents', 'links'] as const)" :key="kind" :value="kind">
-                <AttachmentsPanel :kind="kind" type="quotes" :id="quote.id" :can-add="quote.can.update" :can-manage="quote.can.delete" />
+                <AttachmentsPanel :key="kind === 'documents' ? documentsKey : 0" :kind="kind" type="quotes" :id="quote.id" :can-add="quote.can.update" :can-manage="quote.can.delete" />
               </TabPanel>
             </TabPanels>
           </Tabs>

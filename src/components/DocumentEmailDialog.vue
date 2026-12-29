@@ -9,21 +9,25 @@ import Message from 'primevue/message'
 import Chip from 'primevue/chip'
 import Select from 'primevue/select'
 import { ApiError } from '@dash4/shared'
-import type { QuoteEmailDraft, QuoteEmailPayload } from '@dash4/shared'
+import type { AttachableType, Document, QuoteEmailDraft, QuoteSendPayload } from '@dash4/shared'
 import AutoComplete, { type AutoCompleteCompleteEvent, type AutoCompleteOptionSelectEvent } from 'primevue/autocomplete'
 import { contactEmailOptions, parseEmails, type ContactEmailOption } from '@/utils/quotes'
+import { DOCUMENT_EXTENSIONS, emailFilesError, fileIcon, fileSize } from '@/utils/projects'
+import { apiErrorMessage } from '@/utils/errors'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 
 /**
  * Envoi d'un document par e-mail (devis, facture) : destinataires proposés, message, signature,
- * PDF joint. `proposal` : `null` cache la case « proposition technique », sinon dit si elle existe.
+ * PDF joint. `documents` : fiche dont on peut joindre les documents, avec d'autres fichiers.
+ * `proposal` : `null` cache la case « proposition technique », sinon dit si elle existe.
  */
 const props = defineProps<{
   header: string
   attachments: string[]
   load: () => Promise<QuoteEmailDraft>
-  submit: (payload: QuoteEmailPayload) => Promise<void>
+  submit: (payload: QuoteSendPayload) => Promise<void>
+  documents?: { type: AttachableType; id: number }
   proposal?: boolean | null
   note?: string
 }>()
@@ -48,6 +52,39 @@ const error = ref<string | null>(null)
 const formId = `email-${Math.random().toString(36).slice(2, 8)}`
 const sending = ref(false)
 
+// Autres pièces jointes : documents de la fiche (cochés) et fichiers de l'ordinateur
+const available = ref<Document[]>([])
+const documentsError = ref<string | null>(null)
+const documentIds = ref<number[]>([])
+const files = ref<File[]>([])
+const keepFiles = ref(true)
+const fileInput = ref<HTMLInputElement | null>(null)
+const acceptedFiles = DOCUMENT_EXTENSIONS.map((ext) => `.${ext}`).join(',')
+const extraSize = computed(() =>
+  available.value.filter((d) => documentIds.value.includes(d.id)).reduce((sum, d) => sum + d.size, 0) + files.value.reduce((sum, f) => sum + f.size, 0))
+const filesError = computed(() => emailFilesError(files.value, extraSize.value))
+
+function addFiles(event: Event): void {
+  const input = event.target as HTMLInputElement
+  const known = new Set(files.value.map((f) => `${f.name}|${f.size}`))
+  files.value = [...files.value, ...[...(input.files ?? [])].filter((f) => !known.has(`${f.name}|${f.size}`))]
+  input.value = ''
+}
+
+async function loadDocuments(): Promise<void> {
+  available.value = []
+  documentIds.value = []
+  files.value = []
+  keepFiles.value = true
+  documentsError.value = null
+  if (!props.documents) return
+  try {
+    available.value = await api.documents.list(props.documents.type, props.documents.id)
+  } catch (e) {
+    documentsError.value = apiErrorMessage(e)
+  }
+}
+
 const hasProposal = computed(() => props.proposal === true)
 
 watch(visible, async (open) => {
@@ -56,6 +93,7 @@ watch(visible, async (open) => {
   to.value = []
   cc.value = []
   attachProposal.value = hasProposal.value
+  void loadDocuments()
   try {
     draft.value = await props.load()
     subject.value = draft.value.subject
@@ -149,6 +187,10 @@ async function send(): Promise<void> {
     error.value = 'Indiquez au moins un destinataire.'
     return
   }
+  if (filesError.value) {
+    error.value = filesError.value
+    return
+  }
   sending.value = true
   try {
     await props.submit({
@@ -158,6 +200,8 @@ async function send(): Promise<void> {
       message: message.value,
       signature_id: signatureId.value,
       ...(props.proposal != null ? { attach_proposal: attachProposal.value } : {}),
+      ...(documentIds.value.length ? { document_ids: documentIds.value } : {}),
+      ...(files.value.length ? { files: files.value.map((f) => ({ file: f, filename: f.name })), keep_files: keepFiles.value } : {}),
     })
     visible.value = false
   } catch (e) {
@@ -263,6 +307,30 @@ async function send(): Promise<void> {
           <Checkbox v-model="attachProposal" binary :disabled="!hasProposal" />
           Joindre aussi la proposition technique<span v-if="!hasProposal" class="muted"> (aucun texte de proposition)</span>
         </label>
+        <template v-if="props.documents && draft?.attachments_max_bytes">
+          <small v-if="documentsError" class="error-text">Documents non chargés : {{ documentsError }}</small>
+          <div v-if="available.length" class="suggestions documents" role="group" aria-label="Joindre des documents du devis">
+            <span>Joindre des documents du devis</span>
+            <label v-for="d in available" :key="d.id" class="suggestion">
+              <Checkbox v-model="documentIds" :value="d.id" />
+              <span class="file-name"><i :class="fileIcon(d.name)" class="muted" aria-hidden="true" /> {{ d.name }} <span class="muted">· {{ fileSize(d.size) }}</span></span>
+            </label>
+          </div>
+          <div v-for="(f, i) in files" :key="`${f.name}-${f.size}`" class="suggestion">
+            <span class="file-name"><i :class="fileIcon(f.name)" class="muted" aria-hidden="true" /> {{ f.name }} <span class="muted">· {{ fileSize(f.size) }}</span></span>
+            <Button icon="pi pi-times" type="button" text rounded size="small" severity="secondary" :aria-label="`Ne pas joindre ${f.name}`" @click="files = files.filter((_, n) => n !== i)" />
+          </div>
+          <label v-if="files.length" class="suggestion">
+            <Checkbox v-model="keepFiles" binary />
+            Garder aussi ces fichiers dans les documents du devis
+          </label>
+          <div class="suggestion">
+            <Button label="Joindre un fichier" icon="pi pi-paperclip" type="button" size="small" severity="secondary" outlined @click="fileInput?.click()" />
+            <small class="muted">18 Mo au total<template v-if="extraSize"> · {{ fileSize(extraSize) }} ajoutés</template></small>
+            <input ref="fileInput" type="file" multiple hidden :accept="acceptedFiles" @change="addFiles" />
+          </div>
+          <small v-if="filesError" class="error-text" role="alert">{{ filesError }}</small>
+        </template>
         <small class="muted">Les réponses du client arriveront sur votre adresse.<template v-if="props.note"> {{ props.note }}</template></small>
       </div>
     </form>
@@ -310,6 +378,20 @@ async function send(): Promise<void> {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+.documents {
+  max-height: 12rem;
+  overflow-y: auto;
+}
+
+.file-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.error-text {
+  color: var(--danger-text);
 }
 
 .chips {

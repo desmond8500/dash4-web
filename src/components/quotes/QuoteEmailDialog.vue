@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Quote, QuoteEmailDocument, QuoteEmailPayload } from '@dash4/shared'
+import type { Quote, QuoteEmailDocument, QuoteSendPayload } from '@dash4/shared'
 import { api } from '@/services/api'
 import DocumentEmailDialog from '@/components/DocumentEmailDialog.vue'
 import { pdfName } from '@/utils/pdfNames'
@@ -20,7 +20,7 @@ const attachmentName = computed(() =>
     [props.quote.project?.name, props.quote.client_name || props.quote.client?.name], props.quote.title))
 const hasProposal = computed(() => (props.quote.sections ?? []).some((s) => s.is_visible && !!s.proposal?.trim()))
 
-async function submit(payload: QuoteEmailPayload): Promise<void> {
+async function submit(payload: QuoteSendPayload): Promise<void> {
   emit('sent', await api.quotes.send(props.quote.id, isProposal.value ? { ...payload, attach_proposal: false, document: 'proposal' } : payload))
 }
 </script>
@@ -32,6 +32,7 @@ async function submit(payload: QuoteEmailPayload): Promise<void> {
     :attachments="[attachmentName]"
     :load="() => api.quotes.emailDraft(props.quote.id, props.document)"
     :submit="submit"
+    :documents="{ type: 'quotes', id: props.quote.id }"
     :proposal="!isProposal && hasProposal"
     :note="isProposal ? 'Le statut du devis ne change pas.' : 'Un brouillon passe à « Envoyé ».'"
   />

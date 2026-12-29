@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { visibleMenu } from '../src/menu'
 import {
   documentError,
+  emailFilesError,
   fileIcon,
   fileSize,
   formatDate,
@@ -106,5 +107,15 @@ describe('sous-projets dans la liste', () => {
     expect(childrenInScope(list, 'completed').map((c) => c.id)).toEqual([2, 4])
     expect(childrenInScope(list, 'all')).toHaveLength(4)
     expect(childrenInScope(undefined, 'all')).toEqual([])
+  })
+})
+
+describe('pièces jointes d’un e-mail', () => {
+  it('refuse un format interdit, plus de 10 fichiers ou plus de 18 Mo au total', () => {
+    const mo = 1024 * 1024
+    expect(emailFilesError([{ name: 'plan.dwg', size: mo }], 18 * mo)).toBeNull()
+    expect(emailFilesError([{ name: 'virus.exe', size: 1 }], 1)).toMatch(/^virus\.exe : Format non accepté/)
+    expect(emailFilesError(Array.from({ length: 11 }, () => ({ name: 'a.pdf', size: 1 })), 11)).toMatch(/10 fichiers/)
+    expect(emailFilesError([], 19 * mo)).toMatch(/18 Mo/)
   })
 })

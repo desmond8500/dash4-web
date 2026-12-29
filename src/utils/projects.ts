@@ -82,6 +82,18 @@ export function documentError(file: { name: string; size: number }): string | nu
   return null
 }
 
+/** Pièces jointes d'un e-mail : mêmes limites que l'API (18 Mo au total, 10 fichiers ajoutés). */
+export const EMAIL_MAX_BYTES = 18 * 1024 * 1024
+
+export function emailFilesError(files: { name: string; size: number }[], totalBytes: number): string | null {
+  for (const file of files) {
+    const error = documentError(file)
+    if (error) return `${file.name} : ${error}`
+  }
+  if (files.length > 10) return '10 fichiers ajoutés au plus.'
+  return totalBytes > EMAIL_MAX_BYTES ? 'Les pièces jointes dépassent 18 Mo au total.' : null
+}
+
 /** Adresse web complète : ajoute https:// si l'utilisateur l'a oublié. */
 export function normalizeUrl(url: string): string {
   const trimmed = url.trim()
