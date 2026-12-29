@@ -2,7 +2,7 @@
 
 Menus **Ventes › Factures** et **Ventes › Échéancier**.
 
-<!-- mots-clés : facture, facture groupée, regrouper, paiement, encaissement, avoir, relance, pièce jointe, impayé, retard, émettre, échéance -->
+<!-- mots-clés : facture, facture groupée, regrouper, grouper, relevé, règlement global, paiement, encaissement, avoir, relance, pièce jointe, impayé, retard, émettre, échéance -->
 
 ## Liste des factures
 
@@ -25,6 +25,17 @@ Une facture reste en **brouillon** (modifiable) tant qu'elle n'est pas **émise*
 - **Envoyer** : envoi de la facture par e-mail ; **PDF** pour la télécharger.
 - Nom du fichier PDF : date, « Facture » et sa référence, puis le projet (à défaut, le client), par exemple `2026-12-04 - Facture FAC-2026-0001 - Hôtel Teranga.pdf`.
 - **Créer un avoir** : annule tout ou partie d'une facture émise.
+
+## Grouper des factures déjà émises (relevé)
+
+**Grouper des factures** (liste des factures, ou onglet **Factures** d'un client) réunit dans un **relevé** des factures émises et non soldées du même client. Chaque facture garde son numéro ; le relevé a le sien (REL-AAAA-NNNN) et ne compte pas en comptabilité.
+
+- **PDF** : la liste des factures avec le reste à payer, puis chaque facture en détail (option : la liste seule).
+- **Envoyer** : par e-mail au client, avec d'autres pièces jointes au choix.
+- **Enregistrer un règlement** : un seul montant pour tout le relevé, réparti sur les factures, de la plus ancienne à la plus récente. Pour corriger, retirez le paiement sur la facture.
+- Supprimer un relevé ne change ni ses factures, ni leurs paiements.
+
+Bouton **Relevés** de la liste des factures : tous les relevés.
 
 ## Échéancier
 

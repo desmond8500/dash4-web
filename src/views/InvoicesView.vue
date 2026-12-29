@@ -20,6 +20,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
 import InvoiceTable from '@/components/invoices/InvoiceTable.vue'
 import InvoiceCreateDialog from '@/components/invoices/InvoiceCreateDialog.vue'
+import InvoiceStatementDialog from '@/components/invoices/InvoiceStatementDialog.vue'
 import GroupedInvoiceDialog from '@/components/invoices/GroupedInvoiceDialog.vue'
 
 const viewMode = useViewMode('invoices')
@@ -53,6 +54,7 @@ useListQuery(filters, () => load())
 const last = latest()
 const createOpen = ref(false)
 const groupedOpen = ref(false)
+const statementOpen = ref(false)
 const money = (v: number) => formatMoney(v, settings.currency())
 
 async function load(): Promise<void> {
@@ -113,6 +115,8 @@ onMounted(() => {
     <PageHero title="Factures" subtitle="Factures, paiements, avoirs et relances." icon="pi pi-receipt">
       <template #actions>
         <ViewModeToggle v-model="viewMode" class="view-toggle" />
+        <Button label="Relevés" icon="pi pi-list-check" severity="secondary" @click="router.push({ name: 'invoice-statements' })" />
+        <Button v-if="auth.can('invoices.create')" label="Grouper des factures" icon="pi pi-objects-column" severity="secondary" @click="statementOpen = true" />
         <Button v-if="auth.can('invoices.create')" label="Facture groupée" icon="pi pi-clone" severity="secondary" @click="groupedOpen = true" />
         <Button v-if="auth.can('invoices.create')" label="Facture libre" icon="pi pi-plus" severity="secondary" @click="createOpen = true" />
       </template>
@@ -140,7 +144,7 @@ onMounted(() => {
         <InputText v-model="filters.search" placeholder="Numéro, titre, client" />
       </IconField>
     </div>
-    <p class="muted hint">Pour facturer un devis accepté, ouvrez le devis puis « Facturer ». Pour plusieurs devis d'un client : « Facture groupée ».</p>
+    <p class="muted hint">Pour facturer un devis accepté, ouvrez le devis puis « Facturer ». Pour plusieurs devis d'un client : « Facture groupée ». Pour réunir des factures déjà émises : « Grouper des factures ».</p>
 
     <InvoiceTable
       :cards="viewMode === 'cards'"
@@ -153,6 +157,7 @@ onMounted(() => {
       @page="onPage"
     />
 
+    <InvoiceStatementDialog v-model:visible="statementOpen" :currency="settings.currency()" @created="(s) => router.push({ name: 'invoice-statement', params: { id: s.id } })" />
     <GroupedInvoiceDialog v-model:visible="groupedOpen" :currency="settings.currency()" @created="(i) => router.push({ name: 'invoice', params: { id: i.id } })" />
     <InvoiceCreateDialog v-model:visible="createOpen" :currency="settings.currency()" @created="(i) => router.push({ name: 'invoice', params: { id: i.id } })" />
   </div>

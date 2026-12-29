@@ -34,6 +34,7 @@ import CommentsPanel from '@/components/CommentsPanel.vue'
 import QuoteTable from '@/components/quotes/QuoteTable.vue'
 import QuoteCreateDialog from '@/components/quotes/QuoteCreateDialog.vue'
 import InvoiceTable from '@/components/invoices/InvoiceTable.vue'
+import InvoiceStatementDialog from '@/components/invoices/InvoiceStatementDialog.vue'
 import GroupedInvoiceDialog from '@/components/invoices/GroupedInvoiceDialog.vue'
 import { useSettingsStore } from '@/stores/settings'
 import Tabs from 'primevue/tabs'
@@ -108,6 +109,7 @@ const quotes = ref<Quote[]>([])
 const groupedQuotes = ref<Quote[]>([])
 const invoices = ref<Invoice[]>([])
 const groupedInvoiceOpen = ref(false)
+const statementOpen = ref(false)
 const requests = ref<ClientRequest[]>([])
 
 const clientId = () => Number(props.id)
@@ -660,10 +662,12 @@ const moreItems = computed<MenuItem[]>(() =>
               <span class="grow" />
               <ViewModeToggle v-model="layouts.invoices.value" />
               <span v-if="showPrices && overview.toCollect" class="muted">À encaisser : <strong>{{ money(overview.toCollect) }}</strong></span>
+              <Button v-if="auth.can('invoices.create')" label="Grouper des factures" icon="pi pi-objects-column" size="small" severity="secondary" @click="statementOpen = true" />
               <Button v-if="auth.can('invoices.create')" label="Facture groupée" icon="pi pi-clone" size="small" @click="groupedInvoiceOpen = true" />
             </div>
             <InvoiceTable :invoices="shownInvoices" :cards="layouts.invoices.value === 'cards'" :currency="settings.currency()" hide-client />
             <p class="muted small hint">Une facture se crée depuis un devis accepté (bouton « Facturer ») ; pour plusieurs devis à la fois : « Facture groupée ».</p>
+            <InvoiceStatementDialog v-if="client" v-model:visible="statementOpen" :client="{ id: client.id, name: client.name }" :currency="settings.currency()" @created="(s) => router.push({ name: 'invoice-statement', params: { id: s.id } })" />
             <GroupedInvoiceDialog v-if="client" v-model:visible="groupedInvoiceOpen" :client="{ id: client.id, name: client.name }" :currency="settings.currency()" @created="(i) => router.push({ name: 'invoice', params: { id: i.id } })" />
           </TabPanel>
 

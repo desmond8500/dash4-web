@@ -106,6 +106,19 @@ export const router = createRouter({
           meta: { title: 'Factures', permissions: ['invoices.view'] },
         },
         {
+          path: 'factures/releves',
+          name: 'invoice-statements',
+          component: () => import('@/views/InvoiceStatementsView.vue'),
+          meta: { title: 'Relevés de factures', permissions: ['invoices.view'] },
+        },
+        {
+          path: 'factures/releves/:id(\\d+)',
+          name: 'invoice-statement',
+          component: () => import('@/views/InvoiceStatementDetailView.vue'),
+          props: true,
+          meta: { title: 'Relevé de factures', permissions: ['invoices.view'] },
+        },
+        {
           path: 'factures/:id(\\d+)',
           name: 'invoice',
           component: () => import('@/views/InvoiceDetailView.vue'),

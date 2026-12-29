@@ -13,8 +13,8 @@ test('une facture groupée se crée depuis plusieurs devis acceptés', async ({ 
   await page.goto('/factures')
   await page.getByRole('button', { name: 'Facture groupée' }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByLabel('Client').fill('Client 002')
-  await page.getByRole('option', { name: 'Client 002' }).click()
+  await dialog.getByLabel('Client').fill('Client 00')
+  await page.getByRole('option', { name: 'Client 002', exact: true }).click()
   const create = dialog.getByRole('button', { name: 'Créer le brouillon' })
   const check = (n: number) => dialog.getByRole('row').filter({ hasText: `DEV-2026-000${n}` }).getByRole('checkbox').click()
 

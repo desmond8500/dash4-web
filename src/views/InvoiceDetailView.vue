@@ -333,6 +333,9 @@ function removePayment(paymentId: number): void {
             <template v-if="invoice.quote">
               · <RouterLink :to="{ name: 'quote', params: { id: invoice.quote.id } }">Devis {{ invoice.quote.number }}</RouterLink>
             </template>
+            <template v-for="s in invoice.statements ?? []" :key="`s${s.id}`">
+              · <RouterLink :to="{ name: 'invoice-statement', params: { id: s.id } }">Relevé {{ s.number }}</RouterLink>
+            </template>
             <template v-for="q in invoice.quotes ?? []" :key="q.id">
               · <RouterLink :to="{ name: 'quote', params: { id: q.id } }">Devis {{ q.number }}</RouterLink>
             </template>
