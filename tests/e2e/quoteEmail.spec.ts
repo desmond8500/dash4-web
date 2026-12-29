@@ -33,10 +33,13 @@ for (const supported of [true, false]) {
       return
     }
     await dialog.getByText('Fiche technique.pdf').click()
-    await dialog.locator('input[type=file]').setInputFiles({ name: 'plan.dwg', mimeType: 'application/octet-stream', buffer: Buffer.from('plan') })
+    await dialog.locator('input[type=file]').evaluate((input: HTMLInputElement) => {
+      const data = new DataTransfer()
+      data.items.add(new File(['plan'], 'plan.dwg'))
+      input.files = data.files
+      input.dispatchEvent(new Event('change'))
+    })
     await expect(dialog.getByText('Garder aussi ces fichiers dans les documents du devis')).toBeVisible()
-    await dialog.getByRole('button', { name: 'Joindre un fichier' }).scrollIntoViewIfNeeded()
-    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT })
     await dialog.getByRole('button', { name: 'Envoyer', exact: true }).click()
     await expect(dialog).toHaveCount(0)
     expect(sent).toMatch(/name="document_ids\[\]"\r\n\r\n7/)
