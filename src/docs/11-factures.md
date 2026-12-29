@@ -2,7 +2,7 @@
 
 Menus **Ventes › Factures** et **Ventes › Échéancier**.
 
-<!-- mots-clés : facture, paiement, encaissement, avoir, relance, impayé, retard, émettre, échéance -->
+<!-- mots-clés : facture, paiement, encaissement, avoir, relance, pièce jointe, impayé, retard, émettre, échéance -->
 
 ## Liste des factures
 
@@ -20,6 +20,7 @@ Une facture reste en **brouillon** (modifiable) tant qu'elle n'est pas **émise*
 
 - **Enregistrer le paiement** : montant, date, mode. La facture passe à *Réglée* quand tout est payé.
 - **Relancer** : e-mail de relance au client.
+- **Pièces jointes** : dans la fenêtre d'envoi ou de relance, cochez les documents de la facture à joindre, ou **Joindre un fichier** depuis l'ordinateur ; **Garder aussi ces fichiers** les range dans l'onglet **Documents**. 18 Mo au total, PDF compris.
 - **Envoyer** : envoi de la facture par e-mail ; **PDF** pour la télécharger.
 - Nom du fichier PDF : date, « Facture » et sa référence, puis le projet (à défaut, le client), par exemple `2026-12-04 - Facture FAC-2026-0001 - Hôtel Teranga.pdf`.
 - **Créer un avoir** : annule tout ou partie d'une facture émise.

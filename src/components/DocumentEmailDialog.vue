@@ -27,7 +27,8 @@ const props = defineProps<{
   attachments: string[]
   load: () => Promise<QuoteEmailDraft>
   submit: (payload: QuoteSendPayload) => Promise<void>
-  documents?: { type: AttachableType; id: number }
+  /** `of` : « du devis », « de la facture »… */
+  documents?: { type: AttachableType; id: number; of: string }
   proposal?: boolean | null
   note?: string
 }>()
@@ -309,8 +310,8 @@ async function send(): Promise<void> {
         </label>
         <template v-if="props.documents && draft?.attachments_max_bytes">
           <small v-if="documentsError" class="error-text">Documents non chargés : {{ documentsError }}</small>
-          <div v-if="available.length" class="suggestions documents" role="group" aria-label="Joindre des documents du devis">
-            <span>Joindre des documents du devis</span>
+          <div v-if="available.length" class="suggestions documents" role="group" :aria-label="`Joindre des documents ${props.documents.of}`">
+            <span>Joindre des documents {{ props.documents.of }}</span>
             <label v-for="d in available" :key="d.id" class="suggestion">
               <Checkbox v-model="documentIds" :value="d.id" />
               <span class="file-name"><i :class="fileIcon(d.name)" class="muted" aria-hidden="true" /> {{ d.name }} <span class="muted">· {{ fileSize(d.size) }}</span></span>
@@ -322,7 +323,7 @@ async function send(): Promise<void> {
           </div>
           <label v-if="files.length" class="suggestion">
             <Checkbox v-model="keepFiles" binary />
-            Garder aussi ces fichiers dans les documents du devis
+            Garder aussi ces fichiers dans les documents {{ props.documents.of }}
           </label>
           <div class="suggestion">
             <Button label="Joindre un fichier" icon="pi pi-paperclip" type="button" size="small" severity="secondary" outlined @click="fileInput?.click()" />

@@ -32,7 +32,7 @@ async function submit(payload: QuoteSendPayload): Promise<void> {
     :attachments="[attachmentName]"
     :load="() => api.quotes.emailDraft(props.quote.id, props.document)"
     :submit="submit"
-    :documents="{ type: 'quotes', id: props.quote.id }"
+    :documents="{ type: 'quotes', id: props.quote.id, of: 'du devis' }"
     :proposal="!isProposal && hasProposal"
     :note="isProposal ? 'Le statut du devis ne change pas.' : 'Un brouillon passe à « Envoyé ».'"
   />

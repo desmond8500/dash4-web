@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Purchase, PurchaseEmailDocument, QuoteEmailPayload } from '@dash4/shared'
+import type { Purchase, PurchaseEmailDocument, QuoteSendPayload } from '@dash4/shared'
 import { api } from '@/services/api'
 import DocumentEmailDialog from '@/components/DocumentEmailDialog.vue'
 import { pdfName } from '@/utils/pdfNames'
@@ -18,7 +18,7 @@ const attachmentName = computed(() =>
     : pdfName(props.purchase.ordered_at, 'Bon de commande', names.value),
 )
 
-async function submit(payload: QuoteEmailPayload): Promise<void> {
+async function submit(payload: QuoteSendPayload): Promise<void> {
   const { attach_proposal: _proposal, document: _document, ...rest } = payload
   emit('sent', await api.purchases.send(props.purchase.id, { ...rest, document: props.document }))
 }
@@ -31,6 +31,7 @@ async function submit(payload: QuoteEmailPayload): Promise<void> {
     :attachments="[attachmentName]"
     :load="() => api.purchases.emailDraft(props.purchase.id, props.document)"
     :submit="submit"
+    :documents="{ type: 'purchases', id: props.purchase.id, of: 'de l’achat' }"
     :proposal="null"
   />
 </template>

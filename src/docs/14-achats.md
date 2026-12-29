@@ -26,6 +26,8 @@ L'onglet **Demandes de prix** de la liste regroupe celles qui attendent une rép
 1. **Commander** : l'achat passe en commandé ; **Bon de commande** génère le PDF, **Envoyer** l'envoie par e-mail au fournisseur.
 2. À l'arrivée du matériel : **Réceptionner**, saisir les quantités reçues, **Enregistrer la réception**. Les quantités entrent en stock.
 
+**Pièces jointes** : dans la fenêtre d'envoi (demande de prix ou bon de commande), cochez les documents de l'achat à joindre, ou **Joindre un fichier** depuis l'ordinateur ; **Garder aussi ces fichiers** les range dans l'onglet **Documents**. 18 Mo au total, PDF compris.
+
 Une réception peut être partielle ; le reste attend une prochaine réception.
 
 À la réception, le prix payé est enregistré comme **dernier prix payé** à ce fournisseur et devient le prix de son offre. Le **coût de l'article** ne change que si ce fournisseur est son **fournisseur principal** ; un article sans fournisseur prend celui de l'achat comme principal. Décocher la mise à jour des coûts garde les prix et le coût tels quels (seul le dernier prix payé est noté). L'onglet **Envois** garde la trace des e-mails envoyés au fournisseur.

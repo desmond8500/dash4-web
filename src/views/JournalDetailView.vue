@@ -117,8 +117,12 @@ function removeSection(i: number): void {
     accept: drop,
   })
 }
+// Fichiers gardés à l'envoi d'un e-mail : l'onglet Documents se recharge
+const documentsKey = ref(0)
+
 function onSent(j: Journal): void {
   set(j)
+  documentsKey.value++
   tab.value = 'emails'
   toast.add({ severity: 'success', summary: 'Rapport envoyé', detail: j.emails?.[0]?.to.join(', '), life: 4000 })
 }
@@ -232,7 +236,7 @@ function remove(): void {
             <TabPanels>
               <TabPanel value="comments"><CommentsPanel type="journals" :id="journal!.id" @changed="commentsCount = $event" /></TabPanel>
               <TabPanel v-for="kind in (['documents', 'notes'] as const)" :key="kind" :value="kind">
-                <AttachmentsPanel :kind="kind" type="journals" :id="journal!.id" :can-add="journal!.can.update" :can-manage="journal!.can.delete" />
+                <AttachmentsPanel :key="kind === 'documents' ? documentsKey : 0" :kind="kind" type="journals" :id="journal!.id" :can-add="journal!.can.update" :can-manage="journal!.can.delete" />
               </TabPanel>
               <TabPanel value="emails">
                 <table v-if="journal!.emails?.length" class="list">

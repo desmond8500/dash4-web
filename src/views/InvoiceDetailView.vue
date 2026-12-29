@@ -235,8 +235,12 @@ const credit = reactive({ amount: 0, reason: '' })
 const remindable = computed(() => !!invoice.value && canRemind(invoice.value))
 const creditable = computed(() => !!invoice.value && canCredit(invoice.value))
 
+// Fichiers gardés à l'envoi d'un e-mail : l'onglet Documents se recharge
+const documentsKey = ref(0)
+
 function onReminded(i: Invoice): void {
   setInvoice(i)
+  documentsKey.value++
   tab.value = 'credits'
   toast.add({ severity: 'success', summary: 'Relance envoyée', life: 4000 })
 }
@@ -268,6 +272,7 @@ async function openCreditPdf(id: number): Promise<void> {
 
 function onSent(i: Invoice): void {
   setInvoice(i)
+  documentsKey.value++
   toast.add({ severity: 'success', summary: 'Facture envoyée', detail: i.emails?.[0]?.to.join(', '), life: 4000 })
 }
 
@@ -501,7 +506,7 @@ function removePayment(paymentId: number): void {
               </TabPanel>
               <TabPanel value="comments"><CommentsPanel type="invoices" :id="invoice.id" @changed="commentsCount = $event" /></TabPanel>
               <TabPanel v-for="kind in (['notes', 'documents', 'links'] as const)" :key="kind" :value="kind">
-                <AttachmentsPanel :kind="kind" type="invoices" :id="invoice.id" :can-add="invoice.can.update" :can-manage="invoice.can.update" />
+                <AttachmentsPanel :key="kind === 'documents' ? documentsKey : 0" :kind="kind" type="invoices" :id="invoice.id" :can-add="invoice.can.update" :can-manage="invoice.can.update" />
               </TabPanel>
             </TabPanels>
           </Tabs>

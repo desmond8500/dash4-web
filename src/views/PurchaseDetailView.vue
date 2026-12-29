@@ -209,8 +209,12 @@ function openEmail(document: PurchaseEmailDocument): void {
   emailDocument.value = document
   emailOpen.value = true
 }
+// Fichiers gardés à l'envoi d'un e-mail : l'onglet Documents se recharge
+const documentsKey = ref(0)
+
 function onSent(p: Purchase): void {
   setPurchase(p)
+  documentsKey.value++
   emailOpen.value = false
   tab.value = 'emails'
   toast.add({ severity: 'success', summary: 'E-mail envoyé', detail: p.provider?.name, life: 3000 })
@@ -478,7 +482,7 @@ async function receive(): Promise<void> {
               </TabPanel>
               <TabPanel value="comments"><CommentsPanel type="purchases" :id="purchase.id" @changed="commentsCount = $event" /></TabPanel>
               <TabPanel v-for="kind in (['documents', 'notes'] as const)" :key="kind" :value="kind">
-                <AttachmentsPanel :kind="kind" type="purchases" :id="purchase.id" :can-add="purchase.can.update || purchase.can.receive" :can-manage="purchase.can.order" />
+                <AttachmentsPanel :key="kind === 'documents' ? documentsKey : 0" :kind="kind" type="purchases" :id="purchase.id" :can-add="purchase.can.update || purchase.can.receive" :can-manage="purchase.can.order" />
               </TabPanel>
             </TabPanels>
           </Tabs>

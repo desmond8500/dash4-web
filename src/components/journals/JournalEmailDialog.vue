@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Journal, QuoteEmailPayload } from '@dash4/shared'
+import type { Journal, QuoteSendPayload } from '@dash4/shared'
 import { api } from '@/services/api'
 import DocumentEmailDialog from '@/components/DocumentEmailDialog.vue'
 import { journalReportType, pdfName } from '@/utils/pdfNames'
@@ -14,7 +14,7 @@ const emit = defineEmits<{ sent: [journal: Journal] }>()
 const attachmentName = computed(() =>
   pdfName(props.journal.date, journalReportType(props.journal.type?.value), [props.journal.project?.name, props.journal.client?.name], props.journal.title))
 
-async function submit(payload: QuoteEmailPayload): Promise<void> {
+async function submit(payload: QuoteSendPayload): Promise<void> {
   emit('sent', await api.journals.send(props.journal.id, payload))
 }
 </script>
@@ -26,6 +26,7 @@ async function submit(payload: QuoteEmailPayload): Promise<void> {
     :attachments="[attachmentName]"
     :load="() => api.journals.emailDraft(props.journal.id)"
     :submit="submit"
+    :documents="{ type: 'journals', id: props.journal.id, of: 'du rapport' }"
     :proposal="null"
   />
 </template>

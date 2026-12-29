@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Invoice, QuoteEmailPayload } from '@dash4/shared'
+import type { Invoice, QuoteSendPayload } from '@dash4/shared'
 import { api } from '@/services/api'
 import DocumentEmailDialog from '@/components/DocumentEmailDialog.vue'
 import { invoicePdfName } from '@/utils/pdfNames'
@@ -12,7 +12,7 @@ const emit = defineEmits<{ sent: [invoice: Invoice] }>()
 
 const attachmentName = computed(() => invoicePdfName(props.invoice))
 
-async function submit(payload: QuoteEmailPayload): Promise<void> {
+async function submit(payload: QuoteSendPayload): Promise<void> {
   emit('sent', await api.invoices.remind(props.invoice.id, payload))
 }
 </script>
@@ -24,6 +24,7 @@ async function submit(payload: QuoteEmailPayload): Promise<void> {
     :attachments="[attachmentName]"
     :load="() => api.invoices.reminderDraft(props.invoice.id)"
     :submit="submit"
+    :documents="{ type: 'invoices', id: props.invoice.id, of: 'de la facture' }"
     :proposal="null"
   />
 </template>
