@@ -20,6 +20,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
 import InvoiceTable from '@/components/invoices/InvoiceTable.vue'
 import InvoiceCreateDialog from '@/components/invoices/InvoiceCreateDialog.vue'
+import GroupedInvoiceDialog from '@/components/invoices/GroupedInvoiceDialog.vue'
 
 const viewMode = useViewMode('invoices')
 const auth = useAuthStore()
@@ -51,6 +52,7 @@ const filters = reactive({ scope: 'unpaid' as Scope, search: '', page: 1, per_pa
 useListQuery(filters, () => load())
 const last = latest()
 const createOpen = ref(false)
+const groupedOpen = ref(false)
 const money = (v: number) => formatMoney(v, settings.currency())
 
 async function load(): Promise<void> {
@@ -111,6 +113,7 @@ onMounted(() => {
     <PageHero title="Factures" subtitle="Factures, paiements, avoirs et relances." icon="pi pi-receipt">
       <template #actions>
         <ViewModeToggle v-model="viewMode" class="view-toggle" />
+        <Button v-if="auth.can('invoices.create')" label="Facture groupée" icon="pi pi-clone" severity="secondary" @click="groupedOpen = true" />
         <Button v-if="auth.can('invoices.create')" label="Facture libre" icon="pi pi-plus" severity="secondary" @click="createOpen = true" />
       </template>
       <template v-if="summary" #stats>
@@ -137,7 +140,7 @@ onMounted(() => {
         <InputText v-model="filters.search" placeholder="Numéro, titre, client" />
       </IconField>
     </div>
-    <p class="muted hint">Pour facturer un devis accepté, ouvrez le devis puis « Facturer ».</p>
+    <p class="muted hint">Pour facturer un devis accepté, ouvrez le devis puis « Facturer ». Pour plusieurs devis d'un client : « Facture groupée ».</p>
 
     <InvoiceTable
       :cards="viewMode === 'cards'"
@@ -150,6 +153,7 @@ onMounted(() => {
       @page="onPage"
     />
 
+    <GroupedInvoiceDialog v-model:visible="groupedOpen" :currency="settings.currency()" @created="(i) => router.push({ name: 'invoice', params: { id: i.id } })" />
     <InvoiceCreateDialog v-model:visible="createOpen" :currency="settings.currency()" @created="(i) => router.push({ name: 'invoice', params: { id: i.id } })" />
   </div>
 </template>

@@ -1,3 +1,4 @@
+import { groupedInvoiceError, remainingTotal } from '../src/utils/invoices'
 import { describe, expect, it } from 'vitest'
 import type { Invoice, Quote } from '@dash4/shared'
 import { visibleMenu } from '../src/menu'
@@ -61,5 +62,20 @@ describe('relances et avoirs', () => {
     expect(canCredit({ ...base, status: { value: 'paid', label: '' } } as never)).toBe(true)
     expect(canCredit({ ...base, status: { value: 'draft', label: '' } } as never)).toBe(false)
     expect(canCredit({ ...base, creditable_amount: 0, status: { value: 'issued', label: '' } } as never)).toBe(false)
+  })
+})
+
+describe('facture groupée', () => {
+  const q = (tax: 'vat' | 'brs' | 'none', vat = 18, remaining = 1000) => ({ tax_mode: { value: tax, label: '' }, vat_rate: vat, brs_rate: 5, remaining_to_invoice: remaining })
+
+  it('demande au moins deux devis à la même taxe', () => {
+    expect(groupedInvoiceError([q('vat')])).toMatch(/deux devis/)
+    expect(groupedInvoiceError([q('vat'), q('none')])).toMatch(/même taxe/)
+    expect(groupedInvoiceError([q('vat', 18), q('vat', 10)])).toMatch(/même taxe/)
+    expect(groupedInvoiceError([q('none', 18), q('none', 10)])).toBeNull()
+  })
+
+  it('additionne les restes à facturer', () => {
+    expect(remainingTotal([q('none', 18, 10_000), q('none', 18, 25_000)])).toBe(35_000)
   })
 })

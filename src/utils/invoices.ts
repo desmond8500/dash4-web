@@ -1,4 +1,4 @@
-import type { Invoice, InvoiceScope, InvoiceStatus, Quote, QuoteLineCategory } from '@dash4/shared'
+import type { GroupableQuote, Invoice, InvoiceScope, InvoiceStatus, Quote, QuoteLineCategory } from '@dash4/shared'
 import type { Severity } from './clientRequests'
 
 export function invoiceStatusSeverity(status: InvoiceStatus): Severity {
@@ -52,6 +52,18 @@ export function invoicePreview(quote: Quote, scope: InvoiceScope, percent: numbe
     .reduce((total, l) => total + (l.line_total ?? 0), 0)
   const net = sum - Math.round((sum * quote.discount_rate) / 100)
   return percent >= 100 ? net : Math.round((net * percent) / 100)
+}
+
+/** Reste à facturer hors taxes des devis choisis pour une facture groupée. */
+export function remainingTotal(quotes: Pick<GroupableQuote, 'remaining_to_invoice'>[]): number {
+  return quotes.reduce((sum, q) => sum + q.remaining_to_invoice, 0)
+}
+
+/** Facture groupée : au moins deux devis, tous à la même taxe et au même taux (règle de l'API). */
+export function groupedInvoiceError(quotes: Pick<GroupableQuote, 'tax_mode' | 'vat_rate' | 'brs_rate'>[]): string | null {
+  if (quotes.length < 2) return 'Choisissez au moins deux devis.'
+  const taxes = new Set(quotes.map((q) => (q.tax_mode.value === 'vat' ? `vat:${q.vat_rate}` : q.tax_mode.value === 'brs' ? `brs:${q.brs_rate}` : 'none')))
+  return taxes.size > 1 ? "Ces devis n'ont pas tous la même taxe : faites une facture par taxe." : null
 }
 
 /** Proposer un paiement : seulement sur une facture émise, pas encore réglée. */

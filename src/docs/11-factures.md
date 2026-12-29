@@ -2,7 +2,7 @@
 
 Menus **Ventes › Factures** et **Ventes › Échéancier**.
 
-<!-- mots-clés : facture, paiement, encaissement, avoir, relance, pièce jointe, impayé, retard, émettre, échéance -->
+<!-- mots-clés : facture, facture groupée, regrouper, paiement, encaissement, avoir, relance, pièce jointe, impayé, retard, émettre, échéance -->
 
 ## Liste des factures
 
@@ -11,6 +11,7 @@ Filtres : **Brouillons**, **À encaisser**, **En retard**. Le total **Encaissé 
 ## Créer une facture
 
 - Depuis un devis accepté : **Facturer**.
+- **Facture groupée** (liste des factures, ou onglet **Factures** d'un client) : une seule facture pour plusieurs devis **acceptés** du même client. Cochez les devis : chacun a une ligne, à son reste à facturer hors taxes ; le PDF liste les devis, puis donne le détail de chacun. Les devis doivent avoir la même taxe. Chaque devis compte ensuite comme facturé pour sa part ; supprimer le brouillon ou annuler la facture le rend de nouveau facturable.
 - **Facture libre** : sans devis, lignes saisies à la main.
 - Depuis un contrat : **Facturer la période**.
 

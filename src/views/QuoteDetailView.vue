@@ -687,7 +687,7 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
                     <tbody>
                       <tr v-for="i in quote.invoices" :key="i.id" class="clickable" @click="router.push({ name: 'invoice', params: { id: i.id } })">
                         <td><RowLink :to="{ name: 'invoice', params: { id: i.id } }">{{ i.number ?? 'Brouillon' }}</RowLink></td>
-                        <td>{{ i.title }}</td>
+                        <td>{{ i.title }}<div v-if="i.grouped" class="muted small">Facture groupée : part de ce devis en hors taxes, total de toute la facture</div></td>
                         <td><Tag :value="i.status.label" :severity="invoiceStatusSeverity(i.status.value)" /></td>
                         <td class="num">{{ money(i.subtotal) }}</td>
                         <td class="num">{{ money(i.total) }}</td>
