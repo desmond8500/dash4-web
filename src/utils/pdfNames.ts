@@ -21,6 +21,16 @@ export function pdfName(
   return `${parts.join(' - ') || 'Document'}.pdf`
 }
 
+/** Nom du PDF d'une facture, comme l'API : « Date - Facture Référence - Projet.pdf » (à défaut de projet, le client). */
+export function invoicePdfName(invoice: {
+  issued_at?: string | null
+  number?: string | null
+  project?: { name: string } | null
+  client?: { name: string } | null
+}): string {
+  return pdfName(invoice.issued_at, invoice.number ? `Facture ${invoice.number}` : 'Facture brouillon', [invoice.project?.name, invoice.client?.name])
+}
+
 const REPORT_TYPES: Record<string, string> = {
   installation: "Rapport d'installation",
   maintenance: 'Rapport de maintenance',

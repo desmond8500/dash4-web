@@ -21,6 +21,7 @@ Une facture reste en **brouillon** (modifiable) tant qu'elle n'est pas **émise*
 - **Enregistrer le paiement** : montant, date, mode. La facture passe à *Réglée* quand tout est payé.
 - **Relancer** : e-mail de relance au client.
 - **Envoyer** : envoi de la facture par e-mail ; **PDF** pour la télécharger.
+- Nom du fichier PDF : date, « Facture » et sa référence, puis le projet (à défaut, le client), par exemple `2026-12-04 - Facture FAC-2026-0001 - Hôtel Teranga.pdf`.
 - **Créer un avoir** : annule tout ou partie d'une facture émise.
 
 ## Échéancier

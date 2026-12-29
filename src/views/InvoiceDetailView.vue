@@ -2,6 +2,7 @@
 import FormDialog from '@/components/FormDialog.vue'
 import ProgressRing from '@/components/ProgressRing.vue'
 import { openFile } from '@/utils/files'
+import { invoicePdfName } from '@/utils/pdfNames'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
@@ -343,7 +344,7 @@ function removePayment(paymentId: number): void {
           <Button v-if="invoice.number && invoice.can.update && invoice.status.value !== 'cancelled'" label="Envoyer" icon="pi pi-send" @click="emailOpen = true" />
           <Button v-if="remindable" label="Relancer" icon="pi pi-bell" severity="warn" outlined @click="reminderOpen = true" />
           <SplitButton label="PDF" icon="pi pi-file-pdf" severity="secondary" :model="pdfItems" :disabled="busy" @click="openPdf(false)" />
-          <PrintButton :load="() => api.invoices.pdf(invoice!.id)" :file-name="`Facture ${invoice.number ?? invoice.id}.pdf`" />
+          <PrintButton :load="() => api.invoices.pdf(invoice!.id)" :file-name="invoicePdfName(invoice)" />
           <Button v-if="creditable" label="Avoir" icon="pi pi-replay" severity="secondary" outlined @click="openCredit" />
           <Button
             v-if="invoice.can.issue && ['issued', 'partially_paid'].includes(invoice.status.value) && !invoice.payments?.length"

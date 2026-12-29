@@ -3,14 +3,14 @@ import { computed } from 'vue'
 import type { Invoice, QuoteEmailPayload } from '@dash4/shared'
 import { api } from '@/services/api'
 import DocumentEmailDialog from '@/components/DocumentEmailDialog.vue'
-import { pdfName } from '@/utils/pdfNames'
+import { invoicePdfName } from '@/utils/pdfNames'
 
 /** Envoi d'une facture émise par e-mail, PDF joint. */
 const props = defineProps<{ invoice: Invoice }>()
 const visible = defineModel<boolean>('visible', { required: true })
 const emit = defineEmits<{ sent: [invoice: Invoice] }>()
 
-const attachmentName = computed(() => pdfName(props.invoice.issued_at, 'Facture', [props.invoice.project?.name, props.invoice.client?.name], props.invoice.title))
+const attachmentName = computed(() => invoicePdfName(props.invoice))
 
 async function submit(payload: QuoteEmailPayload): Promise<void> {
   emit('sent', await api.invoices.send(props.invoice.id, payload))
