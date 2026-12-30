@@ -1,4 +1,4 @@
-import type { InvoiceStatus, PortalFile, ProjectStatus, QuoteStatus } from '@dash4/shared'
+import type { InvoiceStatus, PortalFile, PortalQuoteRow, ProjectStatus, QuoteStatus } from '@dash4/shared'
 import { formatDate } from '@/utils/projects'
 import { openFile, saveFile } from '@/utils/files'
 import { portalApi } from './session'
@@ -18,6 +18,24 @@ export function invoiceTag(status: { value: InvoiceStatus; label: string }): { v
 
 export function projectTag(status: { value: ProjectStatus; label: string }): { value: string; severity: Severity } {
   return { value: status.label, severity: status.value === 'completed' ? 'success' : status.value === 'in_progress' ? 'info' : 'secondary' }
+}
+
+export interface QuoteGroup {
+  project: PortalQuoteRow['project']
+  quotes: PortalQuoteRow[]
+}
+
+/** Devis par projet : le projet du devis le plus récent d'abord, les devis sans projet à la fin. */
+export function quotesByProject(quotes: PortalQuoteRow[]): QuoteGroup[] {
+  const groups = new Map<number, QuoteGroup>()
+  for (const q of quotes) {
+    const key = q.project?.id ?? 0
+    const group = groups.get(key) ?? { project: q.project, quotes: [] }
+    group.quotes.push(q)
+    groups.set(key, group)
+  }
+  const list = [...groups.values()]
+  return [...list.filter((g) => g.project), ...list.filter((g) => !g.project)]
 }
 
 /** « Le 12/01/2027 » ou « Du 12/01/2027 au 14/01/2027 ». */

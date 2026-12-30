@@ -29,7 +29,7 @@ test("un client se connecte, suit son projet et pose une question ; le jeton de 
     if (r.method() === 'OPTIONS') return json({})
     calls.push(`${path} ${r.headers().authorization ?? '-'}`)
     if (path === 'portal/auth/login') return json({ token: 'jeton-client', account })
-    if (path === 'portal/overview') return json({ data: { projects: [projectRow], quotes: [quoteRow], invoices: [invoice] } })
+    if (path === 'portal/overview') return json({ data: { projects: [projectRow], quotes: [quoteRow, { ...quoteRow, id: 6, title: 'Alarme agence', project: { id: 3, name: 'Agence Thiès', visible: false }, unread: 0 }, { ...quoteRow, id: 7, title: 'Contrat annuel', project: null, unread: 0 }], invoices: [invoice] } })
     if (path === 'portal/projects/2') return json({ data: project })
     if (path === 'portal/quotes/4') return json({ data: quote })
     if (path === 'portal/quotes/4/messages') {
@@ -59,6 +59,9 @@ test("un client se connecte, suit son projet et pose une question ; le jeton de 
   await page.getByRole('link', { name: 'Accueil', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Mes factures' })).toBeVisible()
   await expect(page.getByText('1 réponse')).toBeVisible()
+  // Devis par projet ; pas de lien vers un projet qui n'est pas montré
+  await expect(page.getByRole('heading', { level: 3 })).toHaveText([/Siège Plateau/, /Agence Thiès/, /Autres devis/])
+  await expect(page.getByRole('link', { name: 'Agence Thiès' })).toHaveCount(0)
 
   expect(calls.every((c) => c.startsWith('portal/'))).toBe(true)
   expect(calls.some((c) => c.includes('jeton-erp'))).toBe(false)

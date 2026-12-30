@@ -16,7 +16,7 @@ Une adresse e-mail n'ouvre l'espace que d'un seul client. **Désactiver** ou sup
 
 ## Ce que voit le client
 
-- **Devis** : ceux envoyés, acceptés ou refusés, sans action de votre part. Jamais un brouillon ni un devis annulé. Il voit les lignes du PDF, jamais les coûts ni les commentaires.
+- **Devis** : ceux envoyés, acceptés ou refusés, sans action de votre part. Jamais un brouillon ni un devis annulé. Il voit les lignes du PDF, jamais les coûts ni les commentaires. Ils sont rangés par projet ; le nom du projet s'affiche toujours (il est déjà sur le PDF), mais sa page ne s'ouvre que si vous montrez le projet.
 - **Projets** : seulement ceux où vous avez cliqué sur **Montrer au client**. Il voit le statut, les dates, l'avancement par système et les dates des prochaines interventions, sans le titre des tâches ni le nom des techniciens.
 - **Rapports d'intervention, PV de réception et documents du projet** : chacun se montre avec le même bouton (icône en forme d'œil dans les listes). Le projet doit aussi être visible.
 - **Factures** : seulement celles émises que vous montrez.

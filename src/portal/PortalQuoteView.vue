@@ -54,7 +54,7 @@ async function ask(body: string): Promise<boolean> {
           <h1>{{ quote.title }}</h1>
           <p class="muted">
             Devis {{ quote.number }} du {{ formatDate(quote.issued_at) }}<template v-if="quote.valid_until"> · valable jusqu'au {{ formatDate(quote.valid_until) }}</template>
-            <template v-if="quote.project"> · <RouterLink :to="{ name: 'portal-project', params: { id: quote.project.id } }">{{ quote.project.name }}</RouterLink></template>
+            <template v-if="quote.project"> · <RouterLink v-if="quote.project.visible !== false" :to="{ name: 'portal-project', params: { id: quote.project.id } }">{{ quote.project.name }}</RouterLink><template v-else>{{ quote.project.name }}</template></template>
           </p>
         </div>
         <PortalFileButton kind="quotes" :id="quote.id" :name="`Devis ${quote.number}`" label="Voir le PDF" />

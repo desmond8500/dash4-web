@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
 import ProgressBar from 'primevue/progressbar'
@@ -7,7 +7,7 @@ import Tag from 'primevue/tag'
 import type { PortalOverview } from '@dash4/shared'
 import { apiErrorMessage } from '@/utils/errors'
 import { periodLabel } from '@/utils/projects'
-import { projectTag } from './portal'
+import { projectTag, quotesByProject } from './portal'
 import { account, portalApi } from './session'
 import PortalInvoiceList from './PortalInvoiceList.vue'
 import PortalQuoteList from './PortalQuoteList.vue'
@@ -15,6 +15,7 @@ import './portal.css'
 
 const data = ref<PortalOverview | null>(null)
 const error = ref<string | null>(null)
+const quoteGroups = computed(() => quotesByProject(data.value?.quotes ?? []))
 
 async function load(): Promise<void> {
   error.value = null
@@ -50,7 +51,14 @@ onMounted(load)
       <section class="portal-card">
         <h2>Mes devis</h2>
         <p v-if="!data.quotes.length" class="muted">Aucun devis.</p>
-        <PortalQuoteList v-else :quotes="data.quotes" />
+        <div v-for="g in quoteGroups" :key="g.project?.id ?? 0" class="group">
+          <h3 v-if="g.project || quoteGroups.length > 1">
+            <RouterLink v-if="g.project && g.project.visible !== false" :to="{ name: 'portal-project', params: { id: g.project.id } }">{{ g.project.name }}</RouterLink>
+            <template v-else>{{ g.project?.name ?? 'Autres devis' }}</template>
+            <span class="muted">{{ g.quotes.length }} devis</span>
+          </h3>
+          <PortalQuoteList :quotes="g.quotes" />
+        </div>
       </section>
       <section v-if="data.invoices.length" class="portal-card">
         <h2>Mes factures</h2>
@@ -61,6 +69,28 @@ onMounted(load)
 </template>
 
 <style scoped>
+.group + .group {
+  margin-top: 1rem;
+}
+
+h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: var(--p-content-hover-background);
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+h3 .muted {
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
 .progress {
   flex: 0 1 12rem;
   min-width: 8rem;
