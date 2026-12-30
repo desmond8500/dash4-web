@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import Message from 'primevue/message'
 import Tag from 'primevue/tag'
 import { useToast } from 'primevue/usetoast'
@@ -10,6 +10,7 @@ import { formatDate } from '@/utils/projects'
 import { quoteTag } from './portal'
 import { currency, portalApi } from './session'
 import PortalFileButton from './PortalFileButton.vue'
+import PortalQuoteSections from './PortalQuoteSections.vue'
 import './portal.css'
 
 const props = defineProps<{ id: string }>()
@@ -17,7 +18,7 @@ const toast = useToast()
 const quote = ref<PortalQuote | null>(null)
 const error = ref<string | null>(null)
 const money = (v: number) => formatMoney(v, currency.value)
-const quantity = (v: number) => v.toLocaleString('fr-FR', { maximumFractionDigits: 2 })
+const hasLines = computed(() => quote.value?.sections.some((s) => s.lines.length))
 
 watch(() => props.id, async (id) => {
   quote.value = null
@@ -61,23 +62,23 @@ async function ask(body: string): Promise<boolean> {
       </section>
 
       <section class="portal-card">
-        <div v-for="s in quote.sections" :key="s.id" class="block">
-          <h2>{{ s.title }}</h2>
-          <ul class="portal-list">
-            <li v-for="l in s.lines" :key="l.id">
-              <div class="main">
-                <span class="designation">{{ l.designation }}</span>
-                <span class="muted">{{ quantity(l.quantity) }}{{ l.unit ? ` ${l.unit}` : '' }} × {{ money(l.unit_price) }}<template v-if="l.reference"> · {{ l.reference }}</template></span>
-              </div>
-              <strong class="amount">{{ money(l.line_total) }}</strong>
-            </li>
-          </ul>
-        </div>
+        <PortalQuoteSections :sections="quote.sections" />
+        <p v-if="!hasLines" class="muted">Le détail de ce devis est dans son PDF.</p>
         <dl class="totals">
           <template v-if="quote.discount_amount || quote.tax.amount"><dt>Sous-total</dt><dd>{{ money(quote.subtotal) }}</dd></template>
           <template v-if="quote.discount_amount"><dt>Remise</dt><dd>− {{ money(quote.discount_amount) }}</dd></template>
           <template v-if="quote.tax.amount"><dt>{{ quote.tax.label }}</dt><dd>{{ quote.total < quote.subtotal - quote.discount_amount ? '− ' : '' }}{{ money(Math.abs(quote.tax.amount)) }}</dd></template>
           <dt class="grand">Total</dt><dd class="grand">{{ money(quote.total) }}</dd>
+        </dl>
+      </section>
+
+      <section v-for="g in quote.grouped_quotes" :key="g.id" class="portal-card">
+        <h2>{{ g.title }}</h2>
+        <p class="muted number">Devis {{ g.number }}</p>
+        <PortalQuoteSections :sections="g.sections" />
+        <dl class="totals">
+          <template v-if="g.discount_amount"><dt>Sous-total</dt><dd>{{ money(g.subtotal) }}</dd><dt>Remise</dt><dd>− {{ money(g.discount_amount) }}</dd></template>
+          <dt class="grand">Montant HT</dt><dd class="grand">{{ money(g.subtotal - g.discount_amount) }}</dd>
         </dl>
       </section>
 
@@ -111,12 +112,8 @@ async function ask(body: string): Promise<boolean> {
   margin: 0;
 }
 
-.block + .block {
-  margin-top: 1.25rem;
-}
-
-.designation {
-  white-space: pre-line;
+.number {
+  margin: -0.5rem 0 1rem;
 }
 
 .totals {

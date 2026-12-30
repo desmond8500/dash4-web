@@ -13,10 +13,11 @@ export function saveFile(blob: Blob, fallbackName: string): void {
 /**
  * Ouvre un PDF (ou un fichier) dans un nouvel onglet, titré de son nom, avec un bouton « Télécharger »
  * qui l'enregistre sous ce nom : le lecteur PDF du navigateur, lui, ne connaît pas le nom d'une copie locale.
- * Onglet bloqué par le navigateur : le fichier est enregistré directement.
+ * Onglet bloqué, ou navigateur sans lecteur PDF intégré (Chrome sur Android : page vide) : le fichier est enregistré directement.
  */
 export function openFile(blob: Blob, fallbackName = 'document.pdf'): void {
   const name = downloadedFileName(blob, fallbackName)
+  if (navigator.pdfViewerEnabled === false && blob.type === 'application/pdf') return saveFile(blob, name)
   const win = window.open('', '_blank')
   if (!win) return saveFile(blob, name)
 

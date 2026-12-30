@@ -20,6 +20,7 @@ const project = {
 const quote = {
   ...quoteRow, subtotal: 3_000_000, discount_amount: 0, tax: { label: 'TVA', amount: 540_000 },
   sections: [{ id: 1, title: 'Fournitures', lines: [{ id: 1, designation: 'Caméra dôme 4 MP', reference: 'DS-2CD', unit: 'u', quantity: 20, unit_price: 150_000, line_total: 3_000_000 }] }],
+  grouped_quotes: [{ id: 41, number: 'DEV-2026-0002', title: 'Alarme intrusion', subtotal: 500_000, discount_amount: 50_000, sections: [{ id: 9, title: 'Détection', lines: [{ id: 90, designation: 'Détecteur de mouvement', reference: null, unit: 'u', quantity: 10, unit_price: 50_000, line_total: 500_000 }] }] }],
   messages: [{ id: 1, from_client: false, author: 'Modou Fall', body: 'Le délai est de deux semaines.', created_at: '2026-12-11T09:00:00Z' }],
 }
 
@@ -71,6 +72,9 @@ test("un client se connecte, suit son projet et pose une question ; le jeton de 
   await page.getByRole('link', { name: 'Vidéosurveillance du siège' }).click()
   await expect(page.getByText('Caméra dôme 4 MP')).toBeVisible()
   await expect(page.getByText('Le délai est de deux semaines.')).toBeVisible()
+  // Devis groupé : le contenu de chaque devis regroupé
+  await expect(page.getByRole('heading', { name: 'Alarme intrusion' })).toBeVisible()
+  await expect(page.getByText('Détecteur de mouvement')).toBeVisible()
   await page.getByPlaceholder('Votre question…').fill('Et la garantie ?')
   await page.getByRole('button', { name: 'Envoyer' }).click()
   await expect(page.locator('.message.mine')).toContainText('Et la garantie ?')
