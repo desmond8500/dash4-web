@@ -7,6 +7,7 @@ import type { PortalProject } from '@dash4/shared'
 import ProgressRing from '@/components/ProgressRing.vue'
 import { apiErrorMessage } from '@/utils/errors'
 import { fileSize, formatDate, periodLabel } from '@/utils/projects'
+import { equipmentStatusSeverity } from '@/utils/site'
 import { daysLabel, projectTag } from './portal'
 import { portalApi } from './session'
 import PortalFileButton from './PortalFileButton.vue'
@@ -59,12 +60,26 @@ watch(() => props.id, async (id) => {
       </section>
 
       <section v-if="buildings.length" class="portal-card">
-        <h2>Avancement par système</h2>
+        <h2>Systèmes installés</h2>
         <div v-for="b in buildings" :key="b.name" class="building">
           <h3 v-if="b.name">{{ b.name }}</h3>
           <div v-for="s in b.systems" :key="s.id" class="system">
-            <span>{{ s.name }}</span>
-            <ProgressBar :value="s.progress" :aria-label="`Avancement : ${s.name}`" />
+            <div class="system-head">
+              <h4>{{ s.name }}</h4>
+              <ProgressBar :value="s.progress" :aria-label="`Avancement : ${s.name}`" />
+            </div>
+            <table v-if="s.equipment?.length" class="equipment" :aria-label="`Équipements : ${s.name}`">
+              <thead><tr><th>Équipement</th><th class="wide">Emplacement</th><th class="qty">Quantité</th><th>État</th></tr></thead>
+              <tbody>
+                <tr v-for="e in s.equipment" :key="e.id">
+                  <td :class="{ secondary: e.secondary }">{{ e.name }}<div v-if="e.model" class="muted model">{{ e.model }}</div><div v-if="e.location" class="muted model narrow">{{ e.location }}</div></td>
+                  <td class="wide">{{ e.location ?? '—' }}</td>
+                  <td class="qty">{{ e.quantity }}</td>
+                  <td class="state"><Tag :value="e.status.label" :severity="equipmentStatusSeverity(e.status.value)" /></td>
+                </tr>
+              </tbody>
+            </table>
+            <p v-else-if="s.equipment" class="muted small">Aucun équipement saisi pour le moment.</p>
           </div>
         </div>
       </section>
@@ -135,12 +150,99 @@ h3 {
   margin-top: 1rem;
 }
 
-.system {
+.system + .system {
+  margin-top: 1.5rem;
+}
+
+.system-head {
   display: grid;
-  grid-template-columns: minmax(8rem, 1fr) minmax(8rem, 2fr);
+  grid-template-columns: minmax(8rem, 1fr) minmax(8rem, 1fr);
   align-items: center;
   gap: 1rem;
-  padding: 0.375rem 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: var(--p-content-hover-background);
+}
+
+h4 {
+  margin: 0;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.equipment {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.equipment th,
+.equipment td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--p-content-border-color);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.equipment th {
+  font-size: 0.8125rem;
+  color: var(--p-text-muted-color);
+  overflow-wrap: normal;
+}
+
+.equipment .qty {
+  width: 6rem;
+  text-align: right;
+}
+
+.equipment .secondary {
+  padding-left: 1.75rem;
+}
+
+.equipment .state {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.narrow {
+  display: none;
+}
+
+.model {
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 560px) {
+  .equipment {
+    font-size: 0.875rem;
+  }
+
+  .equipment th,
+  .equipment td {
+    padding: 0.5rem 0.375rem;
+  }
+
+  .equipment .qty {
+    width: auto;
+  }
+
+  .wide {
+    display: none;
+  }
+
+  .narrow {
+    display: block;
+  }
+
+  .system-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .equipment .secondary {
+    padding-left: 1rem;
+  }
 }
 
 .small {

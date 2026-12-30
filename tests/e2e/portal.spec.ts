@@ -9,7 +9,11 @@ const projectRow = { id: 2, name: 'Siège Plateau', status: L('in_progress', 'En
 const invoice = { id: 9, number: 'FAC-2026-0009', title: 'Acompte 40 %', status: L('partially_paid', 'Partiellement payée'), issued_at: '2026-12-15', due_at: '2027-01-15', total: 1_416_000, remaining_amount: 416_000 }
 const project = {
   ...projectRow, address: 'Avenue Pompidou, Dakar', quotes: [quoteRow], invoices: [invoice], interventions: [{ from: '2027-01-12', to: '2027-01-14' }],
-  systems: [{ id: 1, name: 'Vidéosurveillance', building: 'Bâtiment A', progress: 70 }, { id: 2, name: "Contrôle d'accès", building: 'Bâtiment A', progress: 20 }],
+  systems: [{ id: 1, name: 'Vidéosurveillance', building: 'Bâtiment A', progress: 70, equipment: [
+    { id: 1, name: 'Enregistreur 16 voies', model: 'DS-7616', location: 'RDC · Local technique', quantity: 1, status: L('commissioned', 'Mis en service'), secondary: false },
+    { id: 2, name: 'Disque 4 To', model: null, location: null, quantity: 2, status: L('installed', 'Posé'), secondary: true },
+    { id: 3, name: 'Caméra dôme 4 MP', model: 'DS-2CD', location: 'R+1', quantity: 12, status: L('planned', 'Prévu'), secondary: false },
+  ] }, { id: 2, name: "Contrôle d'accès", building: 'Bâtiment A', progress: 20, equipment: [] }],
   reports: [{ id: 3, title: 'Pose des caméras', type: 'Installation', date: '2026-12-18' }], reception_reports: [], documents: [{ id: 5, name: 'Plan RDC.pdf', size: 250_000, date: '2026-12-02' }],
 }
 const quote = {
@@ -49,6 +53,9 @@ test("un client se connecte, suit son projet et pose une question ; le jeton de 
   await expect(page.getByRole('heading', { name: 'Siège Plateau' })).toBeVisible()
   await expect(page.getByText('Du 12/01/2027 au 14/01/2027')).toBeVisible()
   await expect(page.getByText('Pose des caméras')).toBeVisible()
+  const equipment = page.getByRole('table', { name: 'Équipements : Vidéosurveillance' })
+  await expect(equipment.getByRole('row')).toHaveCount(4)
+  await expect(equipment.getByRole('row', { name: /Enregistreur 16 voies/ })).toContainText('RDC · Local technique')
   await page.getByRole('link', { name: 'Vidéosurveillance du siège' }).click()
   await expect(page.getByText('Caméra dôme 4 MP')).toBeVisible()
   await expect(page.getByText('Le délai est de deux semaines.')).toBeVisible()
