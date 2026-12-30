@@ -1,4 +1,4 @@
-import type { InvoiceStatus, PortalFile, PortalQuoteRow, ProjectStatus, QuoteStatus } from '@dash4/shared'
+import type { InvoiceStatus, PortalEquipment, PortalFile, PortalQuoteRow, ProjectStatus, QuoteStatus } from '@dash4/shared'
 import { formatDate } from '@/utils/projects'
 import { openFile, saveFile } from '@/utils/files'
 import { portalApi } from './session'
@@ -36,6 +36,47 @@ export function quotesByProject(quotes: PortalQuoteRow[]): QuoteGroup[] {
   }
   const list = [...groups.values()]
   return [...list.filter((g) => g.project), ...list.filter((g) => !g.project)]
+}
+
+export interface EquipmentLevel {
+  /** null : équipements sans niveau. */
+  name: string | null
+  rows: PortalEquipment[]
+}
+
+/** Équipements par niveau, dans l'ordre reçu ; un équipement secondaire reste sous son principal. `building` : bâtiment déjà affiché en titre. */
+export function equipmentByLevel(rows: PortalEquipment[], building: string | null): EquipmentLevel[] {
+  const groups = new Map<string, EquipmentLevel>()
+  let current: EquipmentLevel | undefined
+  for (const e of rows) {
+    if (!e.secondary || !current) {
+      const level = e.level === undefined ? e.location : e.level && [e.level.building === building ? null : e.level.building, e.level.name].filter(Boolean).join(' · ')
+      current = groups.get(level ?? '') ?? { name: level ?? null, rows: [] }
+      groups.set(level ?? '', current)
+    }
+    current.rows.push(e)
+  }
+  const list = [...groups.values()]
+  return [...list.filter((g) => g.name), ...list.filter((g) => !g.name)]
+}
+
+export interface ArticleTotal {
+  key: string
+  name: string
+  quantity: number
+}
+
+/** Quantité totale par article ; un équipement saisi sans article est compté par désignation et modèle. */
+export function equipmentTotals(rows: PortalEquipment[]): ArticleTotal[] {
+  const totals = new Map<string, ArticleTotal>()
+  for (const e of rows) {
+    const name = e.article?.name ?? [e.name, e.model].filter(Boolean).join(' · ')
+    const key = e.article ? `a${e.article.id}` : name.toLowerCase()
+    const total = totals.get(key) ?? { key, name, quantity: 0 }
+    total.quantity += e.quantity
+    totals.set(key, total)
+  }
+  return [...totals.values()]
 }
 
 /** « Le 12/01/2027 » ou « Du 12/01/2027 au 14/01/2027 ». */

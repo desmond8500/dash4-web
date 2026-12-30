@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import Badge from 'primevue/badge'
 import Message from 'primevue/message'
 import ProgressBar from 'primevue/progressbar'
+import SelectButton from 'primevue/selectbutton'
 import Tab from 'primevue/tab'
 import TabList from 'primevue/tablist'
 import TabPanel from 'primevue/tabpanel'
@@ -14,9 +15,9 @@ import type { PortalProject } from '@dash4/shared'
 import ProgressRing from '@/components/ProgressRing.vue'
 import { apiErrorMessage } from '@/utils/errors'
 import { fileSize, formatDate, periodLabel } from '@/utils/projects'
-import { equipmentStatusSeverity } from '@/utils/site'
 import { daysLabel, projectTag } from './portal'
 import { portalApi } from './session'
+import PortalEquipmentTable from './PortalEquipmentTable.vue'
 import PortalFileButton from './PortalFileButton.vue'
 import PortalInvoiceList from './PortalInvoiceList.vue'
 import PortalQuoteList from './PortalQuoteList.vue'
@@ -44,6 +45,13 @@ const tab = computed({
   get: () => tabs.value.find((t) => t.value === route.query.onglet)?.value ?? 'avancement',
   set: (value) => void router.replace({ query: { ...route.query, onglet: value } }),
 })
+
+const VIEWS = [{ value: 'niveaux', label: 'Par niveau' }, { value: 'condensee', label: 'Condensée' }]
+const view = computed({
+  get: () => (route.query.vue === 'condensee' ? 'condensee' : 'niveaux'),
+  set: (value) => void router.replace({ query: { ...route.query, vue: value } }),
+})
+const hasEquipment = computed(() => project.value?.systems.some((s) => s.equipment?.length))
 
 /** Systèmes par bâtiment, dans l'ordre reçu. */
 const buildings = computed(() => {
@@ -92,7 +100,10 @@ watch(() => props.id, async (id) => {
               <p class="muted small">Dates prévues, qui peuvent changer.</p>
             </section>
             <section v-if="buildings.length" class="block">
-              <h2>Systèmes installés</h2>
+              <div class="block-head">
+                <h2>Systèmes installés</h2>
+                <SelectButton v-if="hasEquipment" v-model="view" :options="VIEWS" option-label="label" option-value="value" :allow-empty="false" size="small" aria-label="Affichage des équipements" />
+              </div>
               <div v-for="b in buildings" :key="b.name" class="building">
                 <h3 v-if="b.name">{{ b.name }}</h3>
                 <div v-for="s in b.systems" :key="s.id" class="system">
@@ -100,17 +111,7 @@ watch(() => props.id, async (id) => {
                     <h4>{{ s.name }}</h4>
                     <ProgressBar :value="s.progress" :aria-label="`Avancement : ${s.name}`" />
                   </div>
-                  <table v-if="s.equipment?.length" class="equipment" :aria-label="`Équipements : ${s.name}`">
-                    <thead><tr><th>Équipement</th><th class="wide">Emplacement</th><th class="qty">Quantité</th><th>État</th></tr></thead>
-                    <tbody>
-                      <tr v-for="e in s.equipment" :key="e.id">
-                        <td :class="{ secondary: e.secondary }">{{ e.name }}<div v-if="e.model" class="muted model">{{ e.model }}</div><div v-if="e.location" class="muted model narrow">{{ e.location }}</div></td>
-                        <td class="wide">{{ e.location ?? '—' }}</td>
-                        <td class="qty">{{ e.quantity }}</td>
-                        <td class="state"><Tag :value="e.status.label" :severity="equipmentStatusSeverity(e.status.value)" /></td>
-                      </tr>
-                    </tbody>
-                  </table>
+                  <PortalEquipmentTable v-if="s.equipment?.length" :system="s" :condensed="view === 'condensee'" />
                   <p v-else-if="s.equipment" class="muted small">Aucun équipement saisi pour le moment.</p>
                 </div>
               </div>
@@ -192,6 +193,19 @@ h3 {
   margin-top: 1.75rem;
 }
 
+.block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.block-head h2 {
+  margin: 0;
+}
+
 .building + .building {
   margin-top: 1rem;
 }
@@ -216,78 +230,10 @@ h4 {
   overflow-wrap: anywhere;
 }
 
-.equipment {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9375rem;
-}
-
-.equipment th,
-.equipment td {
-  padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--p-content-border-color);
-  text-align: left;
-  vertical-align: top;
-  overflow-wrap: anywhere;
-}
-
-.equipment th {
-  font-size: 0.8125rem;
-  color: var(--p-text-muted-color);
-  overflow-wrap: normal;
-}
-
-.equipment .qty {
-  width: 6rem;
-  text-align: right;
-}
-
-.equipment .secondary {
-  padding-left: 1.75rem;
-}
-
-.equipment .state {
-  white-space: nowrap;
-  overflow-wrap: normal;
-}
-
-.narrow {
-  display: none;
-}
-
-.model {
-  font-size: 0.8125rem;
-}
-
 @media (max-width: 560px) {
-  .equipment {
-    font-size: 0.875rem;
-  }
-
-  .equipment th,
-  .equipment td {
-    padding: 0.5rem 0.375rem;
-  }
-
-  .equipment .qty {
-    width: auto;
-  }
-
-  .wide {
-    display: none;
-  }
-
-  .narrow {
-    display: block;
-  }
-
   .system-head {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.5rem;
-  }
-
-  .equipment .secondary {
-    padding-left: 1rem;
   }
 }
 

@@ -10,9 +10,10 @@ const invoice = { id: 9, number: 'FAC-2026-0009', title: 'Acompte 40 %', status:
 const project = {
   ...projectRow, address: 'Avenue Pompidou, Dakar', quotes: [quoteRow], invoices: [invoice], interventions: [{ from: '2027-01-12', to: '2027-01-14' }],
   systems: [{ id: 1, name: 'Vidéosurveillance', building: 'Bâtiment A', progress: 70, equipment: [
-    { id: 1, name: 'Enregistreur 16 voies', model: 'DS-7616', location: 'RDC · Local technique', quantity: 1, status: L('commissioned', 'Mis en service'), secondary: false },
-    { id: 2, name: 'Disque 4 To', model: null, location: null, quantity: 2, status: L('installed', 'Posé'), secondary: true },
-    { id: 3, name: 'Caméra dôme 4 MP', model: 'DS-2CD', location: 'R+1', quantity: 12, status: L('planned', 'Prévu'), secondary: false },
+    { id: 1, name: 'Enregistreur 16 voies', model: 'DS-7616', location: 'RDC · Local technique', level: { name: 'RDC', building: 'Bâtiment A' }, room: 'Local technique', article: { id: 1, name: 'Enregistreur 16 voies' }, quantity: 1, status: L('commissioned', 'Mis en service'), secondary: false },
+    { id: 2, name: 'Disque 4 To', model: null, location: null, level: null, room: null, article: null, quantity: 2, status: L('installed', 'Posé'), secondary: true },
+    { id: 3, name: 'Caméra accueil', model: 'DS-2CD', location: 'RDC · Accueil', level: { name: 'RDC', building: 'Bâtiment A' }, room: 'Accueil', article: { id: 2, name: 'Caméra dôme 4 MP' }, quantity: 2, status: L('installed', 'Posé'), secondary: false },
+    { id: 4, name: 'Caméra couloir', model: 'DS-2CD', location: 'R+1', level: { name: 'R+1', building: 'Bâtiment A' }, room: null, article: { id: 2, name: 'Caméra dôme 4 MP' }, quantity: 12, status: L('planned', 'Prévu'), secondary: false },
   ] }, { id: 2, name: "Contrôle d'accès", building: 'Bâtiment A', progress: 20, equipment: [] }],
   reports: [{ id: 3, title: 'Pose des caméras', type: 'Installation', date: '2026-12-18' }], reception_reports: [], documents: [{ id: 5, name: 'Plan RDC.pdf', size: 250_000, date: '2026-12-02' }],
 }
@@ -53,8 +54,14 @@ test("un client se connecte, suit son projet et pose une question ; le jeton de 
   await expect(page.getByRole('heading', { name: 'Siège Plateau' })).toBeVisible()
   await expect(page.getByText('Du 12/01/2027 au 14/01/2027')).toBeVisible()
   const equipment = page.getByRole('table', { name: 'Équipements : Vidéosurveillance' })
-  await expect(equipment.getByRole('row')).toHaveCount(4)
-  await expect(equipment.getByRole('row', { name: /Enregistreur 16 voies/ })).toContainText('RDC · Local technique')
+  await expect(equipment.getByRole('row')).toHaveCount(7) // en-tête, 2 niveaux, 4 équipements
+  await expect(equipment.getByRole('row', { name: /Enregistreur 16 voies/ })).toContainText('Local technique')
+  await page.getByRole('button', { name: 'Condensée' }).click()
+  const totals = page.getByRole('table', { name: 'Totaux par article : Vidéosurveillance' })
+  await expect(totals.getByRole('row', { name: /Caméra dôme 4 MP/ })).toContainText('14')
+  await expect(totals.getByRole('row')).toHaveCount(4)
+  await expect(equipment).toBeHidden()
+  await page.getByRole('button', { name: 'Par niveau' }).click()
   await page.getByRole('tab', { name: /Rapports/ }).click()
   await expect(page.getByText('Pose des caméras')).toBeVisible()
   await expect(equipment).toBeHidden()
