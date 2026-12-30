@@ -316,6 +316,30 @@ button.link:hover {
   border-top: 1px solid var(--p-content-border-color);
   margin: 0.75rem 0;
 }
+.md .md-table {
+  margin: 0 0 0.5rem;
+  overflow-x: auto;
+}
+.md .md-table table {
+  border-collapse: collapse;
+}
+.md .md-table th,
+.md .md-table td {
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--p-content-border-color);
+  text-align: left;
+  vertical-align: top;
+}
+.md .md-table th {
+  background: var(--p-content-hover-background);
+  font-weight: 600;
+}
+.md .md-table .md-center {
+  text-align: center;
+}
+.md .md-table .md-right {
+  text-align: right;
+}
 .md .mention {
   color: var(--p-primary-color);
   font-weight: 600;

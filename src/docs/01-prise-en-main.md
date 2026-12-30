@@ -2,7 +2,7 @@
 
 Dash4 est l'ERP de TYTO Services : clients, projets, devis, factures, stock, chantiers et finances au même endroit. Le front web est réservé aux **gestionnaires** ; les techniciens travaillent sur l'application mobile.
 
-<!-- mots-clés : crédits, flaticon, connexion, login, mot de passe, menu, raccourci, clavier, thème, sombre, clair, téléphone, mobile, smartphone, cartes, serveur injoignable, nouvelle version, recharger, retour, filtres, lien, onglet, saisie perdue, enregistrer -->
+<!-- mots-clés : crédits, flaticon, connexion, login, mot de passe, menu, raccourci, clavier, mise en forme, markdown, tableau, colonne, gras, liste, thème, sombre, clair, téléphone, mobile, smartphone, cartes, serveur injoignable, nouvelle version, recharger, retour, filtres, lien, onglet, saisie perdue, enregistrer -->
 
 ## Se connecter
 
@@ -49,6 +49,15 @@ Si vous fermez une fenêtre (croix ou **Échap**) ou changez de page avec une sa
 
 - **Serveur injoignable** : sans réseau à l'ouverture, Dash4 réessaie tout seul et rouvre la page demandée. Vous restez connecté.
 - **Une nouvelle version de Dash4 est en ligne** : cliquez sur **Recharger** après avoir enregistré votre travail.
+
+## Mettre en forme un texte
+
+Les grandes zones de texte (introductions, notes, rapports, commentaires…) ont une barre d'outils : gras, italique, titre, listes, cases à cocher, citation, lien et **tableau**. **Aperçu** montre le résultat ; **En direct** l'affiche sous la zone pendant la saisie.
+
+- **Tableau** : cliquez sur l'icône, puis choisissez le nombre de colonnes et de lignes dans la grille.
+- Dans un tableau, **Tab** passe à la case suivante (**Maj + Tab** : la précédente) et ajoute une ligne après la dernière case.
+- **Entrée** ajoute une ligne ; sur une dernière ligne vide, elle sort du tableau.
+- Le tableau est mis en forme à l'écran, sur le mobile, dans les PDF et dans les e-mails.
 
 ## Raccourcis clavier
 

@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, reactive, ref } from 'vue'
 import Textarea from 'primevue/textarea'
-import { applyMarkdown, continueList, indentList, type MarkdownAction, type MarkdownEdit } from '@dash4/shared'
+import { applyMarkdown, continueList, enterInTable, indentList, insertTable, moveInTable, type MarkdownAction, type MarkdownEdit } from '@dash4/shared'
 import MarkdownView from '@/components/MarkdownView.vue'
 import { liveMarkdownPreview, setLiveMarkdownPreview } from '@/utils/markdownEditor'
 
 /**
  * Zone de texte avec mise en forme Markdown : barre d'outils (gras, italique, titre, listes, case à cocher,
- * citation, lien), aperçu, et aperçu « en direct » sous la zone (mis en forme pendant la saisie).
+ * citation, lien, tableau), aperçu, et aperçu « en direct » sous la zone (mis en forme pendant la saisie).
  * Comme dans VS Code : Entrée dans une liste reprend la puce (une puce vide arrête la liste),
- * Tab / Maj+Tab décalent les éléments de liste. Les attributs (id, rows, placeholder, fluid…) vont à la zone de texte.
+ * Tab / Maj+Tab décalent les éléments de liste. Dans un tableau : Tab passe à la cellule suivante, Entrée ajoute une ligne.
+ * Les attributs (id, rows, placeholder, fluid…) vont à la zone de texte.
  */
 defineOptions({ inheritAttrs: false })
 const model = defineModel<string | null | undefined>()
@@ -39,6 +40,11 @@ function element(): HTMLTextAreaElement | null {
  * « change » part bien à la sortie du champ) ; à défaut, change directement la valeur.
  */
 async function replace(el: HTMLTextAreaElement | null, before: string, result: MarkdownEdit): Promise<void> {
+  // Seul le curseur bouge (Tab dans un tableau)
+  if (el && before === result.text) {
+    el.setSelectionRange(result.start, result.end)
+    return
+  }
   if (el) {
     let head = 0
     while (head < before.length && head < result.text.length && before[head] === result.text[head]) head++
@@ -66,6 +72,46 @@ async function apply(action: MarkdownAction): Promise<void> {
   await replace(el, text, applyMarkdown(text, el?.selectionStart ?? text.length, el?.selectionEnd ?? text.length, action))
 }
 
+// Tableau : une grille pour choisir sa taille (souris, ou flèches et Entrée)
+const TABLE_COLUMNS = 6
+const TABLE_ROWS = 6
+const tableOpen = ref(false)
+const tableSize = reactive({ columns: 3, rows: 2 })
+const sizeLabel = (columns: number, rows: number) => `${columns} colonne${columns > 1 ? 's' : ''} × ${rows} ligne${rows > 1 ? 's' : ''}`
+
+function focusSize(): void {
+  void nextTick(() => root.value?.querySelector<HTMLElement>('.md-grid [tabindex="0"]')?.focus())
+}
+
+function toggleTable(e: MouseEvent): void {
+  tableOpen.value = !tableOpen.value
+  Object.assign(tableSize, { columns: 3, rows: 2 })
+  // Ouvert au clavier : la grille prend le curseur
+  if (tableOpen.value && e.detail === 0) focusSize()
+}
+
+function onGridKeydown(e: KeyboardEvent): void {
+  const [dc, dr] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key] ?? [0, 0]
+  if (e.key === 'Escape') {
+    // Ferme la grille, pas la fenêtre qui contient l'éditeur
+    e.stopPropagation()
+    tableOpen.value = false
+    element()?.focus()
+  } else if (dc || dr) {
+    e.preventDefault()
+    tableSize.columns = Math.min(TABLE_COLUMNS, Math.max(1, tableSize.columns + dc!))
+    tableSize.rows = Math.min(TABLE_ROWS, Math.max(1, tableSize.rows + dr!))
+    focusSize()
+  }
+}
+
+async function addTable(columns: number, rows: number): Promise<void> {
+  tableOpen.value = false
+  const el = element()
+  const text = model.value ?? ''
+  await replace(el, text, insertTable(text, el?.selectionEnd ?? text.length, columns, rows))
+}
+
 function onKeydown(e: KeyboardEvent): void {
   // Touche déjà prise par la page (ex. choix d'une mention @ dans les commentaires)
   if (e.defaultPrevented) return
@@ -75,9 +121,9 @@ function onKeydown(e: KeyboardEvent): void {
   if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) {
     const result =
       e.key === 'Enter' && !e.shiftKey
-        ? continueList(text, el.selectionStart, el.selectionEnd)
+        ? (enterInTable(text, el.selectionStart, el.selectionEnd) ?? continueList(text, el.selectionStart, el.selectionEnd))
         : e.key === 'Tab'
-          ? indentList(text, el.selectionStart, el.selectionEnd, e.shiftKey)
+          ? (moveInTable(text, el.selectionStart, e.shiftKey) ?? indentList(text, el.selectionStart, el.selectionEnd, e.shiftKey))
           : null
     if (result) {
       e.preventDefault()
@@ -102,6 +148,9 @@ function onKeydown(e: KeyboardEvent): void {
           <i v-if="t.icon" :class="t.icon" aria-hidden="true" />
           <span v-else :class="{ b: t.action === 'bold', i: t.action === 'italic' }">{{ t.text }}</span>
         </button>
+        <button type="button" class="md-tool" :class="{ active: tableOpen }" title="Tableau" aria-label="Tableau" :aria-expanded="tableOpen" @mousedown.prevent @click="toggleTable">
+          <i class="pi pi-table" aria-hidden="true" />
+        </button>
       </template>
       <span class="md-spacer" />
       <button
@@ -116,9 +165,24 @@ function onKeydown(e: KeyboardEvent): void {
       >
         <i class="pi pi-eye" aria-hidden="true" /> En direct
       </button>
-      <button type="button" class="md-tool md-preview-toggle" :aria-pressed="preview" @click="preview = !preview">
+      <button type="button" class="md-tool md-preview-toggle" :aria-pressed="preview" @click="((preview = !preview), (tableOpen = false))">
         {{ preview ? 'Modifier' : 'Aperçu' }}
       </button>
+    </div>
+    <div v-if="tableOpen && !props.disabled" class="md-grid" role="group" aria-label="Taille du tableau" @mousedown.prevent @keydown="onGridKeydown">
+      <div v-for="r in TABLE_ROWS" :key="r" class="md-grid-row">
+        <button
+          v-for="c in TABLE_COLUMNS"
+          :key="c"
+          type="button"
+          :class="{ on: c <= tableSize.columns && r <= tableSize.rows }"
+          :tabindex="c === tableSize.columns && r === tableSize.rows ? 0 : -1"
+          :aria-label="sizeLabel(c, r)"
+          @mouseenter="Object.assign(tableSize, { columns: c, rows: r })"
+          @click="addTable(c, r)"
+        />
+      </div>
+      <span class="muted">{{ sizeLabel(tableSize.columns, tableSize.rows) }}</span>
     </div>
     <div v-if="preview" class="md-preview">
       <MarkdownView v-if="!empty" :text="model" />
@@ -147,6 +211,7 @@ function onKeydown(e: KeyboardEvent): void {
 .md-toolbar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.125rem;
   padding: 0.125rem 0;
 }
@@ -163,6 +228,35 @@ function onKeydown(e: KeyboardEvent): void {
 .md-tool:hover {
   background: var(--p-content-hover-background);
   color: var(--p-text-color);
+}
+.md-tool.active {
+  color: var(--p-primary-color);
+}
+.md-grid {
+  align-self: flex-start;
+  margin-bottom: 0.375rem;
+  padding: 0.5rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 6px;
+  background: var(--p-content-background);
+  font-size: 0.8rem;
+}
+.md-grid-row {
+  display: flex;
+}
+.md-grid-row button {
+  width: 1.75rem;
+  height: 1.5rem;
+  margin: 1px;
+  padding: 0;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 3px;
+  background: none;
+  cursor: pointer;
+}
+.md-grid-row button.on {
+  border-color: var(--p-primary-color);
+  background: color-mix(in srgb, var(--p-primary-color) 25%, transparent);
 }
 .md-tool .b {
   font-weight: 700;
