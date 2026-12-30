@@ -46,9 +46,9 @@ const tab = computed({
   set: (value) => void router.replace({ query: { ...route.query, onglet: value } }),
 })
 
-const VIEWS = [{ value: 'niveaux', label: 'Par niveau' }, { value: 'condensee', label: 'Condensée' }]
+const VIEWS = [{ value: 'condensee', label: 'Condensée' }, { value: 'niveaux', label: 'Par niveau' }]
 const view = computed({
-  get: () => (route.query.vue === 'condensee' ? 'condensee' : 'niveaux'),
+  get: () => (route.query.vue === 'niveaux' ? 'niveaux' : 'condensee'),
   set: (value) => void router.replace({ query: { ...route.query, vue: value } }),
 })
 const hasEquipment = computed(() => project.value?.systems.some((s) => s.equipment?.length))

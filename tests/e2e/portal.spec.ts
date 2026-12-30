@@ -54,14 +54,13 @@ test("un client se connecte, suit son projet et pose une question ; le jeton de 
   await expect(page.getByRole('heading', { name: 'Siège Plateau' })).toBeVisible()
   await expect(page.getByText('Du 12/01/2027 au 14/01/2027')).toBeVisible()
   const equipment = page.getByRole('table', { name: 'Équipements : Vidéosurveillance' })
-  await expect(equipment.getByRole('row')).toHaveCount(7) // en-tête, 2 niveaux, 4 équipements
-  await expect(equipment.getByRole('row', { name: /Enregistreur 16 voies/ })).toContainText('Local technique')
-  await page.getByRole('button', { name: 'Condensée' }).click()
   const totals = page.getByRole('table', { name: 'Totaux par article : Vidéosurveillance' })
   await expect(totals.getByRole('row', { name: /Caméra dôme 4 MP/ })).toContainText('14')
   await expect(totals.getByRole('row')).toHaveCount(4)
   await expect(equipment).toBeHidden()
   await page.getByRole('button', { name: 'Par niveau' }).click()
+  await expect(equipment.getByRole('row')).toHaveCount(7) // en-tête, 2 niveaux, 4 équipements
+  await expect(equipment.getByRole('row', { name: /Enregistreur 16 voies/ })).toContainText('Local technique')
   await page.getByRole('tab', { name: /Rapports/ }).click()
   await expect(page.getByText('Pose des caméras')).toBeVisible()
   await expect(equipment).toBeHidden()
