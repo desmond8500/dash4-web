@@ -6,6 +6,8 @@ test("un tableau s'insère dans une zone de texte et se remplit au clavier", asy
   await page.goto('/clients')
   await page.getByRole('button', { name: 'Nouveau client' }).click()
   const dialog = page.getByRole('dialog')
+  // La fenêtre place le curseur sur le nom à la fin de son ouverture
+  await expect(dialog.locator('#client-name')).toBeFocused()
   const editor = dialog.locator('.md-editor').first()
   await editor.getByRole('button', { name: 'Tableau' }).click()
   await editor.getByRole('button', { name: '2 colonnes × 1 ligne', exact: true }).click()
@@ -30,6 +32,8 @@ test('la grille du tableau se choisit au clavier', async ({ page }) => {
   await page.goto('/clients')
   await page.getByRole('button', { name: 'Nouveau client' }).click()
   const dialog = page.getByRole('dialog')
+  // La fenêtre place le curseur sur le nom à la fin de son ouverture
+  await expect(dialog.locator('#client-name')).toBeFocused()
   const editor = dialog.locator('.md-editor').first()
   const button = editor.getByRole('button', { name: 'Tableau' })
   await button.focus()
