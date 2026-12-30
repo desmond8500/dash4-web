@@ -97,6 +97,13 @@ function pay(): void {
   }, 'Règlement non enregistré')
 }
 
+const deductDeposits = () => run(async () => {
+  const s = statement.value
+  if (!s) return
+  set(await api.invoiceStatements.deductDeposits(s.id))
+  toast.add({ severity: 'success', summary: 'Acomptes déduits des factures', life: 4000 })
+}, 'Acomptes non déduits')
+
 const openPdf = (details: boolean) => run(async () => {
   const s = statement.value
   if (s) openFile(await api.invoiceStatements.pdf(s.id, details), pdfName(s.issued_at, `Relevé ${s.number}`, [s.client?.name]))
@@ -168,13 +175,23 @@ function remove(): void {
               <template #body="{ data }"><Tag :value="data.status.label" :severity="invoiceStatusSeverity(data.status.value)" /></template>
             </Column>
             <Column header="Total" style="width: 9rem" class="num"><template #body="{ data }">{{ money(data.total) }}</template></Column>
+            <Column v-if="statement.deposits_amount" header="Acompte déduit" style="width: 9rem" class="num">
+              <template #body="{ data }">{{ data.deposits_amount ? `− ${money(data.deposits_amount)}` : '—' }}</template>
+            </Column>
             <Column header="Reste à payer" style="width: 9rem" class="num">
               <template #body="{ data }">{{ data.status.value === 'cancelled' ? '—' : money(data.remaining_amount) }}</template>
             </Column>
           </DataTable>
+          <Message v-if="statement.deductible_deposits" severity="warn" :closable="false" class="deposits">
+            <div class="deposits-row">
+              <span>Acomptes déjà payés sur les devis, pas encore déduits : <strong>{{ money(statement.deductible_deposits) }}</strong></span>
+              <Button v-if="statement.can.update" label="Déduire des factures" size="small" :disabled="busy" @click="deductDeposits" />
+            </div>
+          </Message>
           <p class="totals">
             Total {{ money(statement.total) }}<template v-if="statement.credited_amount"> · avoirs {{ money(statement.credited_amount) }}</template>
-            · réglé {{ money(statement.paid_amount) }} · <strong>reste à payer {{ money(statement.remaining_amount) }}</strong>
+            <template v-if="statement.deposits_amount"> · acomptes déduits {{ money(statement.deposits_amount) }}</template>
+            · réglé {{ money(statement.paid_amount - (statement.deposits_amount ?? 0)) }} · <strong>reste à payer {{ money(statement.remaining_amount) }}</strong>
           </p>
         </template>
       </Card>
@@ -217,6 +234,17 @@ function remove(): void {
 </template>
 
 <style scoped>
+.deposits {
+  margin-top: 1rem;
+}
+
+.deposits-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
 .title-field {
   max-width: 32rem;
   margin-bottom: 1rem;

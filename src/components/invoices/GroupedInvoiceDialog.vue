@@ -31,6 +31,7 @@ const saving = ref(false)
 const error = ref<string | null>(null)
 const shown = computed(() => groupCandidates(quotes.value, [], search.value))
 const problem = computed(() => (selected.value.length > 1 ? groupedInvoiceError(selected.value) : null))
+const deposits = computed(() => selected.value.reduce((sum, q) => sum + (q.deposits_paid ?? 0), 0))
 const money = (v: number) => formatMoney(v, props.currency)
 
 watch(visible, (open) => {
@@ -121,6 +122,7 @@ async function save(): Promise<void> {
             <template #body="{ data }">
               {{ money(data.remaining_to_invoice) }}
               <div v-if="data.invoiced_net > 0" class="muted small">sur {{ money(data.net_amount) }}</div>
+              <div v-if="data.deposits_paid" class="muted small">acompte payé {{ money(data.deposits_paid) }}</div>
             </template>
           </Column>
         </DataTable>
@@ -128,6 +130,7 @@ async function save(): Promise<void> {
       <Message v-if="problem" class="form-field--full" severity="warn" :closable="false">{{ problem }}</Message>
       <p v-if="selected.length" class="form-field--full small">
         {{ selected.length }} devis · <strong>{{ money(remainingTotal(selected)) }}</strong> hors taxes. La facture est créée en brouillon.
+        <template v-if="deposits"><br>Acomptes déjà payés : <strong>{{ money(deposits) }}</strong>, déduits du reste à payer à l'émission.</template>
       </p>
     </form>
     <template #footer>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import InputText from 'primevue/inputtext'
+import Checkbox from 'primevue/checkbox'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
 import DataTable from 'primevue/datatable'
@@ -24,6 +25,7 @@ const invoices = ref<Invoice[]>([])
 const more = ref(false)
 const selected = ref<Invoice[]>([])
 const title = ref('')
+const deductDeposits = ref(true)
 const loading = ref(false)
 const saving = ref(false)
 const error = ref<string | null>(null)
@@ -34,6 +36,7 @@ watch(visible, (open) => {
   if (!open) return
   client.value = props.client ?? null
   title.value = 'Relevé de factures'
+  deductDeposits.value = true
   void load()
 })
 watch(clientId, () => {
@@ -70,6 +73,7 @@ async function save(): Promise<void> {
     const statement = await api.invoiceStatements.create({
       invoice_ids: selected.value.map((i) => i.id),
       title: title.value.trim() || null,
+      deduct_deposits: deductDeposits.value,
       client_uuid: crypto.randomUUID(),
     })
     visible.value = false
@@ -120,6 +124,10 @@ async function save(): Promise<void> {
         </DataTable>
         <small v-if="more" class="muted">Seules les 100 factures les plus récentes sont affichées.</small>
       </div>
+      <div v-if="clientId" class="form-field--full check">
+        <Checkbox v-model="deductDeposits" input-id="st-deposits" binary />
+        <label for="st-deposits">Déduire les acomptes déjà payés sur les devis de ces factures</label>
+      </div>
       <p v-if="selected.length" class="form-field--full small">
         {{ selected.length }} facture{{ selected.length > 1 ? 's' : '' }} · <strong>{{ money(remaining) }}</strong> à payer
       </p>
@@ -132,6 +140,12 @@ async function save(): Promise<void> {
 </template>
 
 <style scoped>
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .small {
   margin: 0;
   font-size: 0.85rem;

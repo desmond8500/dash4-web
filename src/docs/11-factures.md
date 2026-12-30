@@ -17,6 +17,15 @@ Filtres : **Brouillons**, **À encaisser**, **En retard**. Le total **Encaissé 
 
 Une facture reste en **brouillon** (modifiable) tant qu'elle n'est pas **émise**. **Émettre la facture** lui donne son numéro définitif.
 
+## Acomptes déjà payés
+
+Un acompte coché **payé** sur un devis est déduit de la facture de ce devis **à l'émission**, y compris d'une **facture groupée** (chaque devis avec ses acomptes). Il apparaît dans les paiements de la facture (mode *Acompte*, à la date où il a été payé) et sur le PDF ; le reste à payer en tient compte.
+
+- Facture déjà émise, ou acompte payé après l'émission : bouton **Déduire de la facture** dans l'onglet **Paiements**.
+- Un acompte n'est jamais déduit deux fois : celui qui a sa propre facture d'acompte, ou déjà saisi comme paiement du même montant, n'est pas repris.
+- Devis facturé seulement en partie : l'acompte est déduit quand le reste du devis est facturé, pas avant.
+- Pour annuler, retirez le paiement de la facture. Un acompte déduit ne peut être ni supprimé ni modifié (montant, payé) avant cela.
+
 ## Paiements, relances, avoirs
 
 - **Enregistrer le paiement** : montant, date, mode. La facture passe à *Réglée* quand tout est payé.
@@ -28,7 +37,7 @@ Une facture reste en **brouillon** (modifiable) tant qu'elle n'est pas **émise*
 
 ## Grouper des factures déjà émises (relevé)
 
-**Grouper des factures** (liste des factures, ou onglet **Factures** d'un client) réunit dans un **relevé** des factures émises et non soldées du même client. Chaque facture garde son numéro ; le relevé a le sien (REL-AAAA-NNNN) et ne compte pas en comptabilité.
+**Grouper des factures** (liste des factures, ou onglet **Factures** d'un client) réunit dans un **relevé** des factures émises et non soldées du même client. Chaque facture garde son numéro ; le relevé a le sien (REL-AAAA-NNNN) et ne compte pas en comptabilité. Les **acomptes déjà payés** sur les devis sont déduits des factures à la création du relevé (case à décocher au besoin) ; sur un relevé existant, bouton **Déduire des factures**.
 
 - **PDF** : la liste des factures avec le reste à payer, puis chaque facture en détail (option : la liste seule).
 - **Envoyer** : par e-mail au client, avec d'autres pièces jointes au choix.

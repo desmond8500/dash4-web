@@ -302,6 +302,12 @@ function addPayment(): void {
     }
   })
 }
+function deductDeposits(): void {
+  void run(() => api.invoices.deductDeposits(id()), 'Acomptes non déduits').then((ok) => {
+    if (ok) toast.add({ severity: 'success', summary: 'Acomptes déduits', life: 3000 })
+  })
+}
+
 function removePayment(paymentId: number): void {
   confirm.require({
     header: 'Retirer le paiement',
@@ -459,6 +465,11 @@ function removePayment(paymentId: number): void {
                   <p v-else-if="invoice.status.value === 'draft'" class="muted">Les paiements s'enregistrent une fois la facture émise.</p>
                   <p v-else class="muted">Aucun paiement reçu.</p>
 
+                  <Message v-if="invoice.deductible_deposits" severity="warn" :closable="false">
+                    Acompte déjà payé sur le devis : <strong>{{ money(invoice.deductible_deposits) }}</strong>.
+                    <template v-if="invoice.status.value === 'draft'">Il sera déduit du reste à payer à l'émission.</template>
+                    <Button v-else-if="invoice.can.update" label="Déduire de la facture" size="small" class="deduct" :disabled="busy" @click="deductDeposits" />
+                  </Message>
                   <form v-if="payable" class="add" @submit.prevent="addPayment">
                     <InputNumber v-model="payment.amount" :min="1" :max="invoice.remaining_amount" :suffix="currency === 'XOF' ? ' F CFA' : ` ${currency}`" />
                     <DatePicker v-model="payment.date" date-format="dd/mm/yy" />
@@ -533,10 +544,12 @@ function removePayment(paymentId: number): void {
                   <td>{{ money(invoice.total) }}</td>
                 </tr>
                 <template v-if="invoice.status.value !== 'draft' && invoice.status.value !== 'cancelled'">
-                  <tr><td>Déjà réglé</td><td>{{ money(invoice.paid_amount) }}</td></tr>
+                  <tr v-if="invoice.deposits_amount"><td>Acomptes déjà payés</td><td>− {{ money(invoice.deposits_amount) }}</td></tr>
+                  <tr><td>Déjà réglé</td><td>{{ money(invoice.paid_amount - (invoice.deposits_amount ?? 0)) }}</td></tr>
                   <tr v-if="invoice.credited_amount"><td>Avoirs</td><td>− {{ money(invoice.credited_amount) }}</td></tr>
                   <tr class="remaining"><td>Reste à payer</td><td>{{ money(invoice.remaining_amount) }}</td></tr>
                 </template>
+                <tr v-else-if="invoice.deductible_deposits"><td>Acomptes à déduire</td><td>− {{ money(invoice.deductible_deposits) }}</td></tr>
               </table>
               <p v-if="invoice.issued_at" class="muted small dates">
                 Émise le {{ formatDate(invoice.issued_at) }}<template v-if="invoice.issuer"> par {{ invoice.issuer.full_name }}</template>
@@ -630,6 +643,10 @@ function removePayment(paymentId: number): void {
 </template>
 
 <style scoped>
+.deduct {
+  margin-left: 0.5rem;
+}
+
 .credit-form {
   display: flex;
   flex-direction: column;

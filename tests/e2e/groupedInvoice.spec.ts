@@ -6,7 +6,7 @@ test('une facture groupée se crée depuis plusieurs devis acceptés', async ({ 
   const state = await mockApi(page)
   const quote = (id: number, tax: string, remaining: number) => ({
     id, number: `DEV-2026-000${id}`, title: `Lot ${id}`, issued_at: '2026-12-10', project: null, tax_mode: { value: tax, label: tax === 'vat' ? 'TVA' : 'Sans taxe' },
-    vat_rate: 18, brs_rate: 5, net_amount: 40_000, invoiced_net: 40_000 - remaining, remaining_to_invoice: remaining,
+    vat_rate: 18, brs_rate: 5, net_amount: 40_000, invoiced_net: 40_000 - remaining, remaining_to_invoice: remaining, deposits_paid: id === 1 ? 10_000 : 0,
   })
   await page.route(/invoices\/groupable-quotes/, (r) =>
     r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ data: [quote(1, 'vat', 40_000), quote(2, 'vat', 25_000), quote(3, 'none', 40_000)] }) }))
@@ -25,6 +25,7 @@ test('une facture groupée se crée depuis plusieurs devis acceptés', async ({ 
   await check(3)
   await check(1)
   await expect(dialog.getByText('2 devis ·')).toBeVisible()
+  await expect(dialog.getByText('Acomptes déjà payés : 10 000 F CFA')).toBeVisible()
   await create.click()
   await expect(dialog).toHaveCount(0)
   expect(state.writes.find((w) => w.call === 'POST invoices')?.body).toMatchObject({ quote_ids: [1, 2], title: 'Facture groupée' })
