@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ClientVisibilityButton from '@/components/portal/ClientVisibilityButton.vue'
 import ProgressRing from '@/components/ProgressRing.vue'
 import ProjectOverview from '@/components/projects/ProjectOverview.vue'
 import siteIllustration from '@/assets/illustrations/site.webp'
@@ -364,6 +365,7 @@ const shownJournals = computed(() => searchOnly(journals.value, search.journals,
                 class="fav"
                 @click="toggleFavorite"
               />
+              <ClientVisibilityButton v-if="canUpdate && project.client_id" type="projects" :id="project.id" :visible="project.client_visible" @changed="project.client_visible = $event" />
             </div>
             <h1>{{ project.name }}</h1>
             <div class="facts">

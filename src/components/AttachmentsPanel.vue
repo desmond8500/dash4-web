@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ClientVisibilityButton from '@/components/portal/ClientVisibilityButton.vue'
 import { searchOnly } from '@/utils/listSearch'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
@@ -319,6 +320,7 @@ const removeDocument = (doc: Document) =>
           :file-name="doc.name"
           :document-id="doc.id"
         />
+        <ClientVisibilityButton v-if="props.type === 'projects' && props.canAdd" icon-only type="documents" :id="doc.id" :visible="doc.client_visible" @changed="doc.client_visible = $event" />
         <Button v-if="canChange(doc)" icon="pi pi-trash" text rounded size="small" severity="danger" aria-label="Supprimer" @click="removeDocument(doc)" />
       </div>
     </template>

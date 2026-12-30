@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ClientPortalPanel from '@/components/portal/ClientPortalPanel.vue'
 import MarkdownView from '@/components/MarkdownView.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -551,6 +552,7 @@ const moreItems = computed<MenuItem[]>(() =>
           <Tab value="documents">Documents <Badge v-if="attachmentCounts.documents" :value="attachmentCounts.documents" severity="secondary" /></Tab>
           <Tab value="links">Liens <Badge v-if="attachmentCounts.links" :value="attachmentCounts.links" severity="secondary" /></Tab>
           <Tab value="comments">Commentaires <Badge v-if="commentsCount" :value="commentsCount" severity="secondary" /></Tab>
+          <Tab v-if="auth.can('users.manage')" value="portal">Espace client</Tab>
         </TabList>
         <TabPanels>
           <TabPanel v-if="canSeeProjects" value="projects">
@@ -757,6 +759,7 @@ const moreItems = computed<MenuItem[]>(() =>
             />
           </TabPanel>
           <TabPanel value="comments"><CommentsPanel type="clients" :id="client.id" @changed="commentsCount = $event" /></TabPanel>
+          <TabPanel v-if="auth.can('users.manage')" value="portal"><ClientPortalPanel v-if="tab === 'portal'" :client-id="client.id" :contacts="contacts.map((c) => ({ name: c.full_name, email: c.email }))" /></TabPanel>
         </TabPanels>
       </Tabs>
 

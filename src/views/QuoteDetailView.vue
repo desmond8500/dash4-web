@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import QuoteClientMessages from '@/components/portal/QuoteClientMessages.vue'
 import RowLink from '@/components/RowLink.vue'
 import FormDialog from '@/components/FormDialog.vue'
 import { openFile, saveFile } from '@/utils/files'
@@ -67,7 +68,7 @@ const commentsCount = ref(0)
 const loading = ref(true)
 const notFound = ref(false)
 const busy = ref(false)
-const tab = ref(({ commentaires: 'comments', contacts: 'contacts' } as Record<string, string>)[String(useRoute().query.onglet ?? '')] ?? 'notes')
+const tab = ref(({ commentaires: 'comments', contacts: 'contacts', client: 'client' } as Record<string, string>)[String(useRoute().query.onglet ?? '')] ?? 'notes')
 const contactsCount = ref(0)
 const signedInput = ref<HTMLInputElement | null>(null)
 const banks = ref<BankAccount[]>([])
@@ -657,6 +658,7 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
             <TabList>
               <Tab value="comments">Commentaires <span v-if="commentsCount" class="count">{{ commentsCount }}</span></Tab>
               <Tab value="contacts">Contacts <span v-if="contactsCount" class="count">{{ contactsCount }}</span></Tab>
+              <Tab value="client">Questions du client</Tab>
               <Tab value="notes">Notes</Tab>
               <Tab value="documents">Documents</Tab>
               <Tab value="links">Liens</Tab>
@@ -722,6 +724,7 @@ const updateSection = (sectionId: number, payload: { title?: string; is_visible?
               <TabPanel value="contacts">
                 <RecordContactsPanel type="quotes" :id="quote.id" :client-id="quote.client_id" :can-edit="quote.can.update" @changed="contactsCount = $event" />
               </TabPanel>
+              <TabPanel value="client"><QuoteClientMessages v-if="tab === 'client'" :quote-id="quote.id" :can-reply="quote.can.update" /></TabPanel>
               <TabPanel value="comments"><CommentsPanel type="quotes" :id="quote.id" @changed="commentsCount = $event" /></TabPanel>
               <TabPanel v-for="kind in (['notes', 'documents', 'links'] as const)" :key="kind" :value="kind">
                 <AttachmentsPanel :key="kind === 'documents' ? documentsKey : 0" :kind="kind" type="quotes" :id="quote.id" :can-add="quote.can.update" :can-manage="quote.can.delete" />

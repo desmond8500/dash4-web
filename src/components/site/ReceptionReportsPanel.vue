@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ClientVisibilityButton from '@/components/portal/ClientVisibilityButton.vue'
 import FormDialog from '@/components/FormDialog.vue'
 import { openFile } from '@/utils/files'
 import { computed, ref, watch } from 'vue'
@@ -163,6 +164,7 @@ const parties: Array<{ key: ReceptionParty; label: string }> = [
           <td><Tag :value="r.status.label" :severity="statusSeverity(r.status.value)" /></td>
           <td class="small">{{ reservesSummary(r.reserves) }}</td>
           <td class="actions">
+            <ClientVisibilityButton v-if="r.can.update && r.status.value !== 'draft'" icon-only type="reception-reports" :id="r.id" :visible="r.client_visible" @changed="r.client_visible = $event" />
             <Button icon="pi pi-file-pdf" text rounded size="small" aria-label="PDF" @click="openPdf(r)" />
             <Button v-if="r.can.delete" icon="pi pi-trash" text rounded size="small" severity="danger" aria-label="Supprimer" @click="remove(r)" />
           </td>

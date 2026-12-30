@@ -8,6 +8,8 @@ declare module 'vue-router' {
     permissions?: string[]
     /** Titre de l'onglet du navigateur. */
     title?: string
+    /** Espace client : session à part (src/portal/session.ts), jamais celle de l'ERP. */
+    portal?: boolean
     /** Réservée aux administrateurs. */
     adminOnly?: boolean
   }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ClientVisibilityButton from '@/components/portal/ClientVisibilityButton.vue'
 import FormDialog from '@/components/FormDialog.vue'
 import ProgressRing from '@/components/ProgressRing.vue'
 import { openFile } from '@/utils/files'
@@ -353,6 +354,7 @@ function removePayment(paymentId: number): void {
           />
           <Button v-if="editable && invoice.can.issue" label="Émettre" icon="pi pi-check-circle" :disabled="busy || !invoice.lines?.length" @click="openIssue" />
           <Button v-if="invoice.number && invoice.can.update && invoice.status.value !== 'cancelled'" label="Envoyer" icon="pi pi-send" @click="emailOpen = true" />
+          <ClientVisibilityButton v-if="invoice.number && invoice.can.update && invoice.status.value !== 'cancelled'" type="invoices" :id="invoice.id" :visible="invoice.client_visible" @changed="invoice.client_visible = $event" />
           <Button v-if="remindable" label="Relancer" icon="pi pi-bell" severity="warn" outlined @click="reminderOpen = true" />
           <SplitButton label="PDF" icon="pi pi-file-pdf" severity="secondary" :model="pdfItems" :disabled="busy" @click="openPdf(false)" />
           <PrintButton :load="() => api.invoices.pdf(invoice!.id)" :file-name="invoicePdfName(invoice)" />

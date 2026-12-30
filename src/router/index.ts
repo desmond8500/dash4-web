@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, type RouteLocationNormalized } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { onUnauthorized } from '@/services/api'
 import { resolveNavigation } from './guard'
@@ -25,6 +25,29 @@ export const router = createRouter({
       name: 'password-reset',
       component: () => import('@/views/PasswordResetView.vue'),
       meta: { public: true, title: 'Nouveau mot de passe' },
+    },
+    // Espace client : connexion, jeton et pages à part de l'ERP
+    {
+      path: '/client/connexion',
+      name: 'portal-login',
+      component: () => import('@/portal/PortalLoginView.vue'),
+      meta: { portal: true, public: true, title: 'Espace client' },
+    },
+    {
+      path: '/client/mot-de-passe',
+      name: 'portal-password',
+      component: () => import('@/portal/PortalPasswordView.vue'),
+      meta: { portal: true, public: true, title: 'Mot de passe' },
+    },
+    {
+      path: '/client',
+      component: () => import('@/portal/PortalLayout.vue'),
+      meta: { portal: true },
+      children: [
+        { path: '', name: 'portal-home', component: () => import('@/portal/PortalHomeView.vue'), meta: { title: 'Mon espace' } },
+        { path: 'projets/:id(\\d+)', name: 'portal-project', component: () => import('@/portal/PortalProjectView.vue'), props: true, meta: { title: 'Mon projet' } },
+        { path: 'devis/:id(\\d+)', name: 'portal-quote', component: () => import('@/portal/PortalQuoteView.vue'), props: true, meta: { title: 'Mon devis' } },
+      ],
     },
     {
       path: '/technicien',
@@ -449,7 +472,24 @@ export const router = createRouter({
   ],
 })
 
+async function resolvePortal(to: RouteLocationNormalized) {
+  const session = await import('@/portal/session')
+  session.onPortalExpired(() => {
+    const current = router.currentRoute.value
+    if (current.meta.portal && !current.meta.public) void router.push({ name: 'portal-login', query: { redirect: current.fullPath } })
+  })
+  if (to.meta.public) return true
+  try {
+    return (await session.ensurePortalSession()) || { name: 'portal-login', query: to.path === '/client' ? {} : { redirect: to.fullPath } }
+  } catch {
+    // Serveur injoignable : la page s'ouvre et affiche l'erreur
+    return true
+  }
+}
+
 router.beforeEach(async (to, from) => {
+  // Espace client : sa propre session ; celle de l'ERP n'est ni lue ni demandée
+  if (to.meta.portal) return resolvePortal(to)
   const auth = useAuthStore()
   await auth.init()
   // Serveur injoignable au démarrage : l'adresse reste, App.vue affiche « Réessayer »
@@ -468,6 +508,10 @@ router.beforeEach(async (to, from) => {
 })
 
 router.afterEach((to) => {
+  if (to.meta.portal) {
+    document.title = `${to.meta.title ?? 'Espace client'} · TYTO Services`
+    return
+  }
   document.title = to.meta.title ? `${to.meta.title} · Dash4` : 'Dash4'
 })
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ClientVisibilityButton from '@/components/portal/ClientVisibilityButton.vue'
 import { openFile } from '@/utils/files'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -185,6 +186,7 @@ function remove(): void {
         <div class="actions">
           <Button label="Rapport PDF" icon="pi pi-file-pdf" severity="secondary" :loading="busy" @click="openPdf" />
           <PrintButton :load="() => api.journals.pdf(journal!.id)" :file-name="`${journal.title}.pdf`" />
+          <ClientVisibilityButton v-if="journal.can.update && journal.project_id" type="journals" :id="journal.id" :visible="journal.client_visible" @changed="journal.client_visible = $event" />
           <Button v-if="journal.can.update" label="Envoyer par e-mail" icon="pi pi-envelope" @click="emailOpen = true" />
           <Button v-if="journal.can.delete" icon="pi pi-trash" severity="danger" outlined aria-label="Supprimer" @click="remove" />
         </div>

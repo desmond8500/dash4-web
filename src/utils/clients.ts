@@ -125,6 +125,7 @@ export const CLIENT_TAB_SLUGS = {
   documents: 'documents',
   links: 'liens',
   comments: 'commentaires',
+  portal: 'espace-client',
 } as const
 
 export type ClientTab = keyof typeof CLIENT_TAB_SLUGS
