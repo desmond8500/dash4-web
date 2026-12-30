@@ -20,7 +20,7 @@ Une facture reste en **brouillon** (modifiable) tant qu'elle n'est pas **émise*
 ## Paiements, relances, avoirs
 
 - **Enregistrer le paiement** : montant, date, mode. La facture passe à *Réglée* quand tout est payé.
-- **Relancer** : e-mail de relance au client.
+- **Relancer** : e-mail de relance au client. Comme pour l'envoi, l'objet et le texte citent le projet de la facture.
 - **Pièces jointes** : dans la fenêtre d'envoi ou de relance, cochez les documents de la facture à joindre, ou **Joindre un fichier** depuis l'ordinateur ; **Garder aussi ces fichiers** les range dans l'onglet **Documents**. 18 Mo au total, PDF compris.
 - **Envoyer** : envoi de la facture par e-mail ; **PDF** pour la télécharger.
 - Nom du fichier PDF : date, « Facture » et sa référence, puis le projet (à défaut, le client), par exemple `2026-12-04 - Facture FAC-2026-0001 - Hôtel Teranga.pdf`.

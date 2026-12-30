@@ -23,7 +23,7 @@ L'onglet **Demandes de prix** de la liste regroupe celles qui attendent une rép
 
 ## Commander et réceptionner
 
-1. **Commander** : l'achat passe en commandé ; **Bon de commande** génère le PDF, **Envoyer** l'envoie par e-mail au fournisseur.
+1. **Commander** : l'achat passe en commandé ; **Bon de commande** génère le PDF, **Envoyer** l'envoie par e-mail au fournisseur. L'objet et le texte proposés citent le projet de l'achat.
 2. À l'arrivée du matériel : **Réceptionner**, saisir les quantités reçues, **Enregistrer la réception**. Les quantités entrent en stock.
 
 **Pièces jointes** : dans la fenêtre d'envoi (demande de prix ou bon de commande), cochez les documents de l'achat à joindre, ou **Joindre un fichier** depuis l'ordinateur ; **Garder aussi ces fichiers** les range dans l'onglet **Documents**. 18 Mo au total, PDF compris.

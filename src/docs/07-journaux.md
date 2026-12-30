@@ -19,5 +19,5 @@ Types : Intervention, Installation, Maintenance, Dépannage, Visite technique, A
 ## Envoyer
 
 - **Rapport PDF** : génère le rapport mis en page.
-- **Envoyer par e-mail** : choisit les destinataires parmi les contacts du client ; l'envoi est gardé dans l'historique.
+- **Envoyer par e-mail** : choisit les destinataires parmi les contacts du client ; l'objet et le texte proposés citent le projet ; l'envoi est gardé dans l'historique.
 - **Pièces jointes** : dans la fenêtre d'envoi, cochez les documents du rapport à joindre, ou **Joindre un fichier** depuis l'ordinateur ; **Garder aussi ces fichiers** les range dans l'onglet **Documents**. 18 Mo au total, PDF compris.
