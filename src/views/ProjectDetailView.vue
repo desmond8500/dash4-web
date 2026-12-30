@@ -497,7 +497,7 @@ const shownJournals = computed(() => searchOnly(journals.value, search.journals,
               <span class="grow" />
               <Button v-if="auth.can('journals.create')" label="Nouveau journal" icon="pi pi-plus" size="small" @click="journalDialog = true" />
             </div>
-            <JournalTable :journals="shownJournals" hide-project />
+            <JournalTable :journals="shownJournals" hide-project :client-visibility="!!project.client_id" />
           </TabPanel>
         </TabPanels>
       </Tabs>

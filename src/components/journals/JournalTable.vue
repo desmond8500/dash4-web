@@ -4,11 +4,12 @@ import { useRouter } from 'vue-router'
 import DataTable, { type DataTablePageEvent, type DataTableRowClickEvent } from 'primevue/datatable'
 import Column from 'primevue/column'
 import Tag from 'primevue/tag'
+import ClientVisibilityButton from '@/components/portal/ClientVisibilityButton.vue'
 import CardGrid from '@/components/CardGrid.vue'
 import type { Journal } from '@dash4/shared'
 import { formatDate } from '@/utils/projects'
 
-const props = defineProps<{ journals: Journal[]; loading?: boolean; lazy?: boolean; first?: number; total?: number; hideProject?: boolean; cards?: boolean }>()
+const props = defineProps<{ journals: Journal[]; loading?: boolean; lazy?: boolean; first?: number; total?: number; hideProject?: boolean; cards?: boolean; clientVisibility?: boolean }>()
 const emit = defineEmits<{ page: [event: DataTablePageEvent] }>()
 const router = useRouter()
 const openJournal = (j: Journal) => router.push({ name: 'journal', params: { id: j.id } })
@@ -57,6 +58,11 @@ const open = (e: DataTableRowClickEvent) => openJournal(e.data as Journal)
       <template #body="{ data }">{{ (data.participants ?? []).map((p: { name: string }) => p.name).join(', ') }}</template>
     </Column>
     <Column header="Photos" style="width: 5rem"><template #body="{ data }">{{ data.photos_count || '' }}</template></Column>
+    <Column v-if="props.clientVisibility" header="Client" style="width: 5rem">
+      <template #body="{ data }">
+        <span @click.stop><ClientVisibilityButton v-if="data.can.update" icon-only type="journals" :id="data.id" :visible="data.client_visible" @changed="data.client_visible = $event" /></span>
+      </template>
+    </Column>
   </DataTable>
 </template>
 

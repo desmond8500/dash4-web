@@ -18,8 +18,9 @@ Une adresse e-mail n'ouvre l'espace que d'un seul client. **Désactiver** ou sup
 
 - **Devis** : ceux envoyés, acceptés ou refusés, sans action de votre part. Jamais un brouillon ni un devis annulé. Il voit les lignes du PDF, jamais les coûts ni les commentaires. Ils sont rangés par projet ; le nom du projet s'affiche toujours (il est déjà sur le PDF), mais sa page ne s'ouvre que si vous montrez le projet.
 - **Projets** : seulement ceux où vous avez cliqué sur **Montrer au client**. Il voit le statut, les dates, l'avancement par système et les dates des prochaines interventions, sans le titre des tâches ni le nom des techniciens.
-- **Systèmes installés** (page du projet) : un tableau par système, avec l'équipement, son modèle, son emplacement, la quantité et l'état (Prévu, Posé, Mis en service, En panne). Jamais les caractéristiques (adresses IP, identifiants), les numéros de série ni les descriptions ; un équipement déposé n'apparaît pas.
-- **Rapports d'intervention, PV de réception et documents du projet** : chacun se montre avec le même bouton (icône en forme d'œil dans les listes). Le projet doit aussi être visible.
+- **Page d'un projet** : cinq onglets, **Avancement** (prochaines interventions et systèmes installés), **Rapports**, **PV et documents**, **Devis** et **Factures**. Un onglet vide reste affiché avec un court message.
+- **Systèmes installés** (onglet Avancement) : un tableau par système, avec l'équipement, son modèle, son emplacement, la quantité et l'état (Prévu, Posé, Mis en service, En panne). Jamais les caractéristiques (adresses IP, identifiants), les numéros de série ni les descriptions ; un équipement déposé n'apparaît pas.
+- **Rapports d'intervention, PV de réception et documents du projet** : chacun se montre avec le même bouton (icône en forme d'œil dans les listes). Pour les rapports, l'œil est dans l'onglet **Journaux** du projet, colonne **Client**, et sur la fiche du rapport. Le projet doit aussi être visible.
 - **Factures** : seulement celles émises que vous montrez.
 
 Le bouton vert **Visible par le client** permet de cacher de nouveau. Un projet passé à un autre client est caché d'office.
