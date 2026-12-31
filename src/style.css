@@ -35,6 +35,31 @@ html.theme-paper:not(.app-dark) {
   --sidebar-border: rgba(63, 59, 53, 0.12);
 }
 
+/* Thème Tabler : bleu à la place du vert, menu bleu nuit, police Inter. Le bleu 700 (boutons, liens)
+   est un peu plus foncé que le bleu Tabler #066fd1 : blanc sur bouton à 6:1, comme les autres thèmes */
+html.theme-tabler:not(.app-dark) {
+  font-family: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --p-primary-50: #eef6fd;
+  --p-primary-100: #dbebfa;
+  --p-primary-200: #b5d6f5;
+  --p-primary-300: #82b9ec;
+  --p-primary-400: #4299e1;
+  --p-primary-500: #1f82dc;
+  --p-primary-600: #066fd1;
+  --p-primary-700: #0561b7;
+  --p-primary-800: #044f95;
+  --p-primary-900: #043e74;
+  --p-primary-950: #03284b;
+  --sidebar-bg: #182433;
+  --sidebar-bg-end: #182433;
+  --sidebar-text: #e6ebf1;
+  --sidebar-muted: #a5b1c0;
+  --sidebar-hover: rgba(255, 255, 255, 0.06);
+  --sidebar-active-bg: #066fd1;
+  --sidebar-active-text: #ffffff;
+  --sidebar-border: rgba(255, 255, 255, 0.1);
+}
+
 /* Thème sombre */
 html.app-dark {
   --danger-text: #fca5a5;
@@ -1045,4 +1070,58 @@ body.no-scroll {
 /* Au-dessus du nom, sur une carte de projet */
 .card-head .parent-chip {
   margin: 0 0 0.2rem;
+}
+
+
+/* ===== Thème Tabler : formes du kit (coins de 6 et 8 px, ombre très légère, titres moins gras) ===== */
+html.theme-tabler:not(.app-dark) {
+  & :is(h1, h2, h3),
+  & .p-card .p-card-title,
+  & .p-dialog .p-dialog-title {
+    font-weight: 600;
+  }
+
+  & :is(.p-button:not(.p-button-rounded), .p-inputtext, .p-select, .p-multiselect, .p-autocomplete-input-multiple, .p-datepicker-input, .p-inputnumber-input, .p-textarea, .p-password-input) {
+    border-radius: 6px;
+  }
+
+  & .p-button:not(.btn-gold) .p-button-label {
+    font-weight: 500;
+  }
+
+  & :is(.p-card, .entity-card, .record-hero, .page-hero, .hero, .p-dialog, .p-datatable, .p-datatable-table-container) {
+    border-radius: 8px;
+  }
+
+  & :is(.p-card, .entity-card) {
+    box-shadow: 0 1px 2px rgba(24, 36, 51, 0.06);
+  }
+
+  & :is(.record-hero, .page-hero, .hero) {
+    background: var(--p-content-background);
+  }
+
+  & .p-tag {
+    border-radius: 4px;
+    font-weight: 600;
+  }
+
+  & .p-tab {
+    border-radius: 6px 6px 0 0;
+    font-weight: 500;
+  }
+
+  & .p-tab.p-tab-active {
+    font-weight: 600;
+  }
+
+  & .p-tablist-active-bar {
+    height: 2px;
+  }
+
+  & .p-datatable .p-datatable-thead > tr > th {
+    background: var(--p-surface-50);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
 }

@@ -24,6 +24,20 @@ describe('thème', () => {
     expect(themeChoice('system', 'mineral')).toBe('system')
   })
 
+  it('propose Tabler et le garde après un passage en sombre', async () => {
+    const { applyLightStyle, resolveChoice, storedLightStyle, themeChoice, THEME_CHOICES } = await import('../src/utils/theme')
+    expect(THEME_CHOICES.map((c) => c.value)).toContain('tabler')
+    expect(resolveChoice('tabler', 'mineral')).toEqual({ theme: 'light', style: 'tabler' })
+    expect(resolveChoice('dark', 'tabler')).toEqual({ theme: 'dark', style: 'tabler' })
+    expect(themeChoice('light', 'tabler')).toBe('tabler')
+    applyLightStyle('paper')
+    applyLightStyle('tabler')
+    expect(storedLightStyle()).toBe('tabler')
+    expect([...document.documentElement.classList].filter((c) => c.startsWith('theme-'))).toEqual(['theme-tabler'])
+    localStorage.setItem('dash4.lightStyle', 'inconnu')
+    expect(storedLightStyle()).toBe('mineral')
+  })
+
   it('mémorise le style clair, Mineral par défaut', async () => {
     const { applyLightStyle, storedLightStyle } = await import('../src/utils/theme')
     localStorage.removeItem('dash4.lightStyle')

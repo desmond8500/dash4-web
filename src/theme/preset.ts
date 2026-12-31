@@ -5,8 +5,10 @@ import Aura from '@primeuix/themes/aura'
  * Thèmes TYTO (charte TYTO Services : vert pour l'interface, or pour la marque, police Montserrat).
  * - Mineral (clair, par défaut) : cartes blanches sur un fond gris-vert très léger, menu vert foncé.
  * - Paper (clair) : blancs cassés et gris chauds, moins d'éblouissement en pleine lumière.
+ * - Tabler (clair) : couleurs du kit Tabler (bleu, gris bleutés, menu bleu nuit, police Inter).
  * - Sombre : gris verts très foncés.
- * Mineral et Paper ne diffèrent que par leurs gris (`surface`), changés à la volée par `applyLightStyle`.
+ * Les thèmes clairs diffèrent par leurs gris (`surface`), changés à la volée par `applyLightStyle` ;
+ * Tabler change aussi la couleur principale, la police et les arrondis (`html.theme-tabler` dans `style.css`).
  * Texte à 10:1, texte secondaire à 7:1, blanc sur le vert des boutons à plus de 6:1.
  */
 
@@ -72,6 +74,22 @@ export const lightSurface = {
   950: '#121110',
 }
 export const paperSurface = lightSurface
+
+/** Gris bleutés du thème Tabler (0 = cartes et champs, 50 = fond de page). */
+export const tablerSurface = {
+  0: '#ffffff',
+  50: '#f6f8fb',
+  100: '#eef1f5',
+  200: '#dce1e7',
+  300: '#c8d0d9',
+  400: '#929dab',
+  500: '#667382',
+  600: '#435066',
+  700: '#2c3a4d',
+  800: '#182433',
+  900: '#111b27',
+  950: '#0a121b',
+}
 
 /** Gris verts du thème sombre (900 = cartes, 950 = fond de page). */
 export const darkSurface = {

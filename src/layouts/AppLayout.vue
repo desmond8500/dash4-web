@@ -86,7 +86,7 @@ const userMenuItems = computed(() => [
 
 /**
  * Thème choisi : clair / sombre / appareil enregistré dans les préférences du compte,
- * style clair (Mineral ou Paper) gardé sur ce navigateur.
+ * style clair (Mineral, Paper ou Tabler) gardé sur ce navigateur.
  */
 function chooseTheme(choice: ThemeChoice): void {
   const { theme, style } = resolveChoice(choice, lightStyle.value)
@@ -231,7 +231,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
   min-height: 100vh;
 }
 
-/* Menu latéral TYTO : vert foncé (Mineral), beige (Paper) ou presque noir (Sombre) */
+/* Menu latéral TYTO : vert foncé (Mineral), beige (Paper), bleu nuit (Tabler) ou presque noir (Sombre) */
 .sidebar {
   width: 256px;
   flex-shrink: 0;

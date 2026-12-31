@@ -5,6 +5,7 @@ import ToastService from 'primevue/toastservice'
 import ConfirmationService from 'primevue/confirmationservice'
 import 'primeicons/primeicons.css'
 import '@fontsource-variable/montserrat'
+import '@fontsource-variable/inter'
 import './style.css'
 
 import App from './App.vue'
@@ -30,7 +31,7 @@ app.use(PrimeVue, {
   },
   locale: primeVueFr,
 })
-// Style clair (Mineral ou Paper) : après l'installation du thème PrimeVue
+// Style clair (Mineral, Paper ou Tabler) : après l'installation du thème PrimeVue
 applyLightStyle(storedLightStyle(), false)
 app.use(ToastService)
 app.use(ConfirmationService)

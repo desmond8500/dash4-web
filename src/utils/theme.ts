@@ -1,19 +1,24 @@
 import { updateSurfacePalette } from '@primeuix/themes'
 import { isDarkTheme, type Theme } from '@dash4/shared'
-import { darkSurface, mineralSurface, paperSurface } from '@/theme/preset'
+import { darkSurface, mineralSurface, paperSurface, tablerSurface } from '@/theme/preset'
 
 const KEY = 'dash4.theme'
 const STYLE_KEY = 'dash4.lightStyle'
 
-/** Style du thème clair : Mineral (cartes blanches, menu vert foncé) ou Paper (blancs cassés). */
-export type LightStyle = 'mineral' | 'paper'
+/** Style du thème clair : Mineral (cartes blanches, menu vert foncé), Paper (blancs cassés) ou Tabler (bleu, menu bleu nuit). */
+export type LightStyle = 'mineral' | 'paper' | 'tabler'
 
-/** Choix proposé à l'utilisateur : les deux thèmes clairs, le sombre, ou comme l'appareil. */
+const LIGHT_SURFACES: Record<LightStyle, typeof mineralSurface> = { mineral: mineralSurface, paper: paperSurface, tabler: tablerSurface }
+
+const isLightStyle = (value: unknown): value is LightStyle => typeof value === 'string' && Object.hasOwn(LIGHT_SURFACES, value)
+
+/** Choix proposé à l'utilisateur : les thèmes clairs, le sombre, ou comme l'appareil. */
 export type ThemeChoice = LightStyle | 'dark' | 'system'
 
 export const THEME_CHOICES: { value: ThemeChoice; label: string; icon: string }[] = [
   { value: 'mineral', label: 'Mineral', icon: 'pi pi-sun' },
   { value: 'paper', label: 'Paper', icon: 'pi pi-file' },
+  { value: 'tabler', label: 'Tabler', icon: 'pi pi-th-large' },
   { value: 'dark', label: 'Sombre', icon: 'pi pi-moon' },
   { value: 'system', label: "Comme l'appareil", icon: 'pi pi-desktop' },
 ]
@@ -31,7 +36,8 @@ export function storedTheme(): Theme {
 /** Style clair mémorisé sur ce navigateur (Mineral par défaut). */
 export function storedLightStyle(): LightStyle {
   try {
-    return localStorage.getItem(STYLE_KEY) === 'paper' ? 'paper' : 'mineral'
+    const v = localStorage.getItem(STYLE_KEY)
+    return isLightStyle(v) ? v : 'mineral'
   } catch {
     return 'mineral'
   }
@@ -49,14 +55,13 @@ export function applyTheme(theme: Theme): void {
   }
 }
 
-/** Applique le style clair (gris de PrimeVue + classe `theme-paper` / `theme-mineral`) et le mémorise. */
+/** Applique le style clair (gris de PrimeVue + classe `theme-mineral`, `theme-paper` ou `theme-tabler`) et le mémorise. */
 export function applyLightStyle(style: LightStyle, persist = true): void {
   const root = document.documentElement
-  root.classList.toggle('theme-paper', style === 'paper')
-  root.classList.toggle('theme-mineral', style === 'mineral')
+  for (const name of Object.keys(LIGHT_SURFACES)) root.classList.toggle(`theme-${name}`, name === style)
   try {
     // PrimeVue accepte { light, dark } (deux schémas) même si son type ne le déclare pas
-    const palettes = { light: style === 'paper' ? paperSurface : mineralSurface, dark: darkSurface }
+    const palettes = { light: LIGHT_SURFACES[style], dark: darkSurface }
     updateSurfacePalette(palettes as unknown as Parameters<typeof updateSurfacePalette>[0])
   } catch {
     // thème PrimeVue pas encore installé (tests) : les classes suffisent
@@ -77,7 +82,7 @@ export function themeChoice(theme: Theme, style: LightStyle): ThemeChoice {
 
 /** Thème du compte et style clair correspondant à un choix. */
 export function resolveChoice(choice: ThemeChoice, currentStyle: LightStyle): { theme: Theme; style: LightStyle } {
-  if (choice === 'mineral' || choice === 'paper') return { theme: 'light', style: choice }
+  if (isLightStyle(choice)) return { theme: 'light', style: choice }
   return { theme: choice, style: currentStyle }
 }
 

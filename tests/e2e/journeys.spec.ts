@@ -83,6 +83,22 @@ for (const path of ['/', '/clients', '/projets', '/devis', '/taches', '/planning
   })
 }
 
+test('thème Tabler : choisi dans le profil, gardé après rechargement, accessible', async ({ page }) => {
+  await mockApi(page)
+  await page.goto('/profil')
+  await page.locator('.pref-theme').getByRole('combobox').click()
+  await page.getByRole('option', { name: 'Tabler' }).click()
+  await expect(page.locator('html')).toHaveClass(/theme-tabler/)
+  for (const path of ['/', '/clients', '/projets', '/devis', '/taches', '/planning', '/stock', '/profil']) {
+    await page.goto(path)
+    await page.waitForLoadState('networkidle')
+    await page.waitForTimeout(400)
+    await expect(page.locator('html')).toHaveClass(/theme-tabler/)
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--p-primary-color').trim())).toBe('#0561b7')
+    expect(await violations(page), path).toEqual([])
+  }
+})
+
 test('le synoptique imagé se dessine depuis le chantier et garde ses réglages', async ({ page }) => {
   await mockApi(page)
   await page.goto('/projets/1?onglet=chantier')
