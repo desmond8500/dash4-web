@@ -1,6 +1,6 @@
 import { updateSurfacePalette } from '@primeuix/themes'
 import { isDarkTheme, type Theme } from '@dash4/shared'
-import { darkSurface, mineralSurface, paperSurface, tablerSurface } from '@/theme/preset'
+import { darkSurface, mineralSurface, paperSurface, tablerDarkSurface, tablerSurface } from '@/theme/preset'
 
 const KEY = 'dash4.theme'
 const STYLE_KEY = 'dash4.lightStyle'
@@ -12,14 +12,18 @@ const LIGHT_SURFACES: Record<LightStyle, typeof mineralSurface> = { mineral: min
 
 const isLightStyle = (value: unknown): value is LightStyle => typeof value === 'string' && Object.hasOwn(LIGHT_SURFACES, value)
 
-/** Choix proposé à l'utilisateur : les thèmes clairs, le sombre, ou comme l'appareil. */
-export type ThemeChoice = LightStyle | 'dark' | 'system'
+/**
+ * Choix proposé à l'utilisateur : les thèmes clairs, Sombre (TYTO), Tabler sombre, ou comme l'appareil.
+ * Tabler sombre = thème `dark` du compte avec le style `tabler`.
+ */
+export type ThemeChoice = LightStyle | 'dark' | 'tabler-dark' | 'system'
 
 export const THEME_CHOICES: { value: ThemeChoice; label: string; icon: string }[] = [
   { value: 'mineral', label: 'Mineral', icon: 'pi pi-sun' },
   { value: 'paper', label: 'Paper', icon: 'pi pi-file' },
   { value: 'tabler', label: 'Tabler', icon: 'pi pi-th-large' },
   { value: 'dark', label: 'Sombre', icon: 'pi pi-moon' },
+  { value: 'tabler-dark', label: 'Tabler sombre', icon: 'pi pi-moon' },
   { value: 'system', label: "Comme l'appareil", icon: 'pi pi-desktop' },
 ]
 
@@ -61,7 +65,7 @@ export function applyLightStyle(style: LightStyle, persist = true): void {
   for (const name of Object.keys(LIGHT_SURFACES)) root.classList.toggle(`theme-${name}`, name === style)
   try {
     // PrimeVue accepte { light, dark } (deux schémas) même si son type ne le déclare pas
-    const palettes = { light: LIGHT_SURFACES[style], dark: darkSurface }
+    const palettes = { light: LIGHT_SURFACES[style], dark: style === 'tabler' ? tablerDarkSurface : darkSurface }
     updateSurfacePalette(palettes as unknown as Parameters<typeof updateSurfacePalette>[0])
   } catch {
     // thème PrimeVue pas encore installé (tests) : les classes suffisent
@@ -76,13 +80,17 @@ export function applyLightStyle(style: LightStyle, persist = true): void {
 
 /** Choix affiché pour un thème de compte et un style clair. */
 export function themeChoice(theme: Theme, style: LightStyle): ThemeChoice {
-  if (theme === 'dark' || theme === 'system') return theme
+  if (theme === 'dark') return style === 'tabler' ? 'tabler-dark' : 'dark'
+  if (theme === 'system') return theme
   return style
 }
 
 /** Thème du compte et style clair correspondant à un choix. */
 export function resolveChoice(choice: ThemeChoice, currentStyle: LightStyle): { theme: Theme; style: LightStyle } {
   if (isLightStyle(choice)) return { theme: 'light', style: choice }
+  if (choice === 'tabler-dark') return { theme: 'dark', style: 'tabler' }
+  // « Sombre » est celui de TYTO : on quitte Tabler ; « Comme l'appareil » garde le style, clair et sombre
+  if (choice === 'dark') return { theme: 'dark', style: currentStyle === 'tabler' ? 'mineral' : currentStyle }
   return { theme: choice, style: currentStyle }
 }
 

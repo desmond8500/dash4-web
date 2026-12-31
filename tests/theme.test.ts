@@ -24,11 +24,14 @@ describe('thème', () => {
     expect(themeChoice('system', 'mineral')).toBe('system')
   })
 
-  it('propose Tabler et le garde après un passage en sombre', async () => {
+  it('propose Tabler clair et sombre, sans changer le Sombre de TYTO', async () => {
     const { applyLightStyle, resolveChoice, storedLightStyle, themeChoice, THEME_CHOICES } = await import('../src/utils/theme')
     expect(THEME_CHOICES.map((c) => c.value)).toContain('tabler')
     expect(resolveChoice('tabler', 'mineral')).toEqual({ theme: 'light', style: 'tabler' })
-    expect(resolveChoice('dark', 'tabler')).toEqual({ theme: 'dark', style: 'tabler' })
+    expect(resolveChoice('tabler-dark', 'paper')).toEqual({ theme: 'dark', style: 'tabler' })
+    expect(resolveChoice('dark', 'tabler')).toEqual({ theme: 'dark', style: 'mineral' })
+    expect(resolveChoice('system', 'tabler')).toEqual({ theme: 'system', style: 'tabler' })
+    expect(themeChoice('dark', 'tabler')).toBe('tabler-dark')
     expect(themeChoice('light', 'tabler')).toBe('tabler')
     applyLightStyle('paper')
     applyLightStyle('tabler')

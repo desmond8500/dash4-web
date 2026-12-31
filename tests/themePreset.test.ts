@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { darkSurface, lightSurface, mineralSurface, tablerSurface, tytoGold, tytoGreen } from '../src/theme/preset'
+import { darkSurface, lightSurface, mineralSurface, tablerDarkSurface, tablerSurface, tytoGold, tytoGreen } from '../src/theme/preset'
 
 /** Rapport de contraste WCAG entre deux couleurs #rrggbb. */
 function contrast(a: string, b: string): number {
@@ -44,6 +44,13 @@ describe('thème Tabler', () => {
     expect(contrast(tablerSurface[700], tablerSurface[0])).toBeGreaterThanOrEqual(10)
     expect(contrast(tablerSurface[600], tablerSurface[50])).toBeGreaterThanOrEqual(7)
     expect(contrast(tablerSurface[500], tablerSurface[0])).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('garde un texte lisible en sombre', () => {
+    expect(contrast(tablerDarkSurface[0], tablerDarkSurface[900])).toBeGreaterThanOrEqual(10)
+    expect(contrast(tablerDarkSurface[400], tablerDarkSurface[900])).toBeGreaterThanOrEqual(4.5) // texte secondaire
+    expect(contrast('#5aa9e8', tablerDarkSurface[900])).toBeGreaterThanOrEqual(4.5) // liens
+    expect(contrast(tablerDarkSurface[950], '#5aa9e8')).toBeGreaterThanOrEqual(6) // boutons
   })
 
   it('garde lisibles les boutons bleus et le menu bleu nuit', () => {

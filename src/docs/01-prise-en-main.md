@@ -2,7 +2,7 @@
 
 Dash4 est l'ERP de TYTO Services : clients, projets, devis, factures, stock, chantiers et finances au même endroit. Le front web est réservé aux **gestionnaires** ; les techniciens travaillent sur l'application mobile.
 
-<!-- mots-clés : crédits, flaticon, connexion, login, mot de passe, menu, raccourci, clavier, mise en forme, markdown, tableau, colonne, gras, liste, thème, mineral, paper, tabler, sombre, clair, téléphone, mobile, smartphone, cartes, serveur injoignable, nouvelle version, recharger, retour, filtres, lien, onglet, saisie perdue, enregistrer -->
+<!-- mots-clés : crédits, flaticon, connexion, login, mot de passe, menu, raccourci, clavier, mise en forme, markdown, tableau, colonne, gras, liste, thème, mineral, paper, tabler, tabler sombre, sombre, clair, téléphone, mobile, smartphone, cartes, serveur injoignable, nouvelle version, recharger, retour, filtres, lien, onglet, saisie perdue, enregistrer -->
 
 ## Se connecter
 
@@ -66,7 +66,7 @@ Les grandes zones de texte (introductions, notes, rapports, commentaires…) ont
 
 ## Affichage
 
-- **Thème** : dans *Mon profil*, ou en haut à droite dans le menu de votre compte. **Mineral** (vert, menu vert foncé), **Paper** (blancs cassés, moins éblouissant), **Tabler** (bleu, menu bleu nuit), **Sombre**, ou **Comme l'appareil**. Mineral, Paper et Tabler sont retenus sur ce navigateur : choisissez-les à nouveau sur un autre ordinateur.
+- **Thème** : dans *Mon profil*, ou en haut à droite dans le menu de votre compte. **Mineral** (vert, menu vert foncé), **Paper** (blancs cassés, moins éblouissant), **Tabler** (bleu, menu bleu nuit), **Sombre** (gris verts), **Tabler sombre** (bleu nuit), ou **Comme l'appareil**, qui passe du clair au sombre dans le style choisi juste avant. Le style est retenu sur ce navigateur : choisissez-le à nouveau sur un autre ordinateur.
 - **Liste ou cartes** : plusieurs listes (articles, outillage…) proposent une bascule ; le choix est gardé.
 - **Haut de page** : un bouton flottant apparaît quand vous faites défiler une longue page.
 
