@@ -85,3 +85,53 @@ test('un relevé se modifie : date, texte, factures ajoutées et retirées', asy
   await expect(page.getByRole('link', { name: 'FAC-2026-0103' })).toBeVisible()
   expect(sent).toEqual({ title: 'Relevé corrigé', issued_at: '2026-12-29', notes: 'À régler en janvier', invoice_ids: [1, 3], deduct_deposits: true })
 })
+
+test('des factures s\'ajoutent au relevé et s\'ordonnent à la main', async ({ page }) => {
+  await mockApi(page)
+  const sent: Record<string, unknown>[] = []
+  const json = (body: unknown) => ({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) })
+  const all = [...invoices, invoice(3, 70_000, 70_000)]
+  let state = { ...statement, manual_order: false }
+  await page.route(/\/v1\/invoices\?/, (r) => r.fulfill(json({ data: all, meta: { current_page: 1, last_page: 1, per_page: 100, total: 3 } })))
+  await page.route(/\/v1\/invoice-statements\/5$/, (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fallback()
+    if (r.request().method() === 'PATCH') {
+      const body = r.request().postDataJSON() as { invoice_ids: number[]; manual_order?: boolean }
+      sent.push(body)
+      const ids = body.manual_order === false ? [...body.invoice_ids].sort() : body.invoice_ids
+      state = { ...state, invoices: ids.map((id) => all[id - 1]!), manual_order: body.manual_order ?? state.manual_order }
+    }
+    return r.fulfill(json({ data: state }))
+  })
+  await page.goto('/factures/releves/5')
+  await page.getByRole('button', { name: 'Ajouter des factures' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('row').filter({ hasText: 'FAC-2026-010' })).toHaveCount(1)
+  await expect(dialog.getByRole('button', { name: 'Ajouter au relevé' })).toBeDisabled()
+  await dialog.getByRole('row').filter({ hasText: 'FAC-2026-0103' }).getByRole('checkbox').click()
+  await dialog.getByRole('button', { name: 'Ajouter au relevé' }).click()
+  await expect(dialog).toBeHidden()
+  const links = page.getByRole('link', { name: /^FAC-/ })
+  await expect(links).toHaveText(['FAC-2026-0101', 'FAC-2026-0102', 'FAC-2026-0103'])
+
+  await page.getByRole('button', { name: 'Monter FAC-2026-0103' }).click()
+  await expect(links).toHaveText(['FAC-2026-0101', 'FAC-2026-0103', 'FAC-2026-0102'])
+  await expect(page.getByRole('button', { name: "Remettre dans l'ordre des dates" })).toBeEnabled()
+  const row = (n: number) => page.getByRole('row').filter({ hasText: `FAC-2026-010${n}` })
+  const from = (await row(2).locator('[data-pc-section="reorderablerowhandle"]').boundingBox())!
+  const to = (await row(1).boundingBox())!
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 12, to.y + to.height / 2, { steps: 8 })
+  await page.mouse.move(from.x + 12, to.y + 4, { steps: 4 })
+  await page.mouse.up()
+  await expect(links).toHaveText(['FAC-2026-0102', 'FAC-2026-0101', 'FAC-2026-0103'])
+  await page.getByRole('button', { name: "Remettre dans l'ordre des dates" }).click()
+  await expect(links).toHaveText(['FAC-2026-0101', 'FAC-2026-0102', 'FAC-2026-0103'])
+  expect(sent).toEqual([
+    { invoice_ids: [1, 2, 3], deduct_deposits: true },
+    { invoice_ids: [1, 3, 2], manual_order: true },
+    { invoice_ids: [2, 1, 3], manual_order: true },
+    { invoice_ids: [2, 1, 3], manual_order: false },
+  ])
+})

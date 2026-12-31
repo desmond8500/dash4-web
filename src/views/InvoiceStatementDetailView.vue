@@ -15,7 +15,7 @@ import Tag from 'primevue/tag'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import { formatMoney, PAYMENT_METHODS } from '@dash4/shared'
-import type { InvoiceStatement, PaymentMethod } from '@dash4/shared'
+import type { Invoice, InvoiceStatement, PaymentMethod } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useSettingsStore } from '@/stores/settings'
 import { apiErrorMessage } from '@/utils/errors'
@@ -42,6 +42,7 @@ const error = ref<string | null>(null)
 const busy = ref(false)
 const emailOpen = ref(false)
 const editOpen = ref(false)
+const addOpen = ref(false)
 const documentsKey = ref(0)
 const title = ref('')
 const payment = reactive({ amount: 0, date: new Date() as Date | null, method: 'bank_transfer' as PaymentMethod, reference: '' })
@@ -113,6 +114,33 @@ const openPdf = (details: boolean) => run(async () => {
 }, 'PDF indisponible')
 const pdfItems = [{ label: 'La liste seule, sans le détail', icon: 'pi pi-list', command: () => void openPdf(false) }]
 
+/** Une API plus ancienne n'envoie pas `manual_order` : elle ne sait pas ordonner. */
+const canOrder = computed(() => !!statement.value?.can.update && statement.value.manual_order !== undefined)
+
+function saveOrder(invoices: Invoice[], manual = true): void {
+  const s = statement.value
+  if (!s || busy.value) return
+  const before = s.invoices
+  // Affiché tout de suite, remis en place si l'enregistrement échoue
+  s.invoices = invoices
+  void run(async () => {
+    try {
+      set(await api.invoiceStatements.update(s.id, { invoice_ids: invoices.map((i) => i.id), manual_order: manual }))
+    } catch (e) {
+      s.invoices = before
+      throw e
+    }
+  }, 'Ordre non enregistré')
+}
+
+function move(index: number, step: -1 | 1): void {
+  const list = [...(statement.value?.invoices ?? [])]
+  const [moved] = list.splice(index, 1)
+  if (!moved) return
+  list.splice(index + step, 0, moved)
+  saveOrder(list)
+}
+
 function onUpdated(s: InvoiceStatement): void {
   set(s)
   toast.add({ severity: 'success', summary: 'Relevé modifié', life: 4000 })
@@ -173,7 +201,13 @@ function remove(): void {
             <InputText id="st-name" v-model="title" :disabled="!statement.can.update" @change="saveTitle" />
           </div>
           <MarkdownView v-if="statement.notes" class="notes" :text="statement.notes" />
-          <DataTable :value="statement.invoices" data-key="id" size="small">
+          <div v-if="canOrder" class="list-actions">
+            <Button label="Ajouter des factures" icon="pi pi-plus" size="small" :disabled="busy" @click="addOpen = true" />
+            <Button v-if="statement.manual_order" label="Remettre dans l'ordre des dates" icon="pi pi-sort-amount-down-alt" size="small" severity="secondary" text :disabled="busy" @click="saveOrder(statement.invoices ?? [], false)" />
+            <span v-else class="muted small">Classées par date. Glissez une ligne ou utilisez les flèches pour changer l'ordre.</span>
+          </div>
+          <DataTable :value="statement.invoices" data-key="id" size="small" @row-reorder="(e) => saveOrder(e.value)">
+            <Column v-if="canOrder" row-reorder style="width: 2.5rem" />
             <Column header="Facture" style="width: 9rem">
               <template #body="{ data }"><RowLink :to="{ name: 'invoice', params: { id: data.id } }">{{ data.number }}</RowLink></template>
             </Column>
@@ -190,6 +224,12 @@ function remove(): void {
             </Column>
             <Column header="Reste à payer" style="width: 9rem" class="num">
               <template #body="{ data }">{{ data.status.value === 'cancelled' ? '—' : money(data.remaining_amount) }}</template>
+            </Column>
+            <Column v-if="canOrder" style="width: 6rem" class="num">
+              <template #body="{ data, index }">
+                <Button icon="pi pi-angle-up" text rounded size="small" :disabled="busy || index === 0" :aria-label="`Monter ${data.number}`" @click="move(index, -1)" />
+                <Button icon="pi pi-angle-down" text rounded size="small" :disabled="busy || index === (statement.invoices?.length ?? 0) - 1" :aria-label="`Descendre ${data.number}`" @click="move(index, 1)" />
+              </template>
             </Column>
           </DataTable>
           <Message v-if="statement.deductible_deposits" severity="warn" :closable="false" class="deposits">
@@ -238,6 +278,7 @@ function remove(): void {
       </Card>
 
       <InvoiceStatementDialog v-model:visible="editOpen" :statement="statement" :currency="currency" @updated="onUpdated" />
+      <InvoiceStatementDialog v-model:visible="addOpen" :statement="statement" add-only :currency="currency" @updated="onUpdated" />
       <InvoiceStatementEmailDialog v-model:visible="emailOpen" :statement="statement" @sent="onSent" />
     </template>
     <p v-else class="muted">Chargement…</p>
@@ -259,6 +300,14 @@ function remove(): void {
 .title-field {
   max-width: 32rem;
   margin-bottom: 1rem;
+}
+
+.list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
 }
 
 .notes {

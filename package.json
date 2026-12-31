@@ -1,6 +1,6 @@
 {
   "name": "dash4-web",
-  "version": "0.84.0",
+  "version": "0.85.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,7 +13,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@dash4/shared": "github:desmond8500/dash4-shared#9c3caffb76af0c5e2b09aefc42cb3f64901d2425",
+    "@dash4/shared": "github:desmond8500/dash4-shared#c097cf4ccb95c93238d73c149323d6691d0e207d",
     "@fontsource-variable/montserrat": "^5.3.1",
     "@primeuix/themes": "^2.0.3",
     "@tarikjabiri/dxf": "^2.10.1",

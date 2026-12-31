@@ -16,8 +16,8 @@ import ClientPicker, { type ClientOption } from '@/components/ClientPicker.vue'
 import FormDialog from '@/components/FormDialog.vue'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
 
-/** Grouper des factures déjà émises d'un client dans un relevé : elles gardent leur numéro et leurs paiements. Avec `statement` : modifier ce relevé. */
-const props = defineProps<{ client?: ClientOption | null; statement?: InvoiceStatement; currency: Currency }>()
+/** Grouper des factures déjà émises d'un client dans un relevé : elles gardent leur numéro et leurs paiements. Avec `statement` : modifier ce relevé, ou seulement lui ajouter des factures (`addOnly`). */
+const props = defineProps<{ client?: ClientOption | null; statement?: InvoiceStatement; addOnly?: boolean; currency: Currency }>()
 const visible = defineModel<boolean>('visible', { required: true })
 const emit = defineEmits<{ created: [statement: InvoiceStatement]; updated: [statement: InvoiceStatement] }>()
 
@@ -37,8 +37,12 @@ const remaining = computed(() => selected.value.reduce((sum, i) => sum + (i.stat
 /** Factures déjà dans le relevé : elles peuvent y rester, même soldées ou annulées. */
 const current = computed(() => props.statement?.invoices ?? [])
 const added = computed(() => selected.value.filter((i) => !current.value.some((c) => c.id === i.id)))
-const removed = computed(() => current.value.filter((c) => !selected.value.some((i) => i.id === c.id)))
-const valid = computed(() => selected.value.length >= 2 && (!props.statement || (!!title.value.trim() && !!issuedAt.value)))
+const removed = computed(() => props.addOnly ? [] : current.value.filter((c) => !selected.value.some((i) => i.id === c.id)))
+const header = computed(() => {
+  if (!props.statement) return 'Grouper des factures émises'
+  return props.addOnly ? `Ajouter des factures au relevé ${props.statement.number}` : `Modifier le relevé ${props.statement.number}`
+})
+const valid = computed(() => props.addOnly ? added.value.length > 0 : selected.value.length >= 2 && (!props.statement || (!!title.value.trim() && !!issuedAt.value)))
 const money = (v: number) => formatMoney(v, props.currency)
 
 watch(visible, (open) => {
@@ -57,8 +61,9 @@ watch(clientId, () => {
 let seq = 0
 async function load(): Promise<void> {
   const call = ++seq
-  invoices.value = [...current.value]
-  selected.value = [...current.value]
+  const kept = props.addOnly ? [] : current.value
+  invoices.value = [...kept]
+  selected.value = [...kept]
   more.value = false
   error.value = null
   loading.value = false
@@ -67,7 +72,7 @@ async function load(): Promise<void> {
   try {
     const result = await api.invoices.list({ client_id: clientId.value, unpaid: true, per_page: 100 })
     if (call === seq) {
-      invoices.value = [...current.value, ...result.data.filter((i) => !current.value.some((c) => c.id === i.id))]
+      invoices.value = [...kept, ...result.data.filter((i) => !current.value.some((c) => c.id === i.id))]
       more.value = result.meta.total > result.data.length
     }
   } catch (e) {
@@ -83,11 +88,10 @@ async function save(): Promise<void> {
   try {
     const invoice_ids = selected.value.map((i) => i.id)
     if (props.statement) {
+      const ids = props.addOnly ? [...current.value.map((i) => i.id), ...invoice_ids] : invoice_ids
       const updated = await api.invoiceStatements.update(props.statement.id, {
-        title: title.value.trim(),
-        issued_at: toApiDate(issuedAt.value) ?? undefined,
-        notes: notes.value.trim() || null,
-        ...(added.value.length || removed.value.length ? { invoice_ids, deduct_deposits: deductDeposits.value } : {}),
+        ...(props.addOnly ? {} : { title: title.value.trim(), issued_at: toApiDate(issuedAt.value) ?? undefined, notes: notes.value.trim() || null }),
+        ...(added.value.length || removed.value.length ? { invoice_ids: ids, deduct_deposits: deductDeposits.value } : {}),
       })
       visible.value = false
       emit('updated', updated)
@@ -110,14 +114,15 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <FormDialog v-model:visible="visible" :header="props.statement ? `Modifier le relevé ${props.statement.number}` : 'Grouper des factures émises'" modal :style="{ width: '760px' }" :breakpoints="{ '800px': '95vw' }">
+  <FormDialog v-model:visible="visible" :header="header" modal :style="{ width: '760px' }" :breakpoints="{ '800px': '95vw' }">
     <form id="invoice-statement" class="form-grid" @submit.prevent="save">
       <Message v-if="error" class="form-field--full" severity="error" :closable="false">{{ error }}</Message>
       <Message v-if="props.statement?.emails?.length" class="form-field--full" severity="warn" :closable="false">
         Ce relevé a déjà été envoyé au client : renvoyez-le après l'avoir modifié.
       </Message>
       <p v-if="props.statement" class="form-field--full muted small">
-        Cochez les factures à garder ou à ajouter. Une facture retirée garde ses paiements et les acomptes déjà déduits.
+        <template v-if="props.addOnly">Factures émises et non soldées du client, pas encore dans ce relevé.</template>
+        <template v-else>Cochez les factures à garder ou à ajouter. Une facture retirée garde ses paiements et les acomptes déjà déduits.</template>
       </p>
       <p v-else class="form-field--full muted small">
         Un relevé réunit des factures émises et non soldées d'un client dans un seul document. Chaque facture garde son numéro ; rien n'est compté deux fois.
@@ -126,11 +131,11 @@ async function save(): Promise<void> {
         <label for="st-client">Client</label>
         <ClientPicker v-model="client" input-id="st-client" />
       </div>
-      <div class="form-field form-field--full">
+      <div v-if="!props.addOnly" class="form-field form-field--full">
         <label for="st-title">Titre du relevé</label>
         <InputText id="st-title" v-model="title" />
       </div>
-      <template v-if="props.statement">
+      <template v-if="props.statement && !props.addOnly">
         <div class="form-field">
           <label for="st-date">Date du relevé</label>
           <DatePicker v-model="issuedAt" input-id="st-date" date-format="dd/mm/yy" show-icon />
@@ -142,7 +147,7 @@ async function save(): Promise<void> {
       </template>
       <div v-if="clientId" class="form-field form-field--full">
         <DataTable v-model:selection="selected" :value="invoices" :loading="loading" data-key="id" size="small" scrollable scroll-height="45vh">
-          <template #empty>{{ loading ? 'Chargement…' : 'Aucune facture à encaisser pour ce client.' }}</template>
+          <template #empty>{{ loading ? 'Chargement…' : props.addOnly ? 'Aucune autre facture à encaisser pour ce client.' : 'Aucune facture à encaisser pour ce client.' }}</template>
           <Column selection-mode="multiple" style="width: 3rem" />
           <Column field="number" header="Facture" style="width: 9rem" />
           <Column header="Objet">
@@ -169,13 +174,13 @@ async function save(): Promise<void> {
       </div>
       <p v-if="selected.length" class="form-field--full small">
         {{ selected.length }} facture{{ selected.length > 1 ? 's' : '' }} · <strong>{{ money(remaining) }}</strong> à payer
-        <template v-if="props.statement && added.length"> · {{ added.length }} ajoutée{{ added.length > 1 ? 's' : '' }}</template>
+        <template v-if="props.statement && !props.addOnly && added.length"> · {{ added.length }} ajoutée{{ added.length > 1 ? 's' : '' }}</template>
         <template v-if="removed.length"> · {{ removed.length }} retirée{{ removed.length > 1 ? 's' : '' }}</template>
       </p>
     </form>
     <template #footer>
       <Button label="Annuler" severity="secondary" text @click="visible = false" />
-      <Button :label="props.statement ? 'Enregistrer' : 'Créer le relevé'" icon="pi pi-check" type="submit" form="invoice-statement" :loading="saving" :disabled="!valid" />
+      <Button :label="props.addOnly ? 'Ajouter au relevé' : props.statement ? 'Enregistrer' : 'Créer le relevé'" icon="pi pi-check" type="submit" form="invoice-statement" :loading="saving" :disabled="!valid" />
     </template>
   </FormDialog>
 </template>

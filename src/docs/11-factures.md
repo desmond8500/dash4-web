@@ -2,7 +2,7 @@
 
 Menus **Ventes › Factures** et **Ventes › Échéancier**.
 
-<!-- mots-clés : facture, facture groupée, regrouper, grouper, relevé, modifier un relevé, règlement global, paiement, encaissement, avoir, relance, pièce jointe, impayé, retard, émettre, échéance -->
+<!-- mots-clés : facture, facture groupée, regrouper, grouper, relevé, modifier un relevé, ordre des factures, règlement global, paiement, encaissement, avoir, relance, pièce jointe, impayé, retard, émettre, échéance -->
 
 ## Liste des factures
 
@@ -40,6 +40,8 @@ Un acompte coché **payé** sur un devis est déduit de la facture de ce devis *
 **Grouper des factures** (liste des factures, ou onglet **Factures** d'un client) réunit dans un **relevé** des factures émises et non soldées du même client. Chaque facture garde son numéro ; le relevé a le sien (REL-AAAA-NNNN) et ne compte pas en comptabilité. Les **acomptes déjà payés** sur les devis sont déduits des factures à la création du relevé (case à décocher au besoin) ; sur un relevé existant, bouton **Déduire des factures**.
 
 - **Modifier** : titre, date, texte imprimé et factures du relevé. Cochez une facture émise et non soldée du client pour l'ajouter, décochez-la pour la retirer (deux factures au moins). Le numéro ne change pas ; une facture retirée garde ses paiements et les acomptes déjà déduits. Un relevé déjà envoyé est à renvoyer.
+- **Ajouter des factures** : au-dessus de la liste, propose les factures émises et non soldées du client qui ne sont pas encore dans le relevé.
+- **Ordonner** : glissez une facture par sa poignée, ou utilisez les flèches. Le PDF et l'e-mail suivent cet ordre ; une facture ajoutée ensuite se met à la fin. **Remettre dans l'ordre des dates** annule l'ordre manuel. Un règlement global va toujours d'abord à la facture la plus ancienne.
 - **PDF** : la liste des factures avec le reste à payer, puis chaque facture en détail (option : la liste seule).
 - **Envoyer** : par e-mail au client, avec d'autres pièces jointes au choix.
 - **Enregistrer un règlement** : un seul montant pour tout le relevé, réparti sur les factures, de la plus ancienne à la plus récente. Pour corriger, retirez le paiement sur la facture.
