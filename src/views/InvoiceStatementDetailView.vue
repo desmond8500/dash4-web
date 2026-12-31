@@ -27,6 +27,8 @@ import { formatDate, toApiDate } from '@/utils/projects'
 import AttachmentsPanel from '@/components/AttachmentsPanel.vue'
 import PrintButton from '@/components/printing/PrintButton.vue'
 import RowLink from '@/components/RowLink.vue'
+import MarkdownView from '@/components/MarkdownView.vue'
+import InvoiceStatementDialog from '@/components/invoices/InvoiceStatementDialog.vue'
 import InvoiceStatementEmailDialog from '@/components/invoices/InvoiceStatementEmailDialog.vue'
 
 /** Relevé de factures : liste, reste à payer, règlement global, PDF et envoi. */
@@ -39,6 +41,7 @@ const statement = ref<InvoiceStatement | null>(null)
 const error = ref<string | null>(null)
 const busy = ref(false)
 const emailOpen = ref(false)
+const editOpen = ref(false)
 const documentsKey = ref(0)
 const title = ref('')
 const payment = reactive({ amount: 0, date: new Date() as Date | null, method: 'bank_transfer' as PaymentMethod, reference: '' })
@@ -110,6 +113,11 @@ const openPdf = (details: boolean) => run(async () => {
 }, 'PDF indisponible')
 const pdfItems = [{ label: 'La liste seule, sans le détail', icon: 'pi pi-list', command: () => void openPdf(false) }]
 
+function onUpdated(s: InvoiceStatement): void {
+  set(s)
+  toast.add({ severity: 'success', summary: 'Relevé modifié', life: 4000 })
+}
+
 function onSent(s: InvoiceStatement): void {
   set(s)
   documentsKey.value++
@@ -149,6 +157,7 @@ function remove(): void {
           </div>
           <div class="actions">
             <Button v-if="statement.can.update" label="Envoyer" icon="pi pi-send" @click="emailOpen = true" />
+            <Button v-if="statement.can.update" label="Modifier" icon="pi pi-pencil" severity="secondary" :disabled="busy" @click="editOpen = true" />
             <SplitButton label="PDF" icon="pi pi-file-pdf" severity="secondary" :model="pdfItems" :disabled="busy" @click="openPdf(true)" />
             <PrintButton :load="() => api.invoiceStatements.pdf(statement!.id)" :file-name="`Relevé ${statement.number}.pdf`" />
             <Button v-if="statement.can.delete" icon="pi pi-trash" severity="danger" outlined aria-label="Supprimer le relevé" @click="remove" />
@@ -163,6 +172,7 @@ function remove(): void {
             <label for="st-name">Titre</label>
             <InputText id="st-name" v-model="title" :disabled="!statement.can.update" @change="saveTitle" />
           </div>
+          <MarkdownView v-if="statement.notes" class="notes" :text="statement.notes" />
           <DataTable :value="statement.invoices" data-key="id" size="small">
             <Column header="Facture" style="width: 9rem">
               <template #body="{ data }"><RowLink :to="{ name: 'invoice', params: { id: data.id } }">{{ data.number }}</RowLink></template>
@@ -227,6 +237,7 @@ function remove(): void {
         </template>
       </Card>
 
+      <InvoiceStatementDialog v-model:visible="editOpen" :statement="statement" :currency="currency" @updated="onUpdated" />
       <InvoiceStatementEmailDialog v-model:visible="emailOpen" :statement="statement" @sent="onSent" />
     </template>
     <p v-else class="muted">Chargement…</p>
@@ -247,6 +258,10 @@ function remove(): void {
 
 .title-field {
   max-width: 32rem;
+  margin-bottom: 1rem;
+}
+
+.notes {
   margin-bottom: 1rem;
 }
 
